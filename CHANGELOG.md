@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.8.4 — hoàn tác phần lưới Album của 1.8.3 theo yêu cầu, thêm chữ chạy khi chọn (test Node + đo trong trình duyệt xem trước; **chưa thử trên TV**)
+- **Hoàn tác về giao diện 1.8.2:** tên album **một dòng** có "…"; tên 24 px, nghệ sĩ · năm 20 px; khoảng cách tên ↔ nghệ sĩ và giữa các hàng như cũ; bìa 228 px; "1–10 / 24" như cũ (đo: ô 317 px, bìa 228, chữ 24/20 px, khoảng cách hàng 16 px — đúng bằng 1.8.2). Việc tách "năm" khỏi dòng nghệ sĩ của 1.8.3 cũng bỏ.
+- **Mới: chữ chạy khi di chuyển tới ô/dòng:** tên dài bị cắt "…" lúc nghỉ; **khi ô (lưới) hoặc dòng (danh sách) đang được chọn, tên chạy tới cuối rồi quay lại** (≈70 px/giây, dừng ngắn ở hai đầu); rời đi là dừng và về lại "…". Áp dụng cho tên trong lưới (Album, Thư mục) và cho tên + dòng phụ trong mọi danh sách (Bài hát, Album dạng danh sách, Thư mục…). Chỉ phần tử đang chọn chạy (đo: 1 phần tử chạy, 0 khi chọn tên ngắn). Tên đủ chỗ thì đứng yên.
+- **Giữ nguyên từ 1.8.3:** dãy tab có gạch chân cho tab đang chọn, bộ lọc là ô viền mảnh, dấu "đang chọn" giữ cả trong màn chi tiết.
+
+## 1.8.3 — chỉnh nhẹ lưới Album và dãy tab theo góp ý (test Node + đo trong trình duyệt xem trước; **chưa thử trên TV**)
+- **Tên album tối đa hai dòng** (trước: một dòng rồi "…"): mọi ô luôn dành sẵn chỗ hai dòng nên **chiều cao ô và khoảng cách giữa các hàng không đổi** (đo: mọi ô 339 px ở cả vi/en/zh/ko). Quá hai dòng vẫn cắt bằng "…".
+- **Nghệ sĩ và năm lớn hơn** (20 → 22 px, màu sáng hơn một chút) và **năm không bao giờ bị cắt**: tên nghệ sĩ dài tự co lại, năm giữ nguyên. Tên album 24 → 26 px, thêm khoảng cách giữa tên album và dòng nghệ sĩ (6 → 8 px).
+- Để vừa vùng an toàn (đáy ≤ 1024 px): bìa trong ô 228 → 208 px, khoảng cách hàng 16 → 12 px, dòng "1–10 / 24" sát hơn (đo: đáy 1023 px, trước khi bù là 1047 px).
+- **Dãy tab và bộ lọc không còn dễ nhầm:** tab hiện là chữ với **gạch chân màu nhấn ở tab đang chọn** (cùng ngôn ngữ với thanh điều hướng bên trái), có đường kẻ phân cách; ba bộ lọc bên dưới (Sắp xếp/Định dạng/Xem) là **ô viền mảnh, nhỏ hơn**. Đo: khi chuyển focus qua cả 9 tab và 3 bộ lọc, **luôn đúng một tab mang dấu "đang chọn"**, bộ lọc không bao giờ mang dấu đó; Xuống từ tab tới bộ lọc, Lên quay lại tab. Dấu "đang chọn" nay **giữ cả khi đang ở trong màn chi tiết album** (trước đó bị mất).
+- Bộ "bò" focus chạy lại 10 màn hình thư viện: 228 phần tử, 0 vấn đề. Test +1 (253).
+
 ## 1.8.2 — chỉnh giao diện theo phản hồi trên TV + đo RAM dịch vụ (test Node + xem trước; **chưa thử trên TV**)
 - **Cửa sổ chi tiết loa (và mọi hộp thoại văn bản dài: Chi tiết bài, Số đo hiệu năng…):** trước đây khối chữ 1075 px nằm trong hộp 960 px nên dòng đầu bị khuất. Nay chữ nằm trong **khung cuộn**: mở ra là khung đang được focus, **Lên/Xuống cuộn** (116 px mỗi lần) kèm thanh cuộn mảnh; tới cuối bấm Xuống tiếp thì focus chuyển sang nút "Đóng". Hộp rộng hơn (≥1000 px), chữ 26 px dễ đọc, hộp luôn nằm gọn trong màn hình (đo: 136→956 px).
 - **Màn hình Đang phát cân đối hơn:** ảnh bìa **520 → 640 px**; hàng 5 nút (Ngẫu nhiên, Trước, Phát/Tạm dừng, Sau, Lặp) chia **5 ô đều nhau**, nút Phát đúng giữa; hàng nút phụ tách **hai nhóm**: Yêu thích/Hàng đợi/Lời/Chi tiết ở bên trái và một **"viên thuốc" âm lượng** ở bên phải (− số âm lượng màu nhấn + và tắt tiếng, nút tròn lớn hơn, tắt tiếng hiện màu hổ phách); thêm hàng **chip định dạng** lấy từ chính tệp (FLAC · 24-bit · 96 kHz, và "Hi-Res" theo cùng quy tắc với danh sách Hi-res; không đoán gì thêm); thanh tua dày hơn. Vừa một hàng ở cả 4 ngôn ngữ (đo: 0 px tràn).

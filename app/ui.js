@@ -6,7 +6,7 @@
   const Focus = {
     cur: null, root: document,
     items() { return [...document.querySelectorAll('.f:not(.disabled)')].filter(e => e.offsetParent !== null && (!Focus.scope || Focus.scope.contains(e))); },
-    set(el) { if (Focus.cur) Focus.cur.classList.remove('focus'); Focus.cur = el; if (el) { el.classList.add('focus'); try { el.scrollIntoView({ block: 'nearest' }); } catch (e) {} } },
+    set(el) { if (Focus.cur) Focus.cur.classList.remove('focus'); Focus.cur = el; if (el) { el.classList.add('focus'); try { el.scrollIntoView({ block: 'nearest' }); } catch (e) {} } try { self.G2P.ui.focusMarquee(el); } catch (e) {} },
     key() { return Focus.cur ? Focus.cur.getAttribute('data-key') : null; },
     restore(key) { const all = Focus.items(); const el = (key && all.find(e => e.getAttribute('data-key') === key)) || all.find(e => e.hasAttribute('data-first')) || all[0]; Focus.set(el || null); },
     move(dir, zone) {
@@ -41,6 +41,9 @@
   // Long text that scrolls instead of being cut off: marquee(text, class) builds the box; fitMarquee() (called after each render) starts the motion only where the text really overflows.
   const marquee = (text, cls, extra) => h('div', Object.assign({ class: (cls ? cls + ' ' : '') + 'mqwrap' }, extra || {}), h('span', { class: 'mq', text }));
   const fitMarquee = (root) => { try { for (const w of (root || document).querySelectorAll('.mqwrap')) { const s = w.firstElementChild; if (!s) continue; s.classList.remove('run'); s.style.removeProperty('--d'); const d = s.offsetWidth - w.clientWidth; if (w.clientWidth > 0 && d > 4) { s.style.setProperty('--d', -d + 'px'); s.style.setProperty('--t', Math.max(5, d / 70 + 2).toFixed(1) + 's'); s.classList.add('run'); } } } catch (e) {} };
-  const U = { h, Focus, coverImg, coverReset, marquee, fitMarquee };
+  // Focus marquee: only the focused tile/row slides its long title (.mqf > .mq); everything else stays cut with an ellipsis. Speed ≈ 70 px/s, pauses at both ends (same keyframes as fitMarquee).
+  const focusMarquee = el => { for (const s of document.querySelectorAll('.mqf .mq.run')) s.classList.remove('run'); if (!el) return;
+    for (const w of el.querySelectorAll('.mqf')) { const s = w.firstElementChild; if (!s) continue; const d = s.scrollWidth - w.clientWidth; if (w.clientWidth > 0 && d > 4) { s.style.setProperty('--d', -d + 'px'); s.style.setProperty('--t', Math.max(5, d / 70 + 2).toFixed(1) + 's'); s.classList.add('run'); } } };
+  const U = { h, Focus, coverImg, coverReset, marquee, fitMarquee, focusMarquee };
   if (typeof module !== 'undefined' && module.exports) module.exports = U; else (self.G2P = self.G2P || {}).ui = U;
 })();

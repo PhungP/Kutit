@@ -62,3 +62,17 @@ Bằng chứng ở trên là **trình duyệt xem trước trên Mac** (Chromium
 - **"Cửa sổ chi tiết loa JBL nhiều thông tin, chữ bị khuất":** đo lại xác nhận khối chữ 1075 px > hộp 960 px, đỉnh hộp −106 px (tiêu đề cắt). Đã sửa bằng khung cuộn có focus (xem CHANGELOG 1.8.2). Đây là trường hợp cực đoan của F-01: hộp nút đã cuộn được nhưng **văn bản** thì chưa.
 - **"Đang phát: bìa nhỏ, hàng 5 nút lệch, hàng 8 nút sát nhau, đơn điệu":** đồng ý; đã thiết kế lại bố cục (bìa 640 px, lưới 5 ô đều, hai nhóm nút phụ, viên thuốc âm lượng có màu nhấn, chip định dạng). Bộ "bò" focus chạy lại: Đang phát 20 phần tử, 0 vấn đề.
 - Chưa kiểm trên TV: cảm giác cuộn bằng remote, độ nổi bật của màu nhấn trên OLED, vị trí bìa 640 px trên TV thật.
+
+## 7. Góp ý bổ sung của người dùng → 1.8.3
+| Góp ý | Xử lý | Đo |
+|---|---|---|
+| Tên album bị cắt nhiều | Tối đa 2 dòng, luôn dành chỗ 2 dòng (chiều cao ô cố định) | Ô 347 px khi chưa bù → 339 px sau khi thu bìa; đồng nhất ở 4 ngôn ngữ |
+| Nghệ sĩ và năm hơi nhỏ | 20 → 22 px, màu sáng hơn; năm tách riêng, không bị cắt | — |
+| Dãy tab dài, dễ nhầm với bộ lọc | Gạch chân màu nhấn cho tab đang chọn; bộ lọc là ô viền mảnh nhỏ hơn; giữ dấu cả trong màn chi tiết | Luôn 1 tab được đánh dấu qua mọi lần chuyển focus; 0 bộ lọc mang dấu |
+| Tăng khoảng cách tên album ↔ nghệ sĩ | 6 → 8 px | — |
+Đánh đổi: bìa nhỏ hơn 20 px (228 → 208) và hàng sát nhau hơn 4 px để giữ phần "1–10 / 24" trong vùng an toàn 1024 px. Chưa kiểm trên TV: độ đọc của chữ 22 px và độ nổi của gạch chân ở khoảng cách sofa.
+
+## 8. Quyết định của người dùng sau khi thử 1.8.3 → 1.8.4
+- Tên album hai dòng, chữ nghệ sĩ/năm lớn hơn, khoảng cách rộng hơn: **hoàn tác** (về 1.8.2). Lý do là sở thích của người dùng; số đo ở mục 7 chỉ còn giá trị tham khảo.
+- Thay vào đó: **chữ chạy khi di chuyển tới** ô hoặc dòng có tên dài (cả lưới lẫn danh sách) — không đổi chiều cao hay khoảng cách nào.
+- **Dãy tab/bộ lọc:** giữ nguyên bản 1.8.3.

@@ -19,3 +19,10 @@ test('1.8.2: long-text dialogs scroll in a focusable pane that scrolls with Up/D
   assert.match(m, /class: 'f dscroll'/); assert.match(m, /sbUpdate\(el\)/); assert.match(m, /_focusPane/); assert.match(css, /\.dscroll\{max-height:560px;overflow:hidden/); assert.match(css, /\.dlg\.wide\{min-width:1000px\}/);
   assert.match(css, /\.ctlrow\.main\{display:grid;grid-template-columns:repeat\(5,1fr\)/); assert.match(np, /class: 'grp vgrp'/); assert.match(np, /fmtChips\(t\)/); assert.match(css, /\.art\{width:640px;height:640px\}/);
 });
+
+test('1.8.4: tiles are back to the 1.8.2 look (one-line title, 24/20 px, original spacing); long titles slide only while their tile/row has focus; the 1.8.3 tab/filter styling is kept', () => {
+  const css = rd('ui.css'), l = rd('libui.js'), u = rd('ui.js');
+  assert.ok(!/-webkit-line-clamp/.test(css), 'no two-line titles'); assert.ok(!/\.tile \.t(title|sub|cov)/.test(css), 'no 1.8.3 tile overrides'); assert.match(css, /\.ttitle\{margin-top:10px;font-size:24px/); assert.match(css, /\.tsub\{font-size:20px/); assert.ok(!/\.grid\{gap:12px/.test(css)); assert.match(l, /sub: \[a\.artist, a\.year \|\| ''\]\.filter\(Boolean\)\.join\(' · '\)/); assert.ok(!/tail: a\.year/.test(l));
+  assert.match(l, /class: 'ttitle mqf'/); assert.match(l, /class: 'mqf' \}, h\('span', \{ class: 'mq', text: r\.label/); assert.match(css, /\.mqf \.mq\.run\{display:inline-block/); assert.match(u, /focusMarquee\(el\)/); assert.match(u, /const focusMarquee = el =>/);
+  assert.match(css, /\.tab\.sel\{[^}]*box-shadow:inset 0 -6px 0 var\(--accent\)/); assert.match(css, /\.btn\.flt\{background:transparent/); assert.match(l, /class: 'f tab' \+ \(k === st\.tab \? ' sel' : ''\)/);
+});

@@ -37,7 +37,7 @@
     return Object.assign(base, { rows: [...R.dirs.map(d => ({ key: 'dir:' + d.src + ':' + d.path, label: '▸ ' + d.name, sub: '', right: d.tracks + ' bài', ok: open(d) })), ...rowsOf(c, ui, R.tracks)] });
   }
   // Lưới / Danh sách for the Folders tab and the folders inside it (the choice is remembered)
-  const viewBtn = ui => h('div', { class: 'f btn small', 'data-key': 'fview', onclick: () => { prefs.folderView = prefs.folderView === 'grid' ? 'list' : 'grid'; st.offset = 0; savePrefs(); ui.refresh('fview'); } }, 'Xem: ' + (prefs.folderView === 'grid' ? 'Lưới' : 'Danh sách'));
+  const viewBtn = ui => h('div', { class: 'f btn small flt', 'data-key': 'fview', onclick: () => { prefs.folderView = prefs.folderView === 'grid' ? 'list' : 'grid'; st.offset = 0; savePrefs(); ui.refresh('fview'); } }, 'Xem: ' + (prefs.folderView === 'grid' ? 'Lưới' : 'Danh sách'));
   // The big tabs (thousands of tracks) are expensive to build and were rebuilt on every key press that scrolled the list, which froze the TV. Build once per (library revision, favourites, offline set, sort, filter).
   const memo = new Map();
   const cached = (c, name, deps, fn) => { const sig = c.lib.rev + '|' + c.lib.favs.size + '|' + (c.offline ? c.offline.size : 0) + '|' + deps, m = memo.get(name); if (m && m.sig === sig) return m.v; const v = fn(); memo.set(name, { sig, v }); return v; };
@@ -74,11 +74,11 @@
   }
   // Sort / format / view buttons above the songs and albums lists
   function controlsBar(c, ui, kind) {
-    if (kind === 'folders') return h('div', { class: 'ctl' }, viewBtn(ui));
-    const fmts = ['all', ...c.lib.formats().map(f => f.name)], btn = (key, label, fn) => h('div', { class: 'f btn small', 'data-key': key, onclick: fn }, label);
+    if (kind === 'folders') return h('div', { class: 'ctl flts' }, viewBtn(ui));
+    const fmts = ['all', ...c.lib.formats().map(f => f.name)], btn = (key, label, fn) => h('div', { class: 'f btn small flt', 'data-key': key, onclick: fn }, label);
     const cyc = (arr, cur) => arr[(arr.indexOf(cur) + 1) % arr.length];
     const sortKey = kind === 'songs' ? 'sortSongs' : 'sortAlbums', list = SORTS[kind], name = (list.find(x => x[0] === prefs[sortKey]) || list[0])[1];
-    return h('div', { class: 'ctl' }, btn('sort', 'Sắp xếp: ' + name, () => { prefs[sortKey] = cyc(list.map(x => x[0]), prefs[sortKey]); st.offset = 0; savePrefs(); ui.refresh('sort'); }),
+    return h('div', { class: 'ctl flts' }, btn('sort', 'Sắp xếp: ' + name, () => { prefs[sortKey] = cyc(list.map(x => x[0]), prefs[sortKey]); st.offset = 0; savePrefs(); ui.refresh('sort'); }),
       btn('fmt', 'Định dạng: ' + (prefs.fmt === 'all' || fmts.includes(prefs.fmt) ? (prefs.fmt === 'all' ? 'Tất cả' : prefs.fmt) : 'Tất cả'), () => { prefs.fmt = cyc(fmts, fmts.includes(prefs.fmt) ? prefs.fmt : 'all'); st.offset = 0; savePrefs(); ui.refresh('fmt'); }),
       kind === 'albums' ? btn('view', 'Xem: ' + (prefs.albumView === 'grid' ? 'Lưới' : 'Danh sách'), () => { prefs.albumView = prefs.albumView === 'grid' ? 'list' : 'grid'; st.offset = 0; savePrefs(); ui.refresh('view'); }) : null);
   }
@@ -87,7 +87,7 @@
   function gridBody(c, ui, v, o) {
     const items = v.items || []; const maxOff = Math.max(0, Math.ceil(items.length / COLS) * COLS - PAGE_G); if (o.offset > maxOff) o.offset = maxOff; o.offset -= o.offset % COLS;
     const slice = items.slice(o.offset, o.offset + PAGE_G);
-    return h('div', {}, headOf(v), h('div', { class: 'grid' }, slice.length ? slice.map((a, i) => h('div', { class: 'f tile', 'data-key': a.key, 'data-idx': o.offset + i, onclick: a.ok }, coverBox(c, a.cover), h('div', { class: 'ttitle', text: a.title }), h('div', { class: 'tsub dim', text: a.sub || '' }))) : emptyEl(c, ui, v.empty)),
+    return h('div', {}, headOf(v), h('div', { class: 'grid' }, slice.length ? slice.map((a, i) => h('div', { class: 'f tile', 'data-key': a.key, 'data-idx': o.offset + i, onclick: a.ok }, coverBox(c, a.cover), h('div', { class: 'ttitle mqf' }, h('span', { class: 'mq', text: a.title })), h('div', { class: 'tsub dim', text: a.sub || '' }))) : emptyEl(c, ui, v.empty)),
       items.length > PAGE_G ? h('div', { class: 'dim', style: 'margin-top:10px', text: (o.offset + 1) + '–' + Math.min(items.length, o.offset + PAGE_G) + ' / ' + items.length }) : null);
   }
   // Windowed list of rows (8 at a time) + optional on-screen keyboard; `o` holds the scroll offset.
@@ -95,12 +95,12 @@
     if (v.grid) return gridBody(c, ui, v, o);
     const rows = v.rows || []; const max = v.rowsMax || ROWS; if (o.offset > Math.max(0, rows.length - max)) o.offset = Math.max(0, rows.length - max); const slice = rows.slice(o.offset, o.offset + max);
     return h('div', {}, headOf(v), v.keyboard ? keyboard(k => { if (k === '<') st.query = st.query.slice(0, -1); else if (k === '!') st.query = ''; else if (k === '^') st.shift = !st.shift; else st.query += (st.shift && k !== ' ' ? k.toUpperCase() : k); o.offset = 0; ui.refresh('kb:' + k); }) : null,
-      h('div', { class: 'list' }, slice.length ? slice.map((r, i) => h('div', { class: 'f row' + (r.grab ? ' grab' : ''), 'data-key': r.key, 'data-idx': o.offset + i, onclick: r.ok }, h('span', {}, h('div', { text: r.label }), r.sub ? h('div', { class: 'sub dim', style: 'font-size:22px', text: r.sub }) : null), h('span', { class: 'dim', style: 'font-size:22px', text: r.right || '' }))) : emptyEl(c, ui, v.empty)),
+      h('div', { class: 'list' }, slice.length ? slice.map((r, i) => h('div', { class: 'f row' + (r.grab ? ' grab' : ''), 'data-key': r.key, 'data-idx': o.offset + i, onclick: r.ok }, h('span', {}, h('div', { class: 'mqf' }, h('span', { class: 'mq', text: r.label })), r.sub ? h('div', { class: 'sub dim mqf', style: 'font-size:22px' }, h('span', { class: 'mq', text: r.sub })) : null), h('span', { class: 'dim', style: 'font-size:22px', text: r.right || '' }))) : emptyEl(c, ui, v.empty)),
       rows.length > max ? h('div', { class: 'dim', text: (o.offset + 1) + '–' + Math.min(rows.length, o.offset + max) + ' / ' + rows.length }) : null);
   }
   function render(c, ui) {
     const v = view(c, ui);
-    const tabs = h('div', { class: 'ctl' }, TABS.map(([k, t]) => h('div', { class: 'f btn small' + (k === st.tab && !st.stack.length ? ' primary' : ''), 'data-key': 'tab:' + k, ...(k === st.tab ? { 'data-first': '' } : {}), onclick: () => { st.tab = k; st.stack = []; st.offset = 0; savePrefs(); ui.refresh('tab:' + k); } }, t)));
+    const tabs = h('div', { class: 'tabbar', role: 'tablist' }, TABS.map(([k, t]) => h('div', { class: 'f tab' + (k === st.tab ? ' sel' : ''), role: 'tab', 'aria-selected': k === st.tab ? 'true' : 'false', 'data-key': 'tab:' + k, ...(k === st.tab ? { 'data-first': '' } : {}), onclick: () => { st.tab = k; st.stack = []; st.offset = 0; savePrefs(); ui.refresh('tab:' + k); } }, t)));
     const deep = st.stack.length;
     return h('div', {}, h('h1', { text: 'Thư viện' }), tabs, deep ? h('h2', { text: v.title + '   (Back: quay lại)' }) : (v.grid || v.controls ? null : h('h2', { text: v.title + ' · ' + c.lib.size + ' bài trong thư viện' })), !deep && v.controls ? controlsBar(c, ui, v.controls) : null, listBody(c, ui, v, st));
   }

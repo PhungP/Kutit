@@ -107,4 +107,13 @@ img.fd{opacity:0;transition:opacity .16s ease-out}img.fd.ld{opacity:1}.tcov img.
 .vol{min-width:84px;text-align:center;font-size:38px;font-weight:700;color:var(--accent)}.vol.muted{color:var(--warn)}
 /* compact enough for a 740 px column in every language */
 .cbtn .cap{white-space:nowrap}.ctlrow.sub{gap:12px}.grp{gap:4px}.grp .cbtn{min-width:84px;padding:0 4px}.vgrp{gap:2px;padding:8px 10px}.vbtn{min-width:68px!important;width:68px;height:68px!important}.vol{min-width:70px;font-size:36px}
+/* ---- 1.8.3: library tiles and tabs ---- */
+/* tabs: text with an accent underline for the selected one (same language as the left rail); filters below are outlined chips, so the two rows cannot be confused */
+.tabbar{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 4px;border-bottom:1px solid var(--line)}
+.tab{padding:12px 22px 14px;font-size:26px;color:var(--dim);border-radius:var(--r-s) var(--r-s) 0 0;background:transparent}
+.tab.sel{color:var(--text);font-weight:700;box-shadow:inset 0 -6px 0 var(--accent)}.tab.focus{color:var(--text)}
+.ctl.flts{margin:14px 0 6px}.btn.flt{background:transparent;color:var(--dim);font-size:22px;padding:8px 18px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}.btn.flt.focus{background:var(--surface2);color:var(--text);box-shadow:none}
+/* long titles in tiles and rows: cut with "…" while resting; while the tile/row has focus the title slides to its end and back (see ui.js focusMarquee) */
+.mqf{overflow:hidden;white-space:nowrap}.mqf .mq{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mqf .mq.run{display:inline-block;max-width:none;overflow:visible;text-overflow:clip;will-change:transform;animation:mqscroll var(--t,10s) ease-in-out infinite alternate}
 
