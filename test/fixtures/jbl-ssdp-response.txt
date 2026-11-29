@@ -1,0 +1,10 @@
+HTTP/1.1 200 OK
+Location: http://192.168.1.41:43725/00000000-0000-4000-8000-000000000001.xml
+Ext:
+USN: uuid:00000000-0000-4000-8000-000000000001::urn:schemas-upnp-org:device:MediaRenderer:2
+Server: Linux/4.9.68 UPnP/1.0 GUPnP/1.0.2
+Cache-Control: max-age=1800
+ST: urn:schemas-upnp-org:device:MediaRenderer:2
+Date: Sat, 28 Nov 2026 06:34:41 GMT
+Content-Length: 0
+

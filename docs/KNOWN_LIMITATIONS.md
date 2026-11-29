@@ -1,0 +1,42 @@
+# Giới hạn đã biết (KutitPlay; số đo gốc từ bản 1.0.0)
+
+Mỗi mục ghi bằng chứng; chi tiết đo ở `PHASE*_STATUS.md`.
+
+## Nền tảng (không sửa được trong ứng dụng)
+- **Standby thật** làm TV mất mạng (~2 phút khi đo) và đóng băng tiến trình service: nhạc dừng. Tự phát tiếp sau khi bật lại đã thấy khi bộ điều khiển chạy trên Mac; **chưa kiểm bằng service** (chỉ kiểm khi bấm Home).
+- **Ứng dụng giao diện bị ẩn/đóng băng** khi Home, hộp thoại USB hệ thống hoặc standby (Samsung: ứng dụng bị tạm dừng khi ẩn). Vì vậy server và hàng đợi nằm trong **service nền**.
+- **Bấm Home làm JBL tự reset luồng** (JBL gửi RST; service không khựng). Nguyên nhân chưa xác định; có cơ chế phục hồi (≈4–6 s).
+- `listStorages()` của TV báo ổ USB đã rút là MOUNTED; tên mount/nhãn ổ đổi sau mỗi lần gắn lại → app nhận diện ổ bằng `.device_info_<uuid>` (ổ **không có** tệp này chưa được hỗ trợ khi có nhiều ổ).
+- `webapis.network`/`productinfo` bị chặn với chứng chỉ Public (IP TV lấy bằng cách khác).
+- Không chụp được ảnh màn hình qua giao thức debug (không ảnh hưởng người dùng).
+
+## Thiết bị
+- **Mới thử với một loa: JBL L75ms.** Yamaha WXC-50: **chưa thử** (không có hồ sơ tương thích). Loa khác: chưa biết.
+- JBL báo thời lượng FLAC 24/44.1 **lệch** thẻ (320 s vs 336 s); với FLAC 16/44.1 và 24/192 thì khớp. Chưa giải thích.
+- Cổng điều khiển UPnP của JBL **đổi sau mỗi lần tắt/bật** (43725 → 39357 → 36057 …); app tìm lại bằng SSDP.
+- Chưa biết loa có xuất đúng tần số/độ sâu bit gốc (24/192, DSD) hay hạ mẫu/chuyển PCM — không đo được từ phần mềm. App chỉ bảo đảm **byte gửi đi nguyên bản** (SHA-256 khớp).
+
+## Âm thanh/thư viện
+- Nghe đã xác nhận: MP3 128 kbps, FLAC 16/44.1, 24/44.1, 24/192, DSD64 (DSF). **Chưa nghe**: FLAC 24/48 (byte đã kiểm), WAV nhạc thật (âm thử WAV 3 s nghe được), M4A/ALAC/AAC/OGG (chưa đọc thẻ), DSD128+/DFF.
+- Ảnh bìa: đã lưu vị trí trong tệp nhưng **chưa hiển thị**.
+- **Nguồn DLNA:** chỉ mục lưu nén (bỏ trường mặc định, URL tương đối): đo với máy chủ MinimServer thật (6.453 bài, URL dài) = 3,24 MB ≈ 500 byte/bài, nên chỉ mục 4,5 MB chứa ≈9.400 bài mạng; quét dừng ở 9.000 bài và báo rõ. Muốn hơn cần đổi cách lưu chỉ mục (kế hoạch Phase 11). Bản 1.1.0–1.1.3 lưu không nén (≈717 byte/bài với máy chủ này: 6.453 bài = 4,63 MB, sát trần).
+- Chỉ mục thư viện lưu trong `localStorage` (≈4,5 MB, **khoảng 16.000 bài**); lớn hơn app báo "quá lớn" (đo: 25.000 bài = 7 MB).
+- Nhập chữ bằng remote: chỉ bàn phím ảo (tìm kiếm, playlist); không có dấu tiếng Việt.
+
+## Độ tin cậy chưa kiểm
+Nhiều lần Home liên tiếp; Home ở cuối bài; JBL tắt/bật với phiên mới của service; rút USB khi đang quét; mất Wi-Fi/đổi mạng (TV đo được nối Ethernet); chạy dài (soak) không can thiệp; đo RAM native; hơn 8 kết nối thật; standby hàng giờ.
+
+## Bảo mật
+Link nhạc chỉ cần token + cùng mạng /24: ai trong LAN biết token đều tải được tệp đó (token 12 byte ngẫu nhiên, hết hạn 6 giờ, thu hồi khi dừng/đổi bài). Xem `SECURITY.md`.
+
+## 1.5.0
+- Google Drive/OneDrive: chưa thử với tài khoản thật hay trên TV; đăng nhập Google ở chế độ Testing hết hạn sau 7 ngày; phải tự tạo khóa API. Xem `CLOUD_SETUP.md`.
+- Ngôn ngữ: zh/ko do máy dịch, chưa có người bản ngữ duyệt; chưa kiểm phông CJK, độ dài chữ trong mọi màn hình trên TV; bàn phím màn hình không gõ được CJK/dấu tiếng Việt.
+
+## 1.6.0
+- Chỉ mục lớn nằm trong IndexedDB (≈64 MB). Nếu IndexedDB không dùng được trên TV, app tự quay về `localStorage` (≈4,5 MB, ≈9.000 bài mạng) — Cài đặt → Thư viện cho biết đang dùng cái nào. Chưa đo trên TV với 30.000 bài (đo trên Mac: nạp lại + đổi tab 50–100 ms).
+- Ghi IndexedDB là bất đồng bộ: tắt TV ngay trong vài mili-giây sau khi quét xong có thể mất lần lưu cuối (quét lại sẽ bổ sung).
+- Sao lưu không gồm chỉ mục thư viện (cần quét lại sau khi khôi phục trên TV mới), mật khẩu WebDAV và nguồn đám mây (nhập/đăng nhập lại). Sao lưu/khôi phục cần điện thoại cùng mạng; tệp được phục vụ qua http thường trong LAN, hết hạn sau 10 phút.
+
+## 1.6.1
+- Bìa thư mục = bìa của bài đầu tiên có ảnh bên trong (nhúng hoặc URL DLNA). Ảnh rời `folder.jpg`/`cover.jpg` chưa được dùng; nguồn đám mây không có bìa.

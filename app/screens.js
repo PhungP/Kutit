@@ -1,0 +1,52 @@
+// Screens: Now Playing, Library, Speakers, Settings + dialogs. Pure rendering from controller state.
+(function () {
+  const { h, Focus } = self.G2P.ui; const { ST_VN, PRESET_NAMES } = self.G2P.controller;
+  const fmt = s => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  const LV = { discovery: 'Thấy', description: 'Mô tả', avtransport: 'AVT', soap: 'SOAP', mediaDelivery: 'Tải', playback: 'Nghe' };
+  const btn = (key, label, fn, o = {}) => h('div', { class: 'f btn' + (o.primary ? ' primary' : '') + (o.disabled ? ' disabled' : ''), 'data-key': key, ...(o.first ? { 'data-first': '' } : {}), onclick: fn }, label);
+  const REP = { off: 'Lặp: tắt', all: 'Lặp: tất cả', one: 'Lặp: 1 bài' };
+
+  function nowPlaying(c, ui) { return self.G2P.nowplaying.render(c, ui); }
+  function library(c, ui) { return self.G2P.libui.render(c, ui); }
+  function speakers(c, ui) {
+    const P = self.G2P.profiles, list = c.orderedSpeakers();
+    return h('div', {}, h('h1', { text: 'Loa' }),
+      h('div', { class: 'ctl' }, c.s.scanning ? btn('scan', 'Hủy quét', () => c.cancelScan(), { first: true }) : btn('scan', 'Quét lại', () => c.discover(), { first: true }), btn('addip', 'Thêm loa theo IP', () => ui.addIpDialog()), h('span', { class: 'dim', text: c.s.scanNote })),
+      h('div', { class: 'row', style: 'margin-bottom:14px' }, h('span', { text: c.selected ? 'Đang dùng: ' + c.displayName(c.selected) : 'Chưa chọn loa' }), h('span', { class: 'dim', text: c.selected ? c.stateText() : 'Chọn một loa bên dưới để phát' })),
+      h('div', { class: 'list' }, list.length ? list.map(d => {
+        const sel = d.udn === c.s.selectedUdn, st = P.statusOf(d), fav = c.reg.isFavorite(d.udn), def = c.reg.defaultUdn === d.udn, prof = P.match(d);
+        return h('div', { class: 'f card', 'data-key': 'spk:' + d.udn, onclick: () => ui.speakerMenu(d.udn) },
+          h('div', {}, h('div', { class: 'name', text: (sel ? '● ' : '') + c.displayName(d) + (fav ? '  ★' : '') }), h('div', { class: 'sub', text: [d.manufacturer, d.model].filter(Boolean).join(' · ') + (def ? ' · loa mặc định' : '') + (prof && prof.status === 'untested' ? ' · chưa thử' : '') })),
+          h('div', { style: 'text-align:right' }, h('span', { class: 'badge ' + st.tone, text: st.text }), sel ? h('div', { class: 'sub', text: c.stateText() }) : null));
+      }) : h('div', { class: 'dim', text: c.s.scanning ? '' : 'Chưa có loa nào. Hãy bật loa (cùng mạng với TV) rồi bấm Quét lại, hoặc Thêm loa theo IP.' })));
+  }
+  function settings(c, ui) { return self.G2P.settingsui.render(c, ui); }
+  // ---- Home: continue listening + a few recent/favourite tracks. Cheap: reads only already-indexed data, no scan, no artwork load.
+  function home(c, ui) {
+    const t = c.s.track, active = ['Playing', 'Buffering', 'Seeking', 'Preparing'].includes(c.pb.state), LU = self.G2P.libui;
+    const secRows = (id, title, list, n) => list.length ? [h('h2', { class: 'mt', text: title }), ...list.slice(0, n).map(x => h('div', { class: 'f row', 'data-key': 'h:' + id + ':' + x.id, onclick: () => ui.trackMenu(x, list) }, h('span', {}, h('div', { text: (c.lib.isFav(x.id) ? '♥ ' : '') + x.title }), h('div', { class: 'sub dim', style: 'font-size:22px', text: [x.artist, x.album].filter(Boolean).join(' · ') })), h('span', { class: 'dim', style: 'font-size:22px', text: fmt(x.dur) })))] : [];
+    const empty = c.lib.size === 0;
+    return h('div', {}, h('h1', { text: 'Trang chủ' }),
+      t ? h('div', { class: 'f card', 'data-key': 'h:continue', 'data-first': '', onclick: () => ui.go('np', true) }, h('div', {}, h('div', { class: 'sub', text: active ? 'Đang phát' : 'Tiếp tục nghe' }), h('div', { class: 'name', text: t.title }), h('div', { class: 'sub', text: [t.artist, c.selected ? 'Loa: ' + c.displayName(c.selected) : 'chưa chọn loa'].filter(Boolean).join(' · ') })), h('span', { class: 'badge', text: c.stateText() }))
+        : empty ? h('div', { class: 'f card', 'data-key': 'h:addsrc', 'data-first': '', onclick: () => ui.go('src', true) }, h('div', {}, h('div', { class: 'name', text: 'Thêm nhạc của bạn' }), h('div', { class: 'sub', text: 'Cắm USB rồi quét trong mục Nguồn.' })))
+        : h('div', { class: 'f card', 'data-key': 'h:browse', 'data-first': '', onclick: () => ui.go('lib', true) }, h('div', {}, h('div', { class: 'name', text: 'Chọn nhạc để nghe' }), h('div', { class: 'sub', text: c.lib.size + ' bài trong thư viện' }))),
+      !c.selected ? h('div', { class: 'f card', 'data-key': 'h:spk', onclick: () => ui.go('spk', true) }, h('div', {}, h('div', { class: 'name', text: 'Chưa chọn loa' }), h('div', { class: 'sub', text: 'Chọn loa trong mục Loa để bắt đầu phát.' }))) : null,
+      ...secRows('recent', 'Nghe gần đây', c.lib.recents(), 5), ...secRows('top', 'Nghe nhiều', c.lib.top(5, 2), 5), ...secRows('fav', 'Yêu thích', c.lib.favorites(), 5));
+  }
+  // ---- Playlists (list, or the open playlist's tracks)
+  function playlists(c, ui) {
+    const LU = self.G2P.libui, open = LU.renderPlaylist(c, ui); if (open) return open;
+    return h('div', {}, h('h1', { text: 'Danh sách phát' }), h('div', { class: 'ctl' }, btn('newlist', '+ Danh sách mới', () => ui.newPlaylist(), { first: true })),
+      h('h2', { text: 'Danh sách thông minh' }), h('div', { class: 'ctl' }, ...self.G2P.library.SMART.map(x => btn('smart:' + x.id, x.title, () => ui.openSmart(x.id)))), h('h2', { text: 'Của bạn' }),
+      h('div', { class: 'list' }, c.pls.list().length ? c.pls.list().map(p => h('div', { class: 'f row', 'data-key': 'pl:' + p.id, onclick: () => ui.playlistMenu(p.id) }, h('span', { text: p.name }), h('span', { class: 'dim', style: 'font-size:22px', text: p.count + ' bài' }))) : h('div', { class: 'dim', text: 'Chưa có danh sách phát. Tạo mới, rồi mở một bài trong Thư viện và chọn "Thêm vào danh sách phát".' })));
+  }
+  // ---- Sources (USB/TV storage, scan)
+  function sources(c, ui) { return h('div', {}, h('h1', { text: 'Nguồn nhạc' }), self.G2P.libui.sourcesView(c, ui)); }
+  // ---- Mini player in the rail: visible whenever a track is loaded and Now Playing is not on screen
+  function mini(c, ui) {
+    const t = c.s.track; if (!t || ui.screen === 'np') return null;
+    return h('div', { class: 'f mini', 'data-key': 'nav:np', onclick: () => ui.go('np', true) }, h('div', { class: 'dim', style: 'font-size:20px', text: c.stateText() }), h('div', { class: 'mt1', text: t.title }));
+  }
+  const S = { nowPlaying, library, speakers, settings, home, playlists, sources, mini };
+  (self.G2P = self.G2P || {}).screens = S;
+})();

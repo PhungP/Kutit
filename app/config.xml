@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets" id="http://grape2play.app/tv" version="1.6.1" viewmodes="maximized">
+  <tizen:application id="GrapePlay1.GRAPE2Play" package="GrapePlay1" required_version="6.5"/>
+  <content src="index.html"/>
+  <feature name="http://tizen.org/feature/screen.size.all"/>
+  <icon src="icon.png"/>
+  <tizen:privilege name="http://tizen.org/privilege/internet"/>
+  <tizen:privilege name="http://tizen.org/privilege/filesystem.read"/>
+  <tizen:privilege name="http://tizen.org/privilege/application.launch"/>
+  <tizen:metadata key="http://samsung.com/tv/metadata/use.preview" value="bg_service"/>
+  <access origin="*" subdomains="true"/>
+  <name>KutitPlay</name>
+  <author href="https://github.com/PhungP/Kutit">Phan Kim Phụng</author>
+  <license>© 2026 Phan Kim Phụng. All rights reserved.</license>
+  <description>KutitPlay: network music player that plays music from USB through UPnP/DLNA speakers, hosted by the TV itself.</description>
+  <tizen:service id="GrapePlay1.media" auto-restart="false" on-boot="false">
+    <tizen:content src="service/service.js"/>
+    <tizen:icon src="service/icon.png"/>
+    <tizen:name>media</tizen:name>
+    <tizen:description>KutitPlay media service</tizen:description>
+    <tizen:category name="http://tizen.org/category/service"/>
+  </tizen:service>
+</widget>

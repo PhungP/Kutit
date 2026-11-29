@@ -1,0 +1,139 @@
+# Changelog
+
+## 1.6.1 — ảnh bìa album + thư mục dạng lưới (người dùng báo; test Node + xem trước; chưa thử trên TV)
+- **Sửa: Album dạng lưới không có ảnh bìa** (nguồn DLNA): bìa album chỉ lấy từ ảnh nhúng trong tệp, bỏ qua địa chỉ ảnh bìa mà máy chủ DLNA cung cấp. Nay lấy cả hai. Bìa USB (ảnh nhúng) do dịch vụ nền phục vụ nên trước đây chỉ hiện sau lần phát đầu tiên; nay app tìm/khởi động dịch vụ ngay khi mở (nếu thư viện có ảnh nhúng) và vẽ lại lưới khi dịch vụ sẵn sàng.
+- **Thư mục: thêm chế độ Lưới / Danh sách** (nút "Xem:" ở tab Thư mục và trong từng thư mục; nhớ lựa chọn, mặc định Danh sách như cũ). Ô thư mục dùng **ảnh bìa của bài đầu tiên có ảnh trong thư mục đó** (kể cả thư mục con); nguồn cũng có bìa. Thư mục không có ảnh nào hiện biểu tượng nốt nhạc. Chưa đọc ảnh rời kiểu `folder.jpg`/`cover.jpg` trong thư mục USB (trình quét chỉ đọc tệp nhạc).
+
+## 1.6.0 — Phase 11: chỉ mục lớn + sao lưu/khôi phục (test Node + trình duyệt xem trước; chưa thử trên TV)
+- **Chỉ mục thư viện không còn bị giới hạn ≈4,5 MB của `localStorage`:** khóa lớn `g2p.library.v1` nay nằm trong **IndexedDB** (đọc một lần vào bộ nhớ lúc mở app, ghi nền gộp lệnh), các khóa khác vẫn ở `localStorage`. Trần ≈64 MB (hàng chục nghìn bài), DLNA tới 40.000 bài mỗi nguồn. **Chuyển dữ liệu an toàn:** chỉ mục cũ được chép sang IndexedDB, đọc lại so sánh, rồi mới xóa bản trong `localStorage`; mọi lỗi/chậm/không có IndexedDB → tự quay về `localStorage` như cũ, không mất dữ liệu (`core/idbstore.js`). Đã thử với IndexedDB thật trong trình duyệt: 30.000 bài = 8,5 MB lưu/nạp lại được, đổi tab 50–100 ms (máy Mac, **TV chậm hơn**); chuyển dữ liệu thật từ `localStorage` đạt.
+- **Sao lưu / khôi phục qua điện thoại** (Cài đặt → Chung): mã QR → điện thoại tải về tệp `.json` (danh sách phát, yêu thích + lịch sử nghe, loa đã lưu, cài đặt, ngôn ngữ, danh sách nguồn) hoặc tải tệp lên để khôi phục; TV hiển thị nội dung và **hỏi xác nhận** trước khi thay; áp dụng nguyên khối (lỗi thì hoàn lại). **Không** chứa mật khẩu WebDAV, mã/khóa đám mây, chỉ mục thư viện, nhật ký, hàng đợi. Nguồn đã có trên TV được giữ nguyên khi khôi phục (`core/backup.js`, `service/backupsvc.js`).
+- Dịch vụ nền vẫn v5. Test: +11 (IndexedDB giả, chuyển dữ liệu, lỗi ghi, 30.000 bài, sao lưu, dịch vụ).
+
+## 1.5.0 — Giao diện EN/中文/한국어 + Google Drive / OneDrive (test Node + xem trước; chưa thử trên TV, chưa thử tài khoản thật)
+- **Ngôn ngữ giao diện:** Tiếng Việt, English, 中文 (giản thể), 한국어. Chọn tại Cài đặt → Chung → Ngôn ngữ giao diện; nhớ lại lần sau. Mã và dữ liệu vẫn tiếng Việt; chữ chỉ được dịch lúc hiển thị (`app/i18n.js`, bảng trong `app/lang/*.json`, kiểm bằng `scripts/i18n-check.js`). Bản dịch zh/ko do máy dịch, **cần người bản ngữ xem lại**. Nhật ký lỗi và vài thông báo kỹ thuật giữ ngôn ngữ gốc; bàn phím trên màn hình vẫn chỉ gõ Latin/số; phông CJK trên TV chưa kiểm.
+- **Google Drive và OneDrive** trong Nguồn → Thêm nguồn mạng, có **cửa sổ mã QR + hướng dẫn** để thêm khóa API (Client ID) và đăng nhập bằng điện thoại. Chi tiết, quyền, giới hạn: `docs/CLOUD_SETUP.md`. Mới: `core/qr.js` (bộ mã QR thuần JS, giải mã thật bằng Core Image), `core/cloud.js`, `service/cloudsvc.js` + `cloudpage.js` (trang điện thoại 4 ngôn ngữ, token, proxy), `cloudops.js`. Dịch vụ nền lên **v5**.
+- Bài đám mây phát qua dịch vụ nền (Bearer mới, chỉ tới máy chủ của nhà cung cấp, không lộ token cho máy chủ tải xuống). Không chuyển mã.
+- Test: +10 (QR, giao thức OAuth, ghép nối, quét, proxy) và kiểm ngôn ngữ.
+
+## 1.4.1
+- **Lỗi 701 khi bấm bài ngay sau khi cài lại ứng dụng** (người dùng báo; nhật ký lỗi cho thấy rồi tự phát được sau một lúc): UPnP 701 "transition not available" / 705 "transport is locked" nghĩa là loa còn bận (ví dụ vẫn giữ luồng cũ sau khi ứng dụng được cài lại). Trước đây service coi đó là lỗi cuối cùng ngay lần đầu. Nay service **thử lại có giới hạn** cho `SetAVTransportURI` và `Play`: 4 lần, chờ 0,5 → 1 → 1,5 → 2 giây (tối đa ≈5 giây), ghi từng lần thử vào nhật ký phiên ("speaker busy (UPnP 701), retry n/4"); dừng sớm nếu người dùng đã dừng; các lỗi UPnP khác (ví dụ 714) không thử lại. Có test với loa giả trả 701 hai lần rồi nhận; và loa kẹt bận thì báo lỗi sau đúng 4 lần thử.
+- **Liên kết GitHub của ứng dụng** đổi thành `https://github.com/PhungP/Kutit` (theo chủ dự án): hiển thị ở Giới thiệu, `config.xml` (`<author href>`), `docs/README.md`. Tên nhà phát triển, định danh PhungP và dòng bản quyền không đổi. Ô nhập "Kho cập nhật" gợi ý sẵn `PhungP/Kutit` (chỉ gợi ý, không tự bật; chưa xác minh kho có bản phát hành).
+
+## Đổi tên và thông tin nhà phát triển (theo yêu cầu của chủ dự án)
+- **Tên ứng dụng: SamPlayer → KutitPlay** (Apps trên TV, giao diện, màn chờ, `config.xml`, gói `.wgt`, tài liệu hướng dẫn). Các mục lịch sử bên dưới và trong `TEST_REPORT.md` giữ nguyên tên SamPlayer vì phản ánh đúng các bản đã dựng lúc đó. Mã gói `GrapePlay1`, khóa lưu `g2p.*`, số phiên bản **không đổi**.
+- **Thông tin chính thức:** Developed by **Phan Kim Phụng** · GitHub https://github.com/PhungP/Kutit (người dùng PhungP; đường dẫn do chủ dự án cung cấp sau đó thay cho trang cá nhân) · © 2026 Phan Kim Phụng. All rights reserved. Nằm ở một nơi trong mã (`app/i18n.js`, `DEV`) và hiển thị ở **Cài đặt → Giới thiệu**; `config.xml` có `<author href>` và `<license>`; `docs/README.md` có mục Tác giả.
+- **Giới thiệu** gọn: tên, phiên bản, "Developed by", dòng GitHub (nhấn OK để mở trình duyệt của TV; nếu TV không cho mở thì hiện hộp thoại chứa địa chỉ — **chưa xác minh trên TV**), bản quyền. Mã gói chuyển sang Chẩn đoán.
+- Không đổi: chức năng phát nhạc, thư viện, kết nối loa, xử lý âm thanh, kiến trúc, mã gói, số phiên bản.
+
+## 1.4.0 — Phase 10: cài đặt, nhật ký, cập nhật (test Node + xem trước; chưa thử trên TV)
+- **Nhật ký lỗi trong ứng dụng** (Cài đặt → Chẩn đoán → Xem nhật ký lỗi): vòng đệm 400 mục (thời gian, mức, phân hệ, mã, nội dung; mục giống hệt liên tiếp gộp thành "×n"), lưu qua lần mở lại (≤200 mục, lỗi lưu ngay), lọc Lỗi / Lỗi+cảnh báo / Tất cả, nguồn **Ứng dụng** hoặc **Service nền** (log của service + sự kiện phiên phát, API mới `GET /api/session/events`), bấm dòng để xem đủ, xóa. Ghi: mọi thông báo của app, lỗi JavaScript chưa bắt, lỗi loa/phiên, kết quả quét, vòng đời (ẩn/hiện), kiểm tra mạng, cập nhật. **Che thông tin nhạy cảm trước khi ghi** (Authorization, Basic/Bearer, `user:pass@`, `token=/password=/key=…`, JSON mật khẩu, chuỗi truy vấn của URL); có test.
+- **Sửa lỗi có từ 1.0.0:** `onHidden`/`onVisible` được gọi khi giao diện ẩn/hiện nhưng chưa từng được định nghĩa (lỗi TypeError mỗi lần); nay ghi nhật ký và, khi hiện lại trong phiên phát, đồng bộ trạng thái ngay.
+- **Cài đặt chia nhóm:** Chung (màn hình khi mở app: Trang chủ/Thư viện/Danh sách phát/Đang phát/Loa/lần trước; **bước tua** 5/10/15/30/60 giây), Thư viện, Phát nhạc, Mạng, Giao diện (OLED), Cập nhật, Chẩn đoán, Giới thiệu. Cài đặt lưu có phiên bản và kiểm giá trị (`g2p.settings.v1`). **Không có mục ngôn ngữ**: chưa có bản dịch đầy đủ (bảng chuỗi mới có phần điều hướng) — không thêm công tắc không chạy.
+- **Kiểm tra cập nhật** (Cài đặt → Cập nhật): đặt kho GitHub `chủ/tên-kho` (**chưa cấu hình sẵn; tôi không biết kho nào của bạn**), kiểm tra bản mới nhất qua `api.github.com`, hiện ghi chú, **tải về TV và kiểm SHA-256** (cài đặt thuần JS, kiểm với Node `crypto`; so với giá trị trong ghi chú bản phát hành hoặc tệp `.sha256`), hiện **hướng dẫn cài đặt**. **Không tự cài**: Tizen không cho ứng dụng cài gói; gói vẫn phải ký bằng chứng chỉ có DUID của TV. Dữ liệu được giữ vì mã gói không đổi.
+- **Kiểm tra mạng**: service nền, từng loa đã lưu (đọc mô tả, thời gian), địa chỉ IP của TV; kết quả ghi vào nhật ký.
+- Giới thiệu: tên, **phiên bản đang chạy** (đọc từ gói), mã gói. Nhà phát triển/kho mã/giấy phép: chưa khai báo (không bịa).
+- Chưa làm: xuất nhật ký ra tệp (TV không có chỗ lấy tệp ra dễ dàng; xem qua màn hình), sao lưu/khôi phục dữ liệu (Phase 11).
+
+## 1.3.0 — Phase 9: lời bài hát, danh sách thông minh, thói quen nghe (test Node + xem trước; chưa thử trên TV/loa)
+- **Lời bài hát** (nút "Lời" ở màn Đang phát): tìm **tệp `.lrc`/`.txt` cùng tên cạnh bài**, rồi **lời nhúng** trong tệp (ID3 USLT cho MP3/DSF/DFF, thẻ `LYRICS`/`UNSYNCEDLYRICS` cho FLAC/Ogg/Opus, `©lyr` cho M4A). Đọc khi mở, **không lưu vào chỉ mục**; không bịa lời (không có thì nói thẳng). **LRC đồng bộ**: hiện 9 dòng quanh dòng đang hát, dòng hiện tại sáng; mỗi giây chỉ thay dòng khi đổi dòng (không dựng lại cả màn). Lời thường: cuộn bằng Lên/Xuống. Hỗ trợ nhiều mốc thời gian trên một dòng, thẻ `offset`, dấu từ `<mm:ss>`, UTF-8/UTF-16/Windows-1252, CRLF. Bài DLNA không có lời (máy chủ không cung cấp). Tệp WebDAV tìm được qua bộ chuyển `fs` (chưa thử với NAS thật).
+- **Danh sách thông minh** (mục Danh sách phát): Mới thêm, Nghe nhiều, Chưa nghe bao giờ, FLAC, Hi-res (≥24 bit, >48 kHz hoặc DSD), DSD, Ngẫu nhiên (50 bài, bốc một lần mỗi lần mở). Tính cục bộ từ chỉ mục và lịch sử, không lưu gì, có Phát/Xáo trộn/+Hàng đợi/+Danh sách như danh sách thường.
+- **Thói quen nghe** (tab Thư viện): hôm nay, 7 ngày qua, tổng cộng, biểu đồ 7 ngày, nghệ sĩ/album nghe nhiều, 10 bài nghe nhiều. Dữ liệu theo ngày (giữ 90 ngày) lưu cục bộ cùng lịch sử; "Xóa lịch sử nghe" xóa cả phần này. Dữ liệu cũ vẫn đọc được.
+- **AI: không triển khai** (theo đặc tả chỉ làm nếu có phương án an toàn): cần khóa API và gửi dữ liệu ra Internet, trái "không khóa API bắt buộc, không gửi thư viện lên".
+
+## 1.2.2
+- **Bài USB không hiện Codec dù đã quét lại** (người dùng báo): bộ quét bỏ qua tệp không đổi (kích thước + thời gian sửa), nên tệp đã lập chỉ mục bằng bộ đọc cũ không bao giờ được đọc lại. Thêm **phiên bản bộ đọc thẻ** (`META_VER`, lưu trong chỉ mục là `mv`): tệp do bộ đọc cũ lập chỉ mục được đọc lại **một lần** rồi lại được bỏ qua như thường. Đây cũng là cơ chế để các lần nâng cấp bộ đọc sau này tự cập nhật thư viện. Cần **quét lại** nguồn USB một lần sau khi cài.
+
+## 1.2.1 — sửa theo ảnh chụp của người dùng (1.2.0 trên TV)
+- Danh sách định dạng loa khai báo: bỏ tham số MIME khi gom nhóm (`audio/L16;rate=48000;channels=2` rơi vào "khác"), thêm `audio/vorbis` vào OGG/Opus, tách DSD thành DSF/DFF (loa thường chỉ nhận một). Kiểm bằng danh sách thật của JBL L75ms.
+- **Bitrate bài DLNA** tính từ kích thước/thời lượng khi có cả hai (máy chủ khai báo tốc độ PCM không nén: 4608 kbps cho FLAC 24/96).
+- **Codec bài DLNA** suy ra từ MIME chỉ khi MIME xác định được (FLAC, MP3, DSD); `audio/mp4` (AAC hay ALAC) và `audio/ogg` (Vorbis hay Opus) vẫn để trống.
+- Lỗi loa cũ được ghi "Lỗi cũ, đã phát lại bình thường sau đó" thay vì "Lỗi gần nhất" khi đã phát lại tốt.
+
+## 1.2.0 — Phase 8: thông tin âm thanh (test Node với **tệp thật tạo bằng afconvert** và tệp tổng hợp; chưa thử trên TV/loa)
+- **Đọc thẻ và thông số** cho **M4A (AAC, ALAC)**, **OGG Vorbis**, **Opus**, **DFF (DSDIFF)** và AAC thô (ADTS); trước đây các định dạng này chỉ được nhận tên tệp. Ảnh bìa nhúng đọc được cho M4A và DFF. Mọi bộ đọc không bao giờ ném lỗi với tệp hỏng; thông số không có (ví dụ độ sâu bit của AAC, thời lượng DST) để trống, không đoán.
+- **Codec** hiển thị trong Chi tiết (AAC, ALAC, FLAC, MP3, PCM, DSD, Vorbis, Opus); mức DSD đặt tên đúng (DSD64/128/256/512). Chỉ mục lưu thêm `codec` và `composer` (nén). **Bài đã quét cần quét lại** để có Codec.
+- **Khả năng loa tự khai báo**: đọc `ConnectionManager.GetProtocolInfo` ở "Xử lý sự cố", lưu vào loa, hiện trong Chi tiết loa (nhãn rõ "chỉ là khai báo, chưa phải đã nghe thử").
+- MIME mới theo đuôi tệp: `audio/opus`, `audio/x-dff`, `oga`. Bộ quét nhận thêm `.dff`, `.oga`. **Chưa thử các MIME này với JBL.**
+- `docs/AUDIO_FORMATS.md`: bảng định dạng (đọc được / đã nghe) và nghiên cứu DSD (DoP/PCM không làm, vì sao).
+
+## 1.1.9 — bản thử trên TV
+- **Phát một bài DLNA/NAS từ Thư viện → Bài hát báo lỗi "too large"** (người dùng báo trên TV, ~6.450 bài): lệnh phát gửi **toàn bộ danh sách** (6.453 bài ≈ 2,6 MB) cho service, vượt giới hạn 1,5 MB (và 2.000 bài). Nay chỉ gửi **cửa sổ tối đa 1.000 bài bắt đầu từ bài đã chọn** (gần cuối danh sách thì lấy lùi để bài vẫn nằm trong); thông báo nói rõ khi cắt. Kích thước cũng được ước tính theo độ dài URL để không vượt 1,3 MB.
+- Cùng lỗi tiềm ẩn: endpoint sửa hàng đợi chỉ nhận 8 KB nên "+ Hàng đợi" cho album vài chục bài đã lỗi "too large" (bản 1.1.8 trở về trước); nay nhận 1,5 MB, và mỗi lần thêm tối đa 1.000 bài. Có test dịch vụ (900 bài phát + 300 bài thêm) và test cửa sổ.
+- Đã kiểm ở 1.1.8: ngắt kết nối loa (loa dừng, hiện "chưa chọn loa"), đổi tên loa bằng bàn phím ảo.
+
+## 1.1.8 — bản thử trên TV
+- **Ngắt kết nối loa** (người dùng báo ở 5.4b): app không báo rõ trạng thái và loa vẫn phát. Nay: gửi lệnh dừng và **kiểm kết quả** (nếu không được thì thử tạm dừng); nếu loa không dừng thì thông báo nói thẳng "KHÔNG dừng được loa — loa có thể vẫn đang phát"; thôi đồng bộ phiên; màn Loa có dòng đầu "Đang dùng: <tên> · <trạng thái>" hoặc "Chưa chọn loa". Nguyên nhân loa vẫn phát chưa xác định (không có nhật ký service).
+- **Đổi tên loa** có "Nhập tên mới…" bằng bàn phím ảo (kèm tên gợi ý như trước). Chưa gõ được dấu tiếng Việt.
+
+## 1.1.7 — bản thử trên TV
+- **Không tạo được danh sách phát** (người dùng báo ở 4.5): bàn phím ảo trong hộp thoại (tạo/đổi tên danh sách, thêm loa theo IP, đăng nhập WebDAV) bị hỏng **từ 1.1.0**: khi thêm tùy chọn ở Phase 7 tôi đặt một chú thích `//` ngay giữa dòng, nó nuốt luôn câu lệnh `const build = …` sau đó (lỗi `build is not defined`), nên bấm nút chỉ không mở hộp thoại. Đã sửa; kiểm trong trình duyệt: tạo danh sách, đổi tên, thêm IP, WebDAV, tạo danh sách từ nhiều bài đều chạy. Thêm test giữ cho hàm này khỏi hỏng lại.
+- "Phát từ bài này" trong Hàng đợi thất bại nay hiện **lý do** (thông báo từ loa/service) thay vì im lặng; nguyên nhân gốc của lỗi người dùng báo chưa xác định (cần thông báo và bài cụ thể).
+
+## 1.1.6 — bản thử trên TV
+- **Đang phát nhạc, vào Thư viện → Bài hát thì con trỏ đơ** (người dùng báo trên TV, thư viện ≈6.450 bài DLNA): mỗi lần dựng tab (và mỗi lần bấm Lên/Xuống ở mép danh sách) đều sắp xếp lại cả thư viện bằng `localeCompare` + chuẩn hóa chuỗi (NFD + regex) gọi hàng chục nghìn lần, rồi tạo lại ~6.450 dòng. Đo trên Mac với 6.453 bài: sắp xếp theo tên 63 ms (TV chậm hơn nhiều lần). Sửa: (1) `norm()` có bộ nhớ đệm có giới hạn; (2) so sánh chuỗi chuẩn hóa bằng `<` thay `localeCompare`; (3) tab Album/Nghệ sĩ/Bài hát/Thư mục/Thể loại chỉ dựng một lần cho mỗi (phiên bản thư viện, số yêu thích, nguồn offline, sắp xếp, lọc). Mac: sắp xếp theo tên 63 → ~6 ms (lần đầu), dựng lại ≈1 ms. **Chưa xác nhận trên TV.**
+
+## 1.1.5 — bản thử trên TV
+- **Màn hình/con trỏ chuột nháy** (người dùng báo; ban đầu tưởng là ảnh, người dùng chỉ ra là con trỏ chuột): bộ điều khiển phát tín hiệu cập nhật mỗi giây khi đang phát và giao diện dựng lại toàn bộ màn hình mỗi lần (có từ bản 1.0.0), làm DOM bị thay liên tục dưới con trỏ/focus. Nay chỉ dựng lại khi có thay đổi nhìn thấy được (so sánh trạng thái bỏ qua vị trí phát); riêng Đang phát chỉ cập nhật thanh tiến trình và hai nhãn thời gian, giữ nguyên bìa, nút và focus. Đo trong trình duyệt xem trước: Trang chủ 5 nhịp = 0 thay đổi DOM; Đang phát: nút/ảnh giữ nguyên nút DOM. **Chưa xác nhận trên TV** đây có phải nguyên nhân duy nhất.
+- Ảnh bìa dùng lại cùng một phần tử `<img>` giữa các lần dựng lại (tránh tải lại và chớp ảnh).
+
+## 1.1.4 — bản thử trên TV
+- **Vẫn chỉ thấy album** (người dùng báo sau 1.1.3). Tôi đã **duyệt thử máy chủ thật của người dùng từ Mac** (MinimServer trên Synology DS120j, 6.453 bài): gốc có 10 góc nhìn, góc nhìn thư mục tên **"[folder view]"** (có ngoặc vuông) nên bộ nhận diện của 1.1.3 không khớp. Nay nhận cả dạng ngoặc vuông; bỏ các thư mục dẫn đường ">> Tag View"/">> Hide Contents" của MinimServer. Quét thử đủ **6.453 bài, 437 thư mục gốc, 18–24 giây, 482 lần gọi, 0 lỗi, bỏ 122 bài trùng** (FLAC 5.987, DSF 444, DFF 3, WAV 19).
+- **Chỉ mục lưu nén:** với máy chủ này bản không nén tốn 4,63 MB (717 B/bài) — sát trần 4,5 MB; bỏ trường mặc định và dùng URL/bìa tương đối còn 3,24 MB (501 B/bài). Đọc được dữ liệu cũ. Trần quét: 9.000 bài (≈9.400 bài vừa chỉ mục).
+- **Cần quét lại nguồn DLNA** để có cây thư mục (quét hoàn chỉnh xóa các mục cũ theo Album).
+
+## 1.1.3 — bản thử trên TV
+- **Tab Thư mục không hiện thư mục của máy chủ DLNA, chỉ thấy album** (người dùng báo): bộ quét đi qua mọi "góc nhìn" của máy chủ (Album, Nghệ sĩ, Thư mục…) theo thứ tự tên, nên chạm giới hạn trong góc nhìn Album trước khi tới cây thư mục, đồng thời cùng một bài bị nạp nhiều lần. Nay: dùng góc nhìn "Folders/Browse Folders/Thư mục" của máy chủ nếu có (ở gốc hoặc trong "Music"), bỏ bài trùng theo URL tệp, bỏ thư mục Pictures/Video; không có góc nhìn thư mục thì quét tất cả như cũ; góc nhìn thư mục rỗng thì quay về quét tất cả. **Cần quét lại nguồn** để cập nhật đường dẫn (quét hoàn chỉnh sẽ xóa các mục cũ).
+
+## 1.1.2 — bản thử trên TV
+- **DLNA chỉ quét được 5.000 bài** (người dùng báo: máy chủ có hơn 6.000 bài): giới hạn do tôi đặt. Nâng lên 9.500 bài (≈477 B/bài ⇒ chỉ mục 4,5 MB chứa ≈9.900), 10.000 thư mục, 12 phút; thông báo khi dừng nói rõ lý do. Lớn hơn cần đổi cách lưu chỉ mục.
+
+## 1.1.1 — bản thử trên TV (SamPlayer)
+### Đã sửa sau khi kiểm TV
+- **Bài DLNA/WebDAV không phát được** (người dùng báo: quét máy chủ DLNA thấy bài nhưng không phát): `playTrack` thăm dò mọi bài có `src` bằng hệ tệp của TV trước khi phát, nên bài mạng bị coi là "nguồn không còn (đã rút USB?)". Nay chỉ bài trên bộ nhớ của TV mới bị thăm dò (`_isLocalFile`). Test Phase 7 đã bỏ sót vì không có test cho `playTrack`; đã thêm test hồi quy.
+
+## 1.1.0 — SamPlayer (nhánh sau 1.0.0; cài thử trên TV 28/11/2026: đổi tên và dữ liệu còn nguyên đạt; các tính năng còn lại chưa kiểm)
+
+### Phase 1 — thương hiệu và hệ thiết kế
+### Added
+- Ảnh bìa nhúng: `GET /api/cover` (service, chỉ loopback, chữ ký ảnh, giới hạn 4 MB) và hiển thị ở màn Đang phát.
+- Hàng đợi lưu lại qua lần mở app (`Queue.snapshot/restore`; khóa `g2p.queue.v1`, `g2p.np.v1`); phát tiếp từ vị trí đã lưu qua đường service.
+- Chống lưu ảnh OLED (`app/oled.js`): dịch hình ±6 px, giảm sáng sau 5 phút, màn hình chờ sau 15 phút; công tắc ở Cài đặt.
+- `app/i18n.js`: tên sản phẩm một nơi + bảng chuỗi (mới có chuỗi điều hướng, vi/en).
+- Màn chờ chữ SamPlayer (tắt khi app khởi tạo xong, tối đa 4 s).
+- `scripts/make-icon.py`: sinh biểu tượng không cần thư viện ngoài.
+### Phase 2 — điều hướng (kiểm bằng trình duyệt xem trước với dữ liệu thử, không phải TV)
+- Thanh điều hướng 6 mục: Trang chủ, Thư viện, Danh sách phát, Nguồn, Loa, Cài đặt. Đang phát mở từ thẻ "Tiếp tục nghe" hoặc mini-player cuối thanh; mục Đang phát hiện ở đầu thanh khi đang ở màn đó.
+- Trang chủ: tiếp tục nghe (bài hiện tại/đã khôi phục), nhắc chọn loa/thêm nhạc, 5 bài nghe gần đây, 5 bài yêu thích. Chỉ đọc chỉ mục đã có, không quét, không tải bìa.
+- Danh sách phát và Nguồn thành màn riêng (trước là tab trong Thư viện, còn 7 tab). Mở danh sách có cuộn riêng nên Thư viện giữ vị trí.
+- Nhớ vị trí focus mỗi màn khi chuyển qua lại; Back đóng danh sách đang mở.
+- Màn khởi động: Trang chủ (hoặc Loa nếu chưa chọn loa).
+
+### Phase 1 (tiếp) — đổi thương hiệu, ghi chú
+- Thương hiệu hiển thị: GRAPE2Play → **SamPlayer** (tên app, mô tả, tiêu đề, logo chữ, bài âm thử, tài liệu người dùng). Giữ `GrapePlay1`/`GrapePlay1.media`, khóa `g2p.*` và `app: 'grape2play-media'` để cài đè không mất dữ liệu.
+- `ui.css` viết lại theo token (nền đen OLED, một màu nhấn xanh, focus viền mảnh). Bố cục màn hình chưa đổi (Phase 2–4).
+- `scripts/build-release.sh` đặt tên gói `SamPlayer-<phiên bản>.wgt`.
+
+### Phase 3 — Đang phát (test Node + trình duyệt xem trước)
+- `app/nowplaying.js`: bìa 520 px (hình nốt nhạc khi không có bìa), tiêu đề/nghệ sĩ/album cắt chữ gọn, dòng loa (chấm trạng thái + tên + trạng thái), thanh tiến trình **focus được: ◀ ▶ tua 10 s**, hàng điều khiển chính (Ngẫu nhiên, Trước, **Phát/Tạm dừng lớn**, Sau, Lặp) và hàng phụ (Yêu thích, Hàng đợi, Âm −/mức/+, Tắt tiếng, Chi tiết). Biểu tượng SVG nội tuyến.
+- Hàng đợi xem theo thứ tự phát; Chi tiết chỉ liệt kê thông số có trong chỉ mục tệp (không nhãn bit-perfect); hàng đợi khôi phục cũng đặt lại `queueSource`.
+### Phase 4 — Thư viện (xem trước với 42 bài giả + test Node)
+- **Lưới album có bìa** (5×2 ô/trang, chỉ dựng ô đang hiện), D-pad cuộn trang ở mép; tab Album mặc định. Chi tiết album/nghệ sĩ/thể loại/thư mục/yêu thích có bìa, số bài, **Phát** và **Xáo trộn**; Back về đúng ô.
+- Tab Thư mục (cây thư mục USB), sắp xếp (tên/nghệ sĩ/năm|album/mới thêm), lọc định dạng, Lưới/Danh sách; lựa chọn được nhớ (`g2p.libview.v1`). Tìm kiếm có xếp hạng, không dấu. Sửa lỗi không cuộn ngược được từ dòng đầu; Thư viện/Danh sách phát không dựng lại mỗi giây khi phát.
+- Core: `albums(artist,pred)`, `sortAlbums`, `formats`, `folderChildren`, `tracksUnder`, sắp xếp `added`.
+### Phase 5 — Hàng đợi, danh sách phát, lịch sử (test Node + xem trước; đường sửa hàng đợi qua service chưa thử với loa thật)
+- **Sửa hàng đợi khi đang phát:** thêm vào cuối, phát tiếp theo, xóa, di chuyển, xóa hết (giữ bài đang phát), phát từ bài bất kỳ. API service mới `GET/POST /api/session/queue` (`session.queueOp`), **không gửi lệnh tới loa** (trừ "phát từ bài này"); bài đang phát không xóa được; giao diện đọc lại hàng đợi khi `qsig` đổi (thứ tự xáo trộn đúng). Core `Queue`: `insertNext/append/move/clearOthers/jumpTo/posOf`. Controller: `app/queueops.js`.
+- Màn Hàng đợi: menu theo dòng, di chuyển bằng Lên/Xuống, Xóa hàng đợi, Lưu thành danh sách phát. Danh sách phát: Xáo trộn, Thêm vào hàng đợi, Nhân bản, sắp xếp lại, thêm nhiều bài.
+- **Lịch sử:** số lần nghe, lần cuối, thời gian nghe (cộng khi loa báo đang phát), lưu cục bộ; tab Lịch sử, "Nghe nhiều" ở Trang chủ, thống kê và **Xóa lịch sử nghe** ở Cài đặt.
+- Chưa làm: gõ dấu tiếng Việt khi đặt tên danh sách.
+### Phase 6 — Loa (test Node + xem trước với loa giả)
+- Trạng thái loa theo bằng chứng (`core/profiles.js`): nhãn tổng từ 6 mức xác minh, chi tiết kèm thời điểm; "Đã nghe thử" chỉ khi bạn xác nhận. **Hồ sơ tương thích theo dữ liệu** (JBL L75ms đã thử; Yamaha WXC-50 chưa thử; loa lạ không hồ sơ).
+- Hành động: Chọn/Ngắt kết nối, **Kết nối lại**, Yêu thích (★), **Loa mặc định**, Đổi tên, Chi tiết, **Xử lý sự cố**, Quên loa, **Thêm loa theo IP**. Registry: `favorite`, `defaultUdn`, `lastError/lastOk`. Controller: `app/speakerops.js`.
+### Phase 7 — Nguồn mạng (test Node với máy chủ giả; xem `docs/SOURCES_RESEARCH.md`)
+- **DLNA/UPnP** (`core/dlna.js`): SSDP tìm máy chủ, `ContentDirectory.Browse` phân trang có giới hạn/hủy/chống vòng lặp, DIDL; loa phát thẳng từ máy chủ. **WebDAV** (`core/webdav.js`): PROPFIND + Range + Basic; phát qua proxy trong service (chuyển nguyên byte, Range/HEAD, không rò đăng nhập, bỏ đăng nhập khi chuyển hướng).
+- Kho nguồn (`core/sources.js`, `app/sourceops.js`), màn Nguồn có "Nguồn mạng", bàn phím ảo có hàng ký hiệu và ẩn mật khẩu. **Bộ quét an toàn hơn (cả USB):** không xóa bài khi thư mục/tệp đọc lỗi hoặc kết quả rỗng.
+- Không làm: SMB, Google Drive/OneDrive, URL/radio. Mật khẩu WebDAV lưu văn bản thường trên TV.
+
+### Unchanged (cố ý)
+- Đường phát: `service/session.js` (trừ phần sửa hàng đợi), `mediaserver.js` (`/m/` cho tệp USB, `/api/serve`), `core/{avtransport,upnp,ssdp,playback,range}.js`.
+### Deferred
+- EQ, ReplayGain, bit-perfect: ngoài phạm vi, không có mã hay giao diện.

@@ -1,0 +1,189 @@
+// App shell: rail navigation, dialogs, key handling (D-pad, OK, Back, media keys).
+(function () {
+  const { h, Focus } = self.G2P.ui; const { Controller, PRESET_NAMES, CFG } = self.G2P.controller; const SC = self.G2P.screens; const LU = self.G2P.libui;
+  const c = new Controller(); const ui = { screen: 'spk', dialog: null, prevKey: null };
+  const { T, BRAND } = self.G2P.i18n; const NAV = ['home', 'lib', 'lists', 'src', 'spk', 'set'].map(k => [k, T('nav.' + k)]); const SCREENS = { home: 'home', np: 'nowPlaying', lib: 'library', lists: 'playlists', src: 'sources', spk: 'speakers', set: 'settings' };
+  const root = document.getElementById('app'); let railEl, mainEl;
+  ui.mem = {};                                   // last focused main-area key per screen, so leaving and coming back lands where you were
+  const remember = () => { if (!ui.dialog && Focus.cur && mainEl && mainEl.contains(Focus.cur)) ui.mem[ui.screen] = Focus.key(); };
+  const enterMain = fresh => { const all = Focus.items().filter(x => mainEl.contains(x)); const m = !fresh && ui.mem[ui.screen] && all.find(x => x.getAttribute('data-key') === ui.mem[ui.screen]); const t = m || all.find(x => x.hasAttribute('data-first')) || all[0]; if (t) Focus.set(t); };
+  ui.npView = 'main';
+  ui.lyr = null;
+  ui.openLyrics = () => { const t = c.s.track; if (!t) return; ui.npView = 'lyrics'; ui.lyr = { state: 'loading', id: t.id, offset: 0 }; ui.refresh('lyrback'); c.loadLyrics(t).then(v => { if (ui.lyr && ui.lyr.id === t.id) { ui.lyr = { state: 'done', id: t.id, v, offset: 0 }; if (ui.npView === 'lyrics' && ui.screen === 'np') ui.refresh('lyrback'); } }); };
+  ui.closeLyrics = () => { ui.npView = 'main'; ui.refresh('lyr'); };
+  ui.openQueue = () => { const q = self.G2P.app.c.q, cur = q.current(), idx = cur ? q.order.map(i => q.items[i]).findIndex(t => t.id === cur.id) : 0; LU.st.q.offset = Math.max(0, idx - 1); ui.npView = 'queue'; ui.refresh(cur ? 'row:' + cur.id : '@row'); };
+  // Play a whole list (album/artist/folder/...). Shuffle turns shuffle on and starts at a random track; plain play keeps the user's current shuffle/repeat mode.
+  ui.playList = async (list, shuffle) => { if (!list.length) return c.toast('Danh sách trống'); c.setQueueSource(list.slice()); if (shuffle) c.q.setShuffle(true); const t = shuffle ? list[Math.floor(Math.random() * list.length)] : list[0]; const r = await c.playTrack(t); r.need === 'speaker' ? ui.go('spk', true) : ui.go('np', true); };
+  // Open a web address on the TV browser. Samsung TV web apps may not be allowed to; then the address is shown instead (NOT yet verified on the TV).
+  ui.openLink = url => { let done = false; const fallback = why => { if (done) return; done = true; c.log.warn('app', 'Không mở được trình duyệt (' + why + ')'); ui.info('Mở liên kết', 'Không mở được trình duyệt trên TV.\n\nĐịa chỉ:\n' + url + '\n\nHãy mở địa chỉ này trên điện thoại hoặc máy tính.'); };
+    try { if (self.tizen && tizen.application && tizen.ApplicationControl) { const ctl = new tizen.ApplicationControl('http://tizen.org/appcontrol/operation/view', url, null, null, null); tizen.application.launchAppControl(ctl, null, () => { if (!done) { done = true; c.log.info('app', 'Đã gửi lệnh mở trình duyệt'); } }, e => fallback(String(e && e.message || e || 'lỗi')), null); setTimeout(() => fallback('không có phản hồi sau 4 giây'), 4000); return; } } catch (e) { fallback(String(e && e.message || e)); return; } fallback('không có API của TV'); };
+  ui.info = (title, text) => { openDlg(); ui.dialog = { title, body: text, pre: true, buttons: [{ label: 'Đóng', fn: () => {} }] }; render('dlg:0'); };
+  ui.details = t => { if (!t) return; openDlg(); ui.dialog = { title: t.title, body: self.G2P.nowplaying.detailLines(c, t), pre: true, buttons: [{ label: 'Đóng', fn: () => {} }] }; render('dlg:0'); };
+  ui.go = (s, into) => { remember(); if (s !== ui.screen) ui.npView = 'main'; ui.screen = s; try { if (c.settings && ['home', 'lib', 'lists', 'src', 'spk', 'set'].includes(s)) c.settings.set('lastScreen', s); } catch (e) {} ui.dialog = null; render(`nav:${s}`); if (into) enterMain(s === 'np' || !ui.mem[s]); };
+  ui.confirm = (title, body, yes) => { openDlg(); ui.dialog = { title, body, buttons: [{ label: 'Đồng ý', fn: () => { yes(); } }, { label: 'Hủy', fn: () => {} }] }; render('dlg:0'); };
+  ui.speakerMenu = udn => { const d = c.reg.get(udn); if (!d) return; openDlg(); const sel = udn === c.s.selectedUdn, fav = c.reg.isFavorite(udn), def = c.reg.defaultUdn === udn, P = self.G2P.profiles, st = P.statusOf(d);
+    ui.dialog = { title: c.displayName(d), body: [d.manufacturer, d.model].filter(Boolean).join(' · ') + '\n' + st.text + (sel ? ' · đang dùng' : '') + (def ? ' · loa mặc định' : ''), buttons: [
+      sel ? { label: 'Ngắt kết nối', fn: () => c.disconnect() } : { label: 'Chọn loa này', fn: () => c.select(udn) },
+      { label: 'Kết nối lại', fn: () => c.reconnect(udn) },
+      { label: fav ? 'Bỏ yêu thích' : 'Thêm vào yêu thích', fn: () => c.setFavorite(udn, !fav) },
+      { label: def ? 'Bỏ loa mặc định' : 'Đặt làm loa mặc định', fn: () => c.setDefaultSpeaker(def ? null : udn) },
+      { label: 'Đổi tên', fn: () => ui.renameMenu(udn), keep: true }, { label: 'Chi tiết', fn: () => ui.speakerDetails(udn), keep: true },
+      { label: 'Xử lý sự cố', fn: () => ui.testMenu(udn), keep: true },
+      { label: 'Quên loa này', fn: () => ui.confirm('Quên loa này?', 'Loa sẽ bị xóa khỏi danh sách (quét lại sẽ tìm thấy nếu còn bật).', () => c.forget(udn)), keep: true }, { label: 'Đóng', fn: () => {} }] }; render('dlg:0'); };
+  // ---- network sources (DLNA / WebDAV)
+  ui.addNetSourceMenu = () => { openDlg(); ui.dialog = { title: 'Thêm nguồn mạng', body: 'Máy chủ DLNA/UPnP (Plex, MiniDLNA, Synology, Jellyfin…) hoặc thư mục WebDAV, hoặc ổ đĩa đám mây (đăng nhập bằng điện thoại, quét mã QR). SMB chưa được hỗ trợ.', buttons: [{ label: 'Máy chủ DLNA trong mạng', fn: () => ui.addDlnaFlow() }, { label: 'Thư mục WebDAV', fn: () => ui.addWebdavFlow() }, { label: 'Google Drive (mã QR)', fn: () => ui.cloudFlow('gdrive') }, { label: 'OneDrive (mã QR)', fn: () => ui.cloudFlow('onedrive') }, { label: 'Hủy', fn: () => {} }] }; render('dlg:0'); };
+  ui.addDlnaFlow = async () => { c.toast('Đang tìm máy chủ DLNA…', 8000); const list = await c.discoverMediaServers(); openDlg(); ui.dialog = { title: 'Máy chủ DLNA', body: list.length ? 'Chọn máy chủ để thêm. Nhạc phát thẳng từ máy chủ tới loa.' : 'Không thấy máy chủ nào. Kiểm tra máy chủ đang bật, cùng mạng và đã bật DLNA/UPnP.', buttons: [...list.map(x => ({ label: (x.added ? '✔ ' : '') + x.name, fn: () => { const id = c.addDlnaServer(x); if (id) c.scanNetSource(id); } })), { label: 'Đóng', fn: () => {} }] }; render('dlg:0'); };
+  ui.addWebdavFlow = () => ui.kbDialog('Địa chỉ WebDAV (ví dụ http://nas.local:5005/music)', 'http://', url => ui.kbDialog('Tên đăng nhập (để trống nếu không cần)', '', user => { if (!user) return c.addWebdav({ url, user: '', pass: '' }).then(id => id && c.scanNetSource(id)); ui.kbDialog('Mật khẩu (lưu trên TV này, không hiển thị)', '', pass => c.addWebdav({ url, user, pass }).then(id => id && c.scanNetSource(id)), { symbols: true, mask: true, raw: true }); }, { symbols: true, raw: true }), { symbols: true });
+  ui.netSourceMenu = id => { const x = c.netSourceList().find(y => y.id === id); if (!x) return; openDlg(); ui.dialog = { title: x.name, body: (x.type === 'dlna' ? 'Máy chủ DLNA' : x.type === 'cloud' ? (x.provider === 'gdrive' ? 'Google Drive' : 'OneDrive') + (x.who ? ' · ' + x.who : '') : 'WebDAV ' + x.url) + '\n' + x.tracks + ' bài trong thư viện', buttons: [
+    c.scan.running ? { label: 'Hủy quét đang chạy', fn: () => c.cancelScan2() } : { label: 'Quét lại', fn: () => c.scanNetSource(id) },
+    ...(x.type === 'cloud' ? [{ label: 'Đăng nhập lại (mã QR)', fn: () => ui.cloudFlow(x.provider, id) }] : []),
+    { label: 'Đổi tên', fn: () => ui.kbDialog('Đổi tên nguồn', x.name, n => c.renameNetSource(id, n)), keep: true },
+    { label: 'Xóa nguồn và các bài của nó', fn: () => ui.confirm('Xóa nguồn "' + x.name + '"?', 'Các bài từ nguồn này sẽ bị xóa khỏi thư viện (cùng yêu thích). Không đụng tới tệp trên máy chủ.', () => c.removeNetSource(id)), keep: true }, { label: 'Đóng', fn: () => {} }] }; render('dlg:0'); };
+  // ---- cloud drives: the user signs in on their phone. The TV shows a QR code that opens a setup page served by the TV itself.
+  const qrCanvas = (text, px) => { const q = self.G2P.qr.encode(text, 'M'), n = q.size + 8, sc = Math.max(2, Math.floor(px / n)), cv = document.createElement('canvas'); cv.width = cv.height = n * sc; const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.fillStyle = '#000'; for (let y = 0; y < q.size; y++) for (let x = 0; x < q.size; x++) if (q.modules[y][x]) g.fillRect((x + 4) * sc, (y + 4) * sc, sc, sc); cv.className = 'qr'; return cv; };
+  ui.cloudFlow = async (provider, replaceId) => {
+    const name = provider === 'gdrive' ? 'Google Drive' : 'OneDrive'; let pair = null, st = { state: 'idle' }, timer = null, finished = false, dlg = null;
+    const stop = () => { clearInterval(timer); timer = null; if (pair && !finished) c.cloudPairCancel(pair.token); finished = true; };
+    try { c.toast('Đang tạo mã QR…', 4000); pair = await c.cloudPairNew(provider, self.G2P.i18n.lang); } catch (e) { return c.toast('Không tạo được mã QR: ' + e.message, 9000); }
+    const status = () => st.error === 'expired' || st.expired ? 'Phiên đã hết hạn. Đóng cửa sổ này và thử lại.' : st.state === 'wait-device' ? 'Đã nhận Client ID. Trên điện thoại: mở trang đăng nhập Microsoft và nhập mã ' + st.userCode + '. TV sẽ tự nhận khi xong.' : st.state === 'wait-paste' ? 'Đã nhận Client ID. Trên điện thoại: đăng nhập Google rồi dán địa chỉ trang lỗi vào ô cuối trang.' : st.state === 'error' ? 'Lỗi: ' + (st.error || '') + ' (làm lại trên điện thoại)' : 'Đang chờ điện thoại…';
+    const build = () => h('div', { class: 'qrbox' }, qrCanvas(pair.url, 380), h('div', { class: 'qrtext' }, h('div', { text: '1. Dùng điện thoại (cùng Wi-Fi với TV) quét mã QR.' }), h('div', { text: '2. Làm theo hướng dẫn trên điện thoại: tạo khóa API (Client ID) và đăng nhập ' + name + '.' }), h('div', { text: '3. TV tự nhận và thêm nguồn khi xong.' }), h('pre', { class: 'qrurl', text: pair.url }), h('div', { class: 'qrstate', text: status() })));
+    openDlg(); dlg = ui.dialog = { title: 'Thêm ' + name + (replaceId ? ' (đăng nhập lại)' : ''), build, buttons: [{ label: 'Hủy', fn: stop }] }; render('dlg:0');
+    let last = '';
+    timer = setInterval(async () => {
+      if (ui.dialog !== dlg) return stop();                                        // closed with Back
+      let s; try { s = await c.cloudPairPoll(pair.token); } catch (e) { if (e.status === 410) s = { state: 'error', expired: true, error: 'expired' }; else return; }
+      if (ui.dialog !== dlg) return stop();
+      if (s.state === 'done' && s.result) { finished = true; stop(); ui.dialog = null; render(ui.prevKey); if (replaceId) c.cloudRelogin(replaceId, s.result); else { const id = c.cloudAddFromPair(s.result); if (id) c.scanNetSource(id); } return; }
+      const sig = s.state + '|' + s.userCode + '|' + s.error + '|' + !!s.expired; if (sig === last) return; last = sig; st = s; if (s.expired) { finished = true; stop(); } render('dlg:0');
+    }, 2000);
+  };
+  // generic QR window: cfg {title, url, lines[], status(): text, poll(): async -> true to close}
+  ui.qrFlow = cfg => {
+    let timer = null, dlg = null; const stop = () => { clearInterval(timer); timer = null; if (cfg.onClose) cfg.onClose(); };
+    const build = () => h('div', { class: 'qrbox' }, qrCanvas(cfg.url, 380), h('div', { class: 'qrtext' }, ...cfg.lines.map(t => h('div', { text: t })), h('pre', { class: 'qrurl', text: cfg.url }), cfg.status ? h('div', { class: 'qrstate', text: cfg.status() }) : null));
+    openDlg(); dlg = ui.dialog = { title: cfg.title, build, buttons: [{ label: 'Đóng', fn: stop }] }; render('dlg:0');
+    if (cfg.poll) timer = setInterval(async () => { if (ui.dialog !== dlg) return stop(); let r; try { r = await cfg.poll(); } catch (e) { return; } if (ui.dialog !== dlg) return stop(); if (r === 'close') { stop(); ui.dialog = null; render(ui.prevKey); } else if (r === 'done') stop(); else if (r === 'redraw') render('dlg:0'); }, 2000);
+  };
+  ui.backupFlow = async () => {
+    let b; try { c.toast('Đang tạo bản sao lưu…', 4000); b = await c.backupPrepare(); } catch (e) { return c.toast('Không tạo được bản sao lưu: ' + e.message, 9000); }
+    ui.qrFlow({ title: 'Sao lưu dữ liệu', url: b.url, lines: ['1. Dùng điện thoại (cùng Wi-Fi với TV) quét mã QR.', '2. Điện thoại tải về tệp .json: danh sách phát, yêu thích, lịch sử nghe, loa đã lưu, cài đặt, danh sách nguồn.', '3. Tệp không chứa mật khẩu hay mã đăng nhập đám mây và không chứa chỉ mục thư viện (quét lại là có). Liên kết hết hạn sau 10 phút.'] });
+  };
+  ui.restoreFlow = async () => {
+    let r, state = 'Đang chờ điện thoại gửi tệp…'; try { r = await c.restoreNew(self.G2P.i18n.lang); } catch (e) { return c.toast('Không tạo được mã QR: ' + e.message, 9000); }
+    ui.qrFlow({ title: 'Khôi phục dữ liệu', url: r.url, lines: ['1. Dùng điện thoại (cùng Wi-Fi với TV) quét mã QR.', '2. Chọn tệp sao lưu .json đã tải trước đó rồi bấm Gửi lên TV.', '3. TV hiện thông tin tệp để bạn xác nhận trước khi thay dữ liệu.'], status: () => state,
+      poll: async () => { let s; try { s = await c.restorePoll(r.token); } catch (e) { if (e.status === 410) { state = 'Phiên đã hết hạn. Đóng cửa sổ này và thử lại.'; return 'redraw'; } throw e; } if (s.state !== 'received') return; const v = c.restoreCheck(s.json);
+        ui.dialog = null; if (!v.ok) { c.toast('Tệp không hợp lệ (' + v.error + ')', 8000); render(ui.prevKey); return 'done'; }
+        const sm = v.summary; ui.confirm('Khôi phục dữ liệu?', sm.playlists + ' danh sách phát, ' + sm.favourites + ' bài yêu thích, ' + sm.sources + ' nguồn. Danh sách phát, yêu thích, lịch sử, loa và cài đặt hiện tại sẽ bị thay bằng nội dung tệp (nguồn đã có được giữ nguyên). Ứng dụng sẽ khởi động lại giao diện.', () => { const a = c.restoreApply(v.backup); if (a.ok) { c.toast('Đã khôi phục. Đang tải lại…', 3000); setTimeout(() => location.reload(), 1200); } else c.toast('Khôi phục lỗi: ' + a.error, 8000); }); return 'done'; } });
+  };
+  ui.speakerDetails = udn => { const d = c.reg.get(udn); if (!d) return; openDlg(); ui.dialog = { title: 'Chi tiết: ' + c.displayName(d), body: self.G2P.profiles.detailLines(d), pre: true, buttons: [{ label: 'Đóng', fn: () => {} }] }; render('dlg:0'); };
+  ui.addIpDialog = () => ui.kbDialog('Địa chỉ IP của loa (ví dụ 192.168.1.50)', '', ip => { c.addSpeakerByIp(ip); });
+  ui.defaultSpeakerMenu = () => { openDlg(); const ls = c.speakers; ui.dialog = { title: 'Loa mặc định', body: ls.length ? 'Loa này được chọn sẵn mỗi lần mở ứng dụng.' : 'Chưa có loa nào. Quét loa ở mục Loa.', buttons: [...ls.map(d => ({ label: (c.reg.defaultUdn === d.udn ? '● ' : '') + c.displayName(d), fn: () => c.setDefaultSpeaker(d.udn) })), { label: 'Dùng loa dùng gần nhất', fn: () => c.setDefaultSpeaker(null) }, { label: 'Đóng', fn: () => {} }] }; render('dlg:0'); };
+  ui.renameMenu = udn => { openDlg(); ui.dialog = { title: 'Đổi tên loa', body: 'Nhập tên mới bằng bàn phím trên màn hình (chưa gõ được dấu tiếng Việt), hoặc chọn tên có sẵn.', buttons: [{ label: 'Nhập tên mới…', fn: () => { const d = c.reg.get(udn); ui.kbDialog('Tên loa', d ? c.displayName(d) : '', n => { if (n) c.rename(udn, n); else c.toast('Tên trống: giữ nguyên'); }); }, keep: true }, ...PRESET_NAMES.map(n => ({ label: n, fn: () => c.rename(udn, n) })), { label: 'Dùng tên gốc', fn: () => c.rename(udn, '') }, { label: 'Hủy', fn: () => {} }] }; render('dlg:0'); };
+  ui.testMenu = async udn => {
+    const show = (btns) => { openDlg(); ui.dialog = { title: 'Kiểm tra thiết bị', body: (c.s.testLog || []).join('\n'), pre: true, buttons: btns }; render('dlg:0'); };
+    c.s.testLog = []; show([{ label: 'Đang kiểm tra…', fn: () => {}, keep: true }]);
+    const log = await c.testDevice(udn, false); log.push('', 'Gợi ý:', ...self.G2P.profiles.advice(c.reg.get(udn)).map(x => '• ' + x)); show([{ label: 'Phát thử bài mẫu (bạn sẽ nghe)', fn: () => ui.audioTest(udn), keep: true }, { label: 'Đóng', fn: () => {} }]);
+  };
+  ui.audioTest = async udn => {
+    c.s.testLog = []; openDlg(); ui.dialog = { title: 'Phát thử', body: 'Đang chạy…', pre: true, buttons: [{ label: '…', fn: () => {}, keep: true }] }; render('dlg:0');
+    await c.testDevice(udn, true);
+    ui.dialog = { title: 'Bạn có nghe thấy nhạc từ loa không?', body: (c.s.testLog || []).join('\n'), pre: true, buttons: [
+      { label: 'Có, tôi nghe thấy', fn: () => { c.confirmHeard(udn); c.stop(true); c.toast('Đã ghi nhận: loa phát được (bạn xác nhận)'); } }, { label: 'Không nghe thấy', fn: () => { c.stop(true); c.toast('Đã ghi nhận: chưa nghe thấy'); } }] }; render('dlg:0');
+  };
+  ui.refresh = k => render(k);
+  const closeDlg = () => { ui.dialog = null; render(ui.prevKey); };
+  ui.kbDialog = (title, initial, done, opt = {}) => { openDlg(); if (opt.symbols) LU.st.shift = false; /* URLs/logins start in lower case */ let text = initial || ''; const build = () => h('div', {}, h('pre', { text: '▌' + (opt.mask ? '•'.repeat(text.length) : text) + '▐' }), LU.keyboard(k => { if (k === '<') text = text.slice(0, -1); else if (k === '!') text = ''; else if (k === '^') LU.st.shift = !LU.st.shift; else text += (LU.st.shift && k !== ' ' ? k.toUpperCase() : k); render('kb:' + k); }, opt.symbols));
+    ui.dialog = { title, build, buttons: [{ label: 'Xong', fn: () => { done(opt.raw ? text : text.trim()); } }, { label: 'Hủy', fn: () => {} }] }; render('kb:a'); };
+  ui.trackMenu = (t, list, extra) => { openDlg(); const fav = c.lib.isFav(t.id), pl = extra && extra.playlistId;
+    ui.dialog = { title: t.title, body: [t.artist, t.album].filter(Boolean).join(' · '), buttons: [
+      { label: 'Phát từ bài này', fn: async () => { c.setQueueSource(list); const r = await c.playTrack(t); r.need === 'speaker' ? ui.go('spk', true) : ui.go('np', true); } },
+      { label: 'Phát tiếp theo', fn: () => c.playNext([t]) }, { label: 'Thêm vào hàng đợi', fn: () => c.enqueue([t]) },
+      { label: fav ? 'Bỏ yêu thích' : 'Thêm vào yêu thích', fn: () => { c.lib.toggleFav(t.id); c.lib.saveUser(); } },
+      { label: 'Thêm vào danh sách phát', fn: () => ui.addToPlaylist([t]), keep: true },
+      ...(pl ? [{ label: 'Bỏ khỏi danh sách này', fn: () => { c.pls.remove(pl, t.id); } }, { label: 'Di chuyển trong danh sách', fn: () => ui.startGrab('pl', t.id, pl) }] : []),
+      { label: 'Chi tiết', fn: () => ui.details(t), keep: true }, { label: 'Đóng', fn: () => {} }] }; render('dlg:0'); };
+  // Reorder mode: after choosing "Di chuyển", Up/Down move the chosen row; OK or Back ends it.
+  ui.grab = null;
+  ui.startGrab = (kind, id, plId) => { ui.grab = { kind, id, plId }; c.toast('Dùng Lên/Xuống để di chuyển, OK để xong', 6000); render('row:' + id); };
+  ui.endGrab = () => { if (!ui.grab) return false; const id = ui.grab.id; ui.grab = null; render('row:' + id); return true; };
+  ui.grabMove = async dir => {
+    const g = ui.grab; if (!g) return; let idx, n, o;
+    if (g.kind === 'queue') { idx = c.q.posOf(g.id); n = c.q.length; o = LU.st.q; } else { const ids = c.pls._find(g.plId).ids; idx = ids.indexOf(g.id); n = ids.length; o = LU.st.p; }
+    const to = idx + dir; if (idx < 0 || to < 0 || to >= n) return;
+    if (g.kind === 'queue') { const ok = await c.queueMove(g.id, to); if (!ok) return; } else c.pls.moveTrack(g.plId, g.id, to);
+    if (to < o.offset) o.offset = to; else if (to >= o.offset + 8) o.offset = to - 7; render('row:' + g.id);
+  };
+  // add one or many tracks to a playlist (choose one, or create a new one)
+  ui.addToPlaylist = tracks => { const list = Array.isArray(tracks) ? tracks : [tracks], ls = c.pls.list(); ui.dialog = { title: 'Thêm ' + (list.length > 1 ? list.length + ' bài ' : '') + 'vào danh sách', body: ls.length ? '' : 'Chưa có danh sách nào.', buttons: [...ls.map(p => ({ label: p.name + ' (' + p.count + ')', fn: () => { const n = c.pls.addMany(p.id, list.map(t => t.id)); c.toast(n ? 'Đã thêm ' + n + ' bài vào ' + p.name : 'Đã có sẵn trong ' + p.name); } })), { label: '+ Danh sách mới', fn: () => ui.newPlaylist(list), keep: true }, { label: 'Hủy', fn: () => {} }] }; render('dlg:0'); };
+  ui.newPlaylist = tracks => { const list = tracks ? (Array.isArray(tracks) ? tracks : [tracks]) : []; ui.kbDialog('Tên danh sách phát', '', name => { try { const id = c.pls.create(name); if (list.length) c.pls.addMany(id, list.map(t => t.id)); c.toast('Đã tạo danh sách: ' + name); } catch (e) { c.toast(e.message === 'playlist: name already used' ? 'Tên đã được dùng' : 'Tên không hợp lệ'); } }); };
+  // smart lists (virtual, read-only): 'smart:<kind>'. The random one is drawn once per opening so scrolling does not reshuffle it.
+  ui.smart = null;
+  ui.openSmart = kind => { ui.smart = { kind, list: c.lib.smartList(kind) }; LU.openPlaylist(ui, 'smart:' + kind); };
+  ui.playlistView = id => { if (String(id).indexOf('smart:') === 0) { const kind = id.slice(6), def = self.G2P.library.SMART.find(x => x.id === kind); if (!def) throw new Error('unknown smart list'); const l = ui.smart && ui.smart.kind === kind ? ui.smart.list : (ui.smart = { kind, list: c.lib.smartList(kind) }).list;
+      return { title: def.title, headFn: l.length ? LU.actions(ui, l) : null, rows: l.map(t => ({ key: 'row:' + t.id, label: t.title, sub: [t.artist, t.album].filter(Boolean).join(' · '), right: '', ok: () => ui.trackMenu(t, l) })), empty: 'Chưa có bài nào thuộc danh sách này.' }; }
+    const p = c.pls._find(id); const l = c.pls.tracks(id, c.lib); return { title: p.name, headFn: l.length ? LU.actions(ui, l) : null, rows: l.map(t => ({ key: 'row:' + t.id, label: t.title, sub: t.artist, right: '', grab: !!(ui.grab && ui.grab.kind === 'pl' && ui.grab.id === t.id), ok: () => (ui.grab ? ui.endGrab() : ui.trackMenu(t, l, { playlistId: id })) })), empty: 'Danh sách trống. Mở một bài trong Thư viện và chọn "Thêm vào danh sách phát".' }; };
+  // Queue: actions on one row, and whole-queue actions
+  ui.queueMenu = t => { openDlg(); const cur = c.q.current(), isCur = cur && cur.id === t.id;
+    ui.dialog = { title: t.title, body: [t.artist, t.album].filter(Boolean).join(' · ') + (isCur ? '\n(đang phát)' : ''), buttons: [
+      ...(isCur ? [] : [{ label: 'Phát từ bài này', fn: () => c.queueJump(t.id) }, { label: 'Phát tiếp theo', fn: () => { const p = c.q.posOf(cur ? cur.id : t.id); return c.queueMove(t.id, p + (c.q.posOf(t.id) > p ? 1 : 0)); } }]),
+      { label: 'Di chuyển (Lên/Xuống)', fn: () => ui.startGrab('queue', t.id) },
+      ...(isCur ? [] : [{ label: 'Xóa khỏi hàng đợi', fn: () => c.queueRemove(t.id) }]),
+      { label: 'Đóng', fn: () => {} }] }; render('dlg:0'); };
+  ui.queueActions = () => h('div', { class: 'ctl' }, h('div', { class: 'f btn', 'data-key': 'qclear', 'data-first': '', onclick: () => ui.confirm('Xóa hàng đợi?', 'Chỉ giữ bài đang phát.', () => c.queueClear()) }, 'Xóa hàng đợi'), h('div', { class: 'f btn', 'data-key': 'qsave', onclick: () => ui.saveQueueAsPlaylist() }, 'Lưu thành danh sách phát'));
+  ui.saveQueueAsPlaylist = () => { const l = c.q.order.map(i => c.q.items[i]).filter(t => c.lib.get(t.id)); if (!l.length) return c.toast('Hàng đợi trống'); ui.newPlaylist(l); };
+  ui.playlistMenu = id => { openDlg(); const p = c.pls._find(id); ui.dialog = { title: p.name, body: p.ids.length + ' bài', buttons: [
+    { label: 'Mở', fn: () => LU.openPlaylist(ui, id) },
+    { label: 'Phát tất cả', fn: () => ui.playList(c.pls.tracks(id, c.lib), false) }, { label: 'Xáo trộn', fn: () => ui.playList(c.pls.tracks(id, c.lib), true) },
+    { label: 'Thêm vào hàng đợi', fn: () => c.enqueue(c.pls.tracks(id, c.lib)) },
+    { label: 'Nhân bản', fn: () => { try { c.pls.duplicate(id); c.toast('Đã nhân bản'); } catch (e) { c.toast('Không nhân bản được'); } } },
+    { label: 'Đổi tên', fn: () => ui.kbDialog('Đổi tên danh sách', p.name, n => { try { c.pls.rename(id, n); } catch (e) { c.toast('Tên không hợp lệ hoặc đã dùng'); } }), keep: true },
+    { label: 'Xóa danh sách', fn: () => ui.confirm('Xóa danh sách "' + p.name + '"?', 'Các bài vẫn ở trong thư viện.', () => c.pls.delete(id)), keep: true }, { label: 'Đóng', fn: () => {} }] }; render('dlg:0'); };
+  ui.sourceMenu = x => { openDlg(); ui.dialog = { title: LU.srcName(x), body: 'Quét sẽ đọc thẻ nhạc (chỉ phần đầu tệp) và thêm vào thư viện.', buttons: [
+    { label: 'Quét thư viện', fn: () => { c.scanSource(x.label); } },
+    { label: 'Xóa các bài của nguồn này khỏi thư viện', fn: () => { const n = c.lib.removeMissing(x.label, []); c.lib.save(); c.toast('Đã xóa ' + n + ' bài khỏi thư viện'); } }, { label: 'Đóng', fn: () => {} }] }; render('dlg:0'); };
+  function openDlg() { if (!ui.dialog) ui.prevKey = Focus.key(); }
+  function dialogEl() { const d = ui.dialog; return h('div', { class: 'overlay' }, h('div', { class: 'dlg' }, h('h1', { text: d.title }), d.build ? d.build() : null, d.body ? h(d.pre ? 'pre' : 'div', { class: d.pre ? '' : 'dim mt', text: d.body }) : null,
+    d.buttons.map((b, i) => h('div', { class: 'f btn' + (i === 0 ? ' primary' : ''), 'data-key': 'dlg:' + i, onclick: () => { const keep = b.keep; if (!keep) ui.dialog = null; b.fn(); if (!keep && !ui.dialog) render(ui.prevKey); } }, b.label)))); }
+  const setKids = (el, kids) => { el.textContent = ''; for (const k of kids) if (k) el.append(k); };   // replaceChildren is not in Chromium 85
+  function render(focusKey) {
+    self.G2P.ui.coverReset();
+    let key = focusKey || Focus.key(); const scr = ui.screen; const body = SC[SCREENS[scr]](c, ui);
+    setKids(railEl, [h('div', { id: 'brand' }, 'Kutit', h('span', { text: 'Play' })), ...(scr === 'np' ? [['np', T('nav.np')]] : []).concat(NAV).map(([k, t]) => h('div', { class: 'f nav' + (k === scr ? ' sel' : ''), 'data-key': 'nav:' + k, onclick: () => ui.go(k) }, t)), SC.mini(c, ui)]);
+    setKids(mainEl, [body, c.s.toast ? h('div', { class: 'toast', text: c.s.toast }) : null, ui.dialog ? dialogEl() : null]);
+    Focus.scope = ui.dialog ? mainEl.querySelector('.overlay') : null; if (key === '@row') { const r = mainEl.querySelector('.row.f'); key = r ? r.getAttribute('data-key') : null; } Focus.restore(key);
+  }
+  document.addEventListener('keydown', e => {
+    const k = e.keyCode; const dirs = { 37: 'left', 38: 'up', 39: 'right', 40: 'down' };
+    if ((k === 37 || k === 39) && !ui.dialog && Focus.cur && Focus.cur.getAttribute('data-key') === 'seek') { c.seekRel(k === 39 ? c.settings.get('seekStep') : -c.settings.get('seekStep')); e.preventDefault(); return; }   // seek bar: left/right tua 10 s
+    if (ui.screen === 'np' && ui.npView === 'lyrics' && !ui.dialog && (k === 38 || k === 40) && ui.lyr && ui.lyr.v && ui.lyr.v.found && !ui.lyr.v.synced) { ui.lyr.offset = Math.max(0, Math.min((ui.lyr.v.lines.length || 1) - 1, (ui.lyr.offset || 0) + (k === 40 ? 3 : -3))); ui.refresh('lyrback'); e.preventDefault(); return; }   // plain lyrics: scroll
+    if (ui.grab && !ui.dialog) { if (k === 38 || k === 40) { ui.grabMove(k === 40 ? 1 : -1); e.preventDefault(); return; } if (k === 13 || k === 10009 || k === 27) { ui.endGrab(); e.preventDefault(); return; } }
+    if ((k === 38 || k === 40) && !ui.dialog && LU.edge(ui, k === 40 ? 1 : -1)) { e.preventDefault(); return; }   // scroll the list/grid window at its edge
+    if (dirs[k]) { const inRail = Focus.cur && railEl.contains(Focus.cur); const zone = ui.dialog ? mainEl.querySelector('.overlay') : (inRail ? railEl : mainEl); const moved = Focus.move(dirs[k], zone);
+      if (!moved && (k === 40 || k === 38) && !ui.dialog && (ui.screen === 'lib' || ui.screen === 'lists' || (ui.screen === 'np' && ui.npView === 'queue')) && Focus.cur && Focus.cur.classList.contains('row')) LU.shift(ui, k === 40 ? 1 : -1);
+      else if (!moved && dirs[k] === 'left' && !inRail && !ui.dialog) { remember(); Focus.restore('nav:' + ui.screen); }            // leftmost item -> rail (current screen)
+      else if (dirs[k] === 'right' && inRail && !ui.dialog) enterMain(false);
+      e.preventDefault(); }
+    else if (k === 13) { Focus.activate(); e.preventDefault(); }
+    else if (k === 10009 || k === 27) {                       // Back
+      if (ui.dialog) { ui.dialog = null; render(ui.prevKey); } else if ((ui.screen === 'lib' || ui.screen === 'lists' || ui.screen === 'np' || ui.screen === 'set') && LU.back(ui)) { } else if (Focus.cur && mainEl.contains(Focus.cur)) { remember(); Focus.restore('nav:' + ui.screen); } else { try { tizen.application.getCurrentApplication().exit(); } catch (err) {} } e.preventDefault(); }
+    else if (k === 415 || k === 10252) c.togglePlay(); else if (k === 19) c.togglePlay(); else if (k === 413) c.stop(); else if (k === 417) c.seekRel(10); else if (k === 412) c.seekRel(-10);
+  });
+  const boot = () => { railEl = h('div', { id: 'rail' }); mainEl = h('div', { id: 'main' }); root.append(railEl, mainEl);
+    try { tizen.tvinputdevice.registerKeyBatch(['MediaPlay', 'MediaPause', 'MediaStop', 'MediaPlayPause', 'MediaRewind', 'MediaFastForward']); } catch (e) {}
+    self.G2P.oled.init({ getText: () => { const t = c.s.track; return t ? t.title + (t.artist ? ' — ' + t.artist : '') : ''; } });
+    // The controller emits about once a second while playing (position tick). Rebuilding the whole screen that often churns the DOM under the pointer/focus (visible as
+    // blinking on the TV), so re-render only when something other than the position changed; on Now Playing a position-only tick just moves the bar and the time.
+    let lastSig = '';
+    const sigOf = () => { try { const s = Object.assign({}, c.s, { position: 0 }); return JSON.stringify([ui.screen, ui.npView, !!ui.dialog, s, c.pb.state, c.scan, c.lib ? c.lib.size : 0, c.svc ? c.svc.port : 0, c.q.length, c.q.pos, c.speakers.map(d => [d.udn, d.available]), c.offline ? c.offline.size : 0, c.netSources ? c.netSources.list().map(x => x.lastScan) : 0]); } catch (e) { return null; } };
+    c.on(() => {
+      if (ui.screen === 'np' && ui.npView === 'lyrics' && ui.lyr && c.s.track && ui.lyr.id !== c.s.track.id) { ui.openLyrics(); return; }   // the track changed while the lyrics were open
+      const sig = sigOf(); if (sig !== null && sig === lastSig) { if (ui.screen === 'np' && !ui.dialog) { if (ui.npView === 'main') self.G2P.nowplaying.patch(c); else if (ui.npView === 'lyrics') self.G2P.nowplaying.patchLyrics(c, ui); } return; } lastSig = sig; render(); }); const first = c.init(); c.startHistory();
+    // first screen: the user's choice (Settings → Chung); with the default and no speaker yet, start on the speaker list so the first run is obvious
+    const sp = c.settings.get('startPage'); ui.screen = sp === 'last' ? c.settings.get('lastScreen') : sp === 'home' ? (c.selected ? 'home' : 'spk') : sp; if (ui.screen === 'np' && !c.s.track) ui.screen = 'home';
+    window.addEventListener('error', e => { try { c.log.error('js', String(e.message || 'lỗi') + ' @ ' + String(e.filename || '').split('/').pop() + ':' + (e.lineno || 0), 'uncaught'); } catch (z) {} });
+    window.addEventListener('unhandledrejection', e => { try { c.log.error('js', 'Promise bị từ chối: ' + String(e.reason && e.reason.message || e.reason), 'unhandled'); } catch (z) {} });
+    render(); first.then(() => render()); const done = () => { const sp = document.getElementById('splash'); if (sp) { sp.classList.add('out'); setTimeout(() => sp.remove(), 500); } }; first.then(done, done); setTimeout(done, 4000); };
+  // open the big-index store (IndexedDB) first; if that is unavailable or slow the app starts on plain localStorage
+  document.addEventListener('DOMContentLoaded', () => { const S = self.G2P.idbstore; (S ? S.open(localStorage) : Promise.resolve(null)).then(st => { if (st) c.store = st; }, () => {}).then(boot); });
+  self.G2P.app = { c, ui };
+})();

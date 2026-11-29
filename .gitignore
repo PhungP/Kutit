@@ -1,0 +1,17 @@
+# local / private
+.claude/
+.DS_Store
+node_modules/
+*.bak
+*.flac
+# signed packages embed the TV's device ID and the developer certificate: never commit them
+release/
+*.wgt
+*.wgt.sha256
+# throw-away technical probes and build scratch dirs
+build*/
+poc/
+playtest/
+server/
+ipprobe/
+svcpoc/
