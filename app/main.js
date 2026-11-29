@@ -18,7 +18,7 @@
   ui.openLink = url => { let done = false; const fallback = why => { if (done) return; done = true; c.log.warn('app', 'Không mở được trình duyệt (' + why + ')'); ui.info('Mở liên kết', 'Không mở được trình duyệt trên TV.\n\nĐịa chỉ:\n' + url + '\n\nHãy mở địa chỉ này trên điện thoại hoặc máy tính.'); };
     try { if (self.tizen && tizen.application && tizen.ApplicationControl) { const ctl = new tizen.ApplicationControl('http://tizen.org/appcontrol/operation/view', url, null, null, null); tizen.application.launchAppControl(ctl, null, () => { if (!done) { done = true; c.log.info('app', 'Đã gửi lệnh mở trình duyệt'); } }, e => fallback(String(e && e.message || e || 'lỗi')), null); setTimeout(() => fallback('không có phản hồi sau 4 giây'), 4000); return; } } catch (e) { fallback(String(e && e.message || e)); return; } fallback('không có API của TV'); };
   ui.info = (title, text) => { openDlg(); ui.dialog = { title, body: text, pre: true, buttons: [{ label: 'Đóng', fn: () => {} }] }; render('dlg:0'); };
-  ui.details = t => { if (!t) return; openDlg(); ui.dialog = { title: t.title, body: self.G2P.nowplaying.detailLines(c, t), pre: true, buttons: [{ label: 'Đóng', fn: () => {} }] }; render('dlg:0'); };
+  ui.details = t => { if (!t) return; openDlg(); ui.dialog = { title: t.title, body: self.G2P.nowplaying.detailLines(c, t), pre: true, buttons: [...ui.coverButtons(t), { label: 'Đóng', fn: () => {} }] }; render('dlg:0'); };
   ui.go = (s, into) => { remember(); if (s !== ui.screen) ui.npView = 'main'; ui.screen = s; try { if (c.settings && ['home', 'lib', 'lists', 'src', 'spk', 'set'].includes(s)) c.settings.set('lastScreen', s); } catch (e) {} ui.dialog = null; render(`nav:${s}`); if (into) enterMain(s === 'np' || !ui.mem[s]); };
   ui.confirm = (title, body, yes) => { openDlg(); ui.dialog = { title, body, buttons: [{ label: 'Đồng ý', fn: () => { yes(); } }, { label: 'Hủy', fn: () => {} }] }; render('dlg:0'); };
   ui.speakerMenu = udn => { const d = c.reg.get(udn); if (!d) return; openDlg(); const sel = udn === c.s.selectedUdn, fav = c.reg.isFavorite(udn), def = c.reg.defaultUdn === udn, P = self.G2P.profiles, st = P.statusOf(d);
@@ -75,6 +75,28 @@
         ui.dialog = null; if (!v.ok) { c.toast('Tệp không hợp lệ (' + v.error + ')', 8000); render(ui.prevKey); return 'done'; }
         const sm = v.summary; ui.confirm('Khôi phục dữ liệu?', sm.playlists + ' danh sách phát, ' + sm.favourites + ' bài yêu thích, ' + sm.sources + ' nguồn. Danh sách phát, yêu thích, lịch sử, loa và cài đặt hiện tại sẽ bị thay bằng nội dung tệp (nguồn đã có được giữ nguyên). Ứng dụng sẽ khởi động lại giao diện.', () => { const a = c.restoreApply(v.backup); if (a.ok) { c.toast('Đã khôi phục. Đang tải lại…', 3000); setTimeout(() => location.reload(), 1200); } else c.toast('Khôi phục lỗi: ' + a.error, 8000); }); return 'done'; } });
   };
+  // ---- online cover search, started by the user from a track's menu / details. Only the text in the search box (and artist/album if the tags are known) is sent.
+  const cleanName = n => String(n || '').replace(/\.[a-z0-9]{2,5}$/i, '').replace(/^\s*\d{1,3}\s*[-_.)]\s*/, '').replace(/_+/g, ' ').trim();
+  ui.coverSearch = t => {
+    if (!t) return; const tagged = !!(t.artist || t.album), prefill = tagged ? [t.artist, t.album].filter(Boolean).join(' ') : cleanName(t.title);
+    ui.kbDialog('Tìm ảnh bìa trực tuyến: chữ này sẽ được gửi tới MusicBrainz, Deezer, iTunes', prefill, text => { if (text) ui.coverRun(t, text, tagged && text === prefill ? { artist: t.artist, album: t.album } : {}); });
+  };
+  ui.coverRun = async (t, q, hints) => {
+    let dead = false; openDlg(); const dlg = ui.dialog = { title: 'Tìm ảnh bìa', body: 'Đang tìm…', buttons: [{ label: 'Hủy', fn: () => { dead = true; } }] }; render('dlg:0'); let r;
+    try { r = await c.artSearch(q, hints); } catch (e) { if (dead || ui.dialog !== dlg) return; ui.dialog = null; render(ui.prevKey); return c.toast('Không tìm được ảnh bìa: ' + e.message, 8000); }
+    if (dead || ui.dialog !== dlg) return; const fails = Object.keys(r.errors || {});
+    if (!r.candidates.length) { ui.dialog = { title: 'Tìm ảnh bìa', body: fails.length ? 'Không tìm thấy ảnh. Không kết nối được: ' + fails.join(', ') + '. Kiểm tra kết nối Internet của TV.' : 'Không tìm thấy ảnh nào cho "' + q + '". Thử bớt chữ hoặc gõ không dấu.', buttons: [{ label: 'Sửa từ khóa', fn: () => ui.coverSearch(t), keep: true }, { label: 'Đóng', fn: () => {} }] }; return render('dlg:0'); }
+    const build = () => h('div', {}, h('div', { class: 'dim', text: 'Chọn ảnh (nguồn: MusicBrainz / Cover Art Archive, Deezer, iTunes). Ảnh thuộc về chủ sở hữu; ứng dụng chỉ nhớ địa chỉ ảnh.' }),
+      h('div', { class: 'covgrid' }, ...r.candidates.map((x, i) => h('div', { class: 'f tile covc', 'data-key': 'cov:' + i, onclick: () => ui.coverPick(t, x) }, h('div', { class: 'tcov small' }, h('img', { src: x.thumb, alt: '' })), h('div', { class: 'tsub', text: x.title }), h('div', { class: 'tsub dim', text: x.source + (x.artist ? ' · ' + x.artist : '') })))));
+    ui.dialog = { title: 'Chọn ảnh bìa', build, buttons: [{ label: 'Sửa từ khóa', fn: () => ui.coverSearch(t), keep: true }, { label: 'Đóng', fn: () => {} }] }; render('cov:0');
+  };
+  ui.coverPick = (t, x) => {
+    const sc = c.covers.scopes(t), apply = scope => () => { try { c.setCover(scope, t, x.full); c.toast('Đã đặt ảnh bìa'); } catch (e) { c.toast('Không đặt được ảnh bìa: ' + e.message, 6000); } };
+    const build = () => h('div', { class: 'qrbox' }, h('div', { class: 'tcov', style: 'width:300px;height:300px' }, h('img', { src: x.thumb, alt: '' })), h('div', { class: 'qrtext' }, h('div', { text: x.title }), h('div', { class: 'dim', text: x.source + (x.artist ? ' · ' + x.artist : '') })));
+    ui.dialog = { title: 'Dùng ảnh này cho…', build, buttons: [{ label: 'Chỉ bài này', fn: apply('track') }, ...(sc.album ? [{ label: 'Cả album của bài này', fn: apply('album') }] : []), ...(sc.dir ? [{ label: 'Cả thư mục của bài này', fn: apply('dir') }] : []), { label: 'Quay lại', fn: () => {} }] }; render('dlg:0');
+  };
+  ui.coverHide = t => { try { c.setCover('track', t, 'none'); c.toast('Đã ẩn ảnh bìa của bài này'); } catch (e) { c.toast('Không thực hiện được: ' + e.message); } };
+  ui.coverButtons = t => [{ label: 'Tìm ảnh bìa trực tuyến', fn: () => ui.coverSearch(t), keep: true }, ...(c.covers && c.covers.find(t) ? [{ label: 'Bỏ ảnh bìa đã chọn (dùng ảnh gốc)', fn: () => { c.clearCover(t); c.toast('Đã bỏ ảnh bìa đã chọn'); } }] : [{ label: 'Ẩn ảnh bìa của bài này', fn: () => ui.coverHide(t) }])];
   ui.speakerDetails = udn => { const d = c.reg.get(udn); if (!d) return; openDlg(); ui.dialog = { title: 'Chi tiết: ' + c.displayName(d), body: self.G2P.profiles.detailLines(d), pre: true, buttons: [{ label: 'Đóng', fn: () => {} }] }; render('dlg:0'); };
   ui.addIpDialog = () => ui.kbDialog('Địa chỉ IP của loa (ví dụ 192.168.1.50)', '', ip => { c.addSpeakerByIp(ip); });
   ui.defaultSpeakerMenu = () => { openDlg(); const ls = c.speakers; ui.dialog = { title: 'Loa mặc định', body: ls.length ? 'Loa này được chọn sẵn mỗi lần mở ứng dụng.' : 'Chưa có loa nào. Quét loa ở mục Loa.', buttons: [...ls.map(d => ({ label: (c.reg.defaultUdn === d.udn ? '● ' : '') + c.displayName(d), fn: () => c.setDefaultSpeaker(d.udn) })), { label: 'Dùng loa dùng gần nhất', fn: () => c.setDefaultSpeaker(null) }, { label: 'Đóng', fn: () => {} }] }; render('dlg:0'); };
@@ -101,7 +123,7 @@
       { label: fav ? 'Bỏ yêu thích' : 'Thêm vào yêu thích', fn: () => { c.lib.toggleFav(t.id); c.lib.saveUser(); } },
       { label: 'Thêm vào danh sách phát', fn: () => ui.addToPlaylist([t]), keep: true },
       ...(pl ? [{ label: 'Bỏ khỏi danh sách này', fn: () => { c.pls.remove(pl, t.id); } }, { label: 'Di chuyển trong danh sách', fn: () => ui.startGrab('pl', t.id, pl) }] : []),
-      { label: 'Chi tiết', fn: () => ui.details(t), keep: true }, { label: 'Đóng', fn: () => {} }] }; render('dlg:0'); };
+      ...ui.coverButtons(t), { label: 'Chi tiết', fn: () => ui.details(t), keep: true }, { label: 'Đóng', fn: () => {} }] }; render('dlg:0'); };
   // Reorder mode: after choosing "Di chuyển", Up/Down move the chosen row; OK or Back ends it.
   ui.grab = null;
   ui.startGrab = (kind, id, plId) => { ui.grab = { kind, id, plId }; c.toast('Dùng Lên/Xuống để di chuyển, OK để xong', 6000); render('row:' + id); };
@@ -140,7 +162,10 @@
     { label: 'Xóa danh sách', fn: () => ui.confirm('Xóa danh sách "' + p.name + '"?', 'Các bài vẫn ở trong thư viện.', () => c.pls.delete(id)), keep: true }, { label: 'Đóng', fn: () => {} }] }; render('dlg:0'); };
   ui.sourceMenu = x => { openDlg(); ui.dialog = { title: LU.srcName(x), body: 'Quét sẽ đọc thẻ nhạc (chỉ phần đầu tệp) và thêm vào thư viện.', buttons: [
     { label: 'Quét thư viện', fn: () => { c.scanSource(x.label); } },
-    { label: 'Xóa các bài của nguồn này khỏi thư viện', fn: () => { const n = c.lib.removeMissing(x.label, []); c.lib.save(); c.toast('Đã xóa ' + n + ' bài khỏi thư viện'); } }, { label: 'Đóng', fn: () => {} }] }; render('dlg:0'); };
+    { label: 'Xóa các bài của nguồn này khỏi thư viện', fn: () => ui.confirm('Xóa các bài của nguồn này?', 'Các bài sẽ bị xóa khỏi thư viện (cùng yêu thích). Không đụng tới tệp trên ổ.', () => c.removeSourceTracks(x.src || x.label)), keep: true }, { label: 'Đóng', fn: () => {} }] }; render('dlg:0'); };
+  ui.offlineMenu = x => { openDlg(); const all = c.offlineSources(); ui.dialog = { title: 'Ổ USB đã rút · ' + x.name, body: x.tracks + ' bài của ổ này vẫn nằm trong thư viện nhưng không phát được khi ổ không được cắm. Ví dụ: ' + x.sample, buttons: [
+    { label: 'Xóa ổ này khỏi thư viện (' + x.tracks + ' bài)', fn: () => ui.confirm('Xóa ổ này khỏi thư viện?', x.tracks + ' bài (cùng yêu thích) sẽ bị xóa khỏi thư viện. Không đụng tới tệp trên ổ; cắm lại và quét là có lại.', () => c.removeSourceTracks(x.src)), keep: true },
+    ...(all.length > 1 ? [{ label: 'Xóa tất cả ổ đã rút (' + all.length + ' ổ)', fn: () => ui.confirm('Xóa tất cả ổ đã rút?', all.reduce((a, y) => a + y.tracks, 0) + ' bài sẽ bị xóa khỏi thư viện.', () => all.forEach(y => c.removeSourceTracks(y.src))), keep: true }] : []), { label: 'Đóng', fn: () => {} }] }; render('dlg:0'); };
   function openDlg() { if (!ui.dialog) ui.prevKey = Focus.key(); }
   function dialogEl() { const d = ui.dialog; return h('div', { class: 'overlay' }, h('div', { class: 'dlg' }, h('h1', { text: d.title }), d.build ? d.build() : null, d.body ? h(d.pre ? 'pre' : 'div', { class: d.pre ? '' : 'dim mt', text: d.body }) : null,
     d.buttons.map((b, i) => h('div', { class: 'f btn' + (i === 0 ? ' primary' : ''), 'data-key': 'dlg:' + i, onclick: () => { const keep = b.keep; if (!keep) ui.dialog = null; b.fn(); if (!keep && !ui.dialog) render(ui.prevKey); } }, b.label)))); }
@@ -150,7 +175,7 @@
     let key = focusKey || Focus.key(); const scr = ui.screen; const body = SC[SCREENS[scr]](c, ui);
     setKids(railEl, [h('div', { id: 'brand' }, 'Kutit', h('span', { text: 'Play' })), ...(scr === 'np' ? [['np', T('nav.np')]] : []).concat(NAV).map(([k, t]) => h('div', { class: 'f nav' + (k === scr ? ' sel' : ''), 'data-key': 'nav:' + k, onclick: () => ui.go(k) }, t)), SC.mini(c, ui)]);
     setKids(mainEl, [body, c.s.toast ? h('div', { class: 'toast', text: c.s.toast }) : null, ui.dialog ? dialogEl() : null]);
-    Focus.scope = ui.dialog ? mainEl.querySelector('.overlay') : null; if (key === '@row') { const r = mainEl.querySelector('.row.f'); key = r ? r.getAttribute('data-key') : null; } Focus.restore(key);
+    Focus.scope = ui.dialog ? mainEl.querySelector('.overlay') : null; if (key === '@row') { const r = mainEl.querySelector('.row.f'); key = r ? r.getAttribute('data-key') : null; } Focus.restore(key); requestAnimationFrame(() => self.G2P.ui.fitMarquee(document));
   }
   document.addEventListener('keydown', e => {
     const k = e.keyCode; const dirs = { 37: 'left', 38: 'up', 39: 'right', 40: 'down' };
@@ -174,7 +199,7 @@
     // The controller emits about once a second while playing (position tick). Rebuilding the whole screen that often churns the DOM under the pointer/focus (visible as
     // blinking on the TV), so re-render only when something other than the position changed; on Now Playing a position-only tick just moves the bar and the time.
     let lastSig = '';
-    const sigOf = () => { try { const s = Object.assign({}, c.s, { position: 0 }); return JSON.stringify([ui.screen, ui.npView, !!ui.dialog, s, c.pb.state, c.scan, c.lib ? c.lib.size : 0, c.svc ? c.svc.port : 0, c.q.length, c.q.pos, c.speakers.map(d => [d.udn, d.available]), c.offline ? c.offline.size : 0, c.netSources ? c.netSources.list().map(x => x.lastScan) : 0]); } catch (e) { return null; } };
+    const sigOf = () => { try { const s = Object.assign({}, c.s, { position: 0 }); return JSON.stringify([ui.screen, ui.npView, !!ui.dialog, s, c.pb.state, c.scan, c.lib ? c.lib.size : 0, c.svc ? c.svc.port : 0, c.covers ? c.covers.rev : 0, c._cloudReg ? c._cloudReg.ids.size : 0, c.q.length, c.q.pos, c.speakers.map(d => [d.udn, d.available]), c.offline ? c.offline.size : 0, c.netSources ? c.netSources.list().map(x => x.lastScan) : 0]); } catch (e) { return null; } };
     c.on(() => {
       if (ui.screen === 'np' && ui.npView === 'lyrics' && ui.lyr && c.s.track && ui.lyr.id !== c.s.track.id) { ui.openLyrics(); return; }   // the track changed while the lyrics were open
       const sig = sigOf(); if (sig !== null && sig === lastSig) { if (ui.screen === 'np' && !ui.dialog) { if (ui.npView === 'main') self.G2P.nowplaying.patch(c); else if (ui.npView === 'lyrics') self.G2P.nowplaying.patchLyrics(c, ui); } return; } lastSig = sig; render(); }); const first = c.init(); c.startHistory();

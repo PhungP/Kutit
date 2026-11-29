@@ -1,4 +1,4 @@
-# Trạng thái tính năng — KutitPlay 1.6.1 (Samsung S95B, Tizen 6.5)
+# Trạng thái tính năng — KutitPlay 1.7.1 (Samsung S95B, Tizen 6.5)
 
 Ký hiệu độ tin cậy: **TV** = người dùng xác nhận trên TV thật · **Test** = test Node / trình duyệt xem trước, *chưa* thử trên TV · **Giả** = chỉ thử với máy chủ giả · **—** = chưa làm.
 Ràng buộc giữ nguyên: TV tự làm giao diện, thư viện, quét USB, SSDP, UPnP/SOAP, máy chủ HTTP và phát tới loa mạng (JBL L75ms đã thử); gửi tệp gốc, **không chuyển mã**; không EQ, ReplayGain hay tuyên bố bit-perfect; không dùng Android box/PC/NAS làm trung gian phát.
@@ -18,7 +18,7 @@ Ràng buộc giữ nguyên: TV tự làm giao diện, thư viện, quét USB, SS
 | USB (đọc thẻ nhạc, quét tăng dần, bìa nhúng, mã codec) | **TV** | |
 | DLNA/UPnP (MinimServer: 6.453 bài, 437 thư mục; quét, phát, tua, cây thư mục) | **TV** | Trần 9.000 bài (40.000 khi chỉ mục ở IndexedDB) — chưa quét >9.000 bài thật |
 | WebDAV (PROPFIND, Range, proxy có đăng nhập) | Test | **Chưa thử với NAS thật** |
-| Google Drive / OneDrive (đăng nhập qua QR trên điện thoại, quét, phát) | Giả | **Chưa thử tài khoản thật**; chưa thử trang điện thoại thật. `CLOUD_SETUP.md` |
+| Google Drive / OneDrive (đăng nhập qua QR trên điện thoại, quét, phát) | Một phần thật | Người dùng đã thử thật ở 1.7.0: **OneDrive đăng nhập/quét được nhưng không phát được** (lỗi `_svcCap`, đã sửa ở 1.7.1, chưa thử lại); **Google kẹt ở bước dán địa chỉ** (đổi cổng + hướng dẫn ở 1.7.1, chưa xác nhận). `CLOUD_SETUP.md` |
 | SMB | — | Không làm |
 
 ## Thư viện và giao diện
@@ -28,6 +28,7 @@ Ràng buộc giữ nguyên: TV tự làm giao diện, thư viện, quét USB, SS
 | Danh sách thông minh, thói quen nghe | **TV** | |
 | Hàng đợi (sửa, lưu, khôi phục), danh sách phát (tạo/sửa/sao chép/xóa/sắp xếp) | **TV** | Một trường hợp "Phát từ bài này" báo lỗi chưa lấy được thông báo chính xác |
 | Bìa album dạng lưới (DLNA URL + ảnh nhúng), thư mục dạng lưới có bìa | Test | 1.6.1 vừa cài; chờ xác nhận. Chưa đọc `folder.jpg` |
+| Tìm ảnh bìa trực tuyến (MusicBrainz/CAA, Deezer, iTunes), đặt theo bài/album/thư mục, ẩn, hoàn tác | Test | 1.7.0. Gọi thật 3 API bằng truy vấn mẫu OK; chưa thử trên TV, chưa đo tỷ lệ tìm thấy nhạc Việt |
 | Giao diện Tiếng Việt / English / 中文 / 한국어 | **TV** (báo OK ở 1.5.0) | Bản dịch zh/ko do máy dịch, chưa người bản ngữ duyệt; bàn phím ảo chỉ Latin/số |
 | Chống lưu ảnh OLED | **TV** một phần | Làm tối nửa màn hình chưa kiểm được (bảo vệ màn hình của Samsung chạy trước) |
 | Lời bài hát (.lrc/.txt, nhúng, đồng bộ) | Test | Người dùng không có tệp để thử |

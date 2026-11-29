@@ -17,6 +17,7 @@
     },
     async _findLyrics(track) {
       if (/^dlna:/.test(String(track.src || ''))) return { found: false, reason: 'Máy chủ DLNA không cung cấp lời bài hát.' };
+      if (/^cloud:/.test(String(track.src || ''))) return { found: false, reason: 'Nguồn đám mây chưa hỗ trợ lời bài hát.' };
       const fsx = await this._lyricsFs(track); if (!fsx) return { found: false, reason: 'Nguồn của bài này đang không sẵn sàng.' };
       for (const p of LY.sidecarPaths(track.path)) {
         let f; try { f = await fsx.open(p); } catch (e) { continue; }

@@ -85,3 +85,30 @@ test('service proxy: a cloud track streams through the TV with a fresh Bearer, o
   const tk3 = crypto.randomBytes(12).toString('hex'); svc.tokens.set(tk3, { remote: { url: 'http://127.0.0.1:' + (port + 1) + '/f', auth: 'cloud:od1' }, mime: 'audio/flac', pn: '', ext: 'flac', exp: Date.now() + 1e6 }); assert.equal((await get('/m/' + tk3 + '.flac')).code, 403, 'other host never gets the token');
   svc.close(); up.close();
 });
+
+test('OneDrive-style playback through the TV: Graph answers 302 to another host; HEAD works even though the download host refuses HEAD; no Authorization reaches the download host', async () => {
+  const seen = { dl: [] }; const dl = http.createServer((q, r) => { seen.dl.push({ m: q.method, auth: q.headers.authorization || null, range: q.headers.range || null }); if (q.method === 'HEAD') { r.writeHead(405); return r.end(); } r.writeHead(206, { 'Content-Range': 'bytes 0-3/1000', 'Content-Length': 4 }); r.end('abcd'); }); await new Promise(r => dl.listen(0, '127.0.0.1', r));
+  const graph = http.createServer((q, r) => { seen.graphAuth = q.headers.authorization; r.writeHead(302, { Location: 'http://127.0.0.1:' + dl.address().port + '/file?tempauth=x' }); r.end(); }); await new Promise(r => graph.listen(0, '127.0.0.1', r)); const gp = graph.address().port;
+  const w = world(); const svc = createService({ cloudNet: w.net, cloudHosts: (p, u) => u.startsWith('http://127.0.0.1:' + gp + '/'), isLan: () => true, isLoopback: () => true, mediaRoot: '/nonexistent' }); await svc.listen([0], '127.0.0.1'); const sp = svc.server.address().port;
+  await new Promise((res, rej) => { const r = http.request({ port: sp, path: '/api/cloud/register', method: 'POST', headers: { 'Content-Type': 'application/json' } }, x => { x.resume(); x.on('end', res); }); r.on('error', rej); r.end(JSON.stringify({ id: 'od1', provider: 'onedrive', clientId: '11111111-2222-3333-4444-555555555555', refreshToken: 'RT-OD-1xxxx' })); });
+  const token = require('node:crypto').randomBytes(12).toString('hex'); svc.tokens.set(token, { remote: { url: 'http://127.0.0.1:' + gp + '/items/X/content', auth: 'cloud:od1' }, mime: 'audio/flac', pn: '', ext: 'flac', exp: Date.now() + 1e6 });
+  const rq = (method, headers) => new Promise((res, rej) => { const r = http.request({ port: sp, path: '/m/' + token + '.flac', method, headers }, x => { let s = ''; x.on('data', c => s += c); x.on('end', () => res({ code: x.statusCode, h: x.headers, body: s })); }); r.on('error', rej); r.end(); });
+  const g = await rq('GET', { Range: 'bytes=0-3' }); assert.equal(g.code, 206); assert.equal(g.body, 'abcd'); assert.match(seen.graphAuth, /^Bearer AT/); assert.ok(seen.dl.every(c => c.auth === null), 'download host never sees the token');
+  const h = await rq('HEAD'); assert.equal(h.code, 200); assert.equal(h.h['content-length'], '1000'); assert.equal(h.h['accept-ranges'], 'bytes'); assert.ok(seen.dl.some(c => c.m === 'GET' && c.range === 'bytes=0-0'), 'HEAD was turned into a 1-byte ranged GET');
+  svc.close(); dl.close(); graph.close();
+});
+test('regression: every remote source kind is playable through the service (cloud: was missing from _svcCap, so OneDrive/Google tracks never played)', () => {
+  const fs = require('node:fs'), path = require('node:path'); const ctl = fs.readFileSync(path.join(__dirname, '..', 'app', 'controller.js'), 'utf8'); const line = ctl.split('\n').find(l => /_svcCap\(t\) \{/.test(l)); const m = /\/\^\(([a-z|]+)\):\//.exec(line); assert.ok(m, 'svcCap regex found'); const caps = m[1].split('|');
+  const SRC = require('../src/core/sources.js'); for (const k of ['dlna', 'dav', 'cloud']) { assert.ok(SRC.isRemoteSrc(k + ':x'), k + ' is a remote source'); assert.ok(caps.includes(k), '_svcCap must accept ' + k + ':'); }
+});
+
+test('cloud cover: the embedded picture range of a cloud file is served to the UI through the account; junk/unknown account/bad ref are refused', async () => {
+  const file = Buffer.alloc(400, 7); Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(file, 100); const base = world().net;
+  const net = { calls: base.calls, request: async r => { const u = new URL(r.url); if (u.host === 'dl.example.net' && u.pathname.endsWith('/IMG123')) { const m = /bytes=(\d+)-(\d+)/.exec(r.headers.Range || ''); return { status: 206, headers: {}, body: file.slice(+m[1], +m[2] + 1) }; } return base.request(r); } };
+  const svc = createService({ cloudNet: net, isLan: () => true, isLoopback: () => true, mediaRoot: '/nonexistent' }); await svc.listen([0], '127.0.0.1'); const sp = svc.server.address().port;
+  const rq = (method, path, body) => new Promise((res, rej) => { const r = http.request({ port: sp, path, method, headers: { 'Content-Type': 'application/json' } }, x => { const ch = []; x.on('data', c => ch.push(c)); x.on('end', () => res({ code: x.statusCode, h: x.headers, body: Buffer.concat(ch) })); }); r.on('error', rej); r.end(body ? JSON.stringify(body) : undefined); });
+  await rq('POST', '/api/cloud/register', { id: 'od1', provider: 'onedrive', clientId: '11111111-2222-3333-4444-555555555555', refreshToken: 'RT-OD-1xxxx' });
+  const ok = await rq('GET', '/api/cover?cloud=od1&ref=IMG123&start=100&len=64'); assert.equal(ok.code, 200); assert.equal(ok.h['content-type'], 'image/png'); assert.equal(ok.body.length, 64); assert.equal(ok.body[1], 0x50);
+  assert.equal((await rq('GET', '/api/cover?cloud=od1&ref=IMG123&start=200&len=64')).code, 404, 'not an image'); assert.equal((await rq('GET', '/api/cover?cloud=nope&ref=IMG123&start=100&len=64')).code, 404); assert.equal((await rq('GET', '/api/cover?cloud=od1&ref=../x&start=100&len=64')).code, 404); assert.equal((await rq('GET', '/api/cover?cloud=od1&ref=IMG123&start=100&len=999999999')).code, 400);
+  svc.close();
+});

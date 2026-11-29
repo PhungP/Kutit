@@ -52,6 +52,12 @@ function createCloud(o) {
     }
     throw new Error('cloud: quá nhiều chuyển hướng');
   }
+  // embedded picture of a cloud file: only the picture's byte range is fetched. ref = provider file id.
+  async function coverBytes(id, ref, start, len) {
+    const a = accounts.get(id); if (!a) throw new Error('unknown account'); if (!/^[\w!.~\-]{3,200}$/.test(String(ref || ''))) throw new Error('bad ref'); if (!Number.isSafeInteger(start) || !Number.isSafeInteger(len) || start < 0 || len < 16 || len > 4 * 1024 * 1024) throw new Error('bad range');
+    const r = await fetchFor(id, { url: C.fileUrl(a.provider, ref), headers: { Range: 'bytes=' + start + '-' + (start + len - 1) }, bytes: true, timeoutMs: 25000 }); if (r.status !== 206 && r.status !== 200) throw new Error('HTTP ' + r.status);
+    const buf = Buffer.from(r.b64, 'base64'); return r.status === 200 ? buf.slice(start, start + len) : buf;
+  }
   // proxy helper: the Authorization header for a track whose auth is "cloud:<account id>"
   function authFor(ref) { const id = String(ref || '').replace(/^cloud:/, ''); return token(id).then(function (t) { return 'Bearer ' + t; }); }
 
@@ -125,6 +131,6 @@ function createCloud(o) {
       return json(res, 404, { error: 'unknown api' });
     }, 16 * 1024);
   }
-  return { api: api, setup: setup, register: register, token: token, authFor: authFor, fetchFor: fetchFor, latestRefresh: latestRefresh, accounts: accounts, pairs: pairs, isAccountAuth: function (a) { return /^cloud:[\w\-]{3,64}$/.test(String(a || '')); }, hostAllowed: hostAllowed };
+  return { api: api, setup: setup, coverBytes: coverBytes, register: register, token: token, authFor: authFor, fetchFor: fetchFor, latestRefresh: latestRefresh, accounts: accounts, pairs: pairs, isAccountAuth: function (a) { return /^cloud:[\w\-]{3,64}$/.test(String(a || '')); }, hostAllowed: hostAllowed };
 }
-module.exports = { createCloud: createCloud };
+module.exports = { createCloud: createCloud, defaultNet: defaultNet };

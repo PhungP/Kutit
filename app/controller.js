@@ -28,7 +28,7 @@
 
     init() {
       this.log = self.G2P.applog.createLog({ store: localStorage }); this.settings = new self.G2P.settings.Settings(localStorage); this.log.info('app', 'Khởi động ứng dụng'); if (this.loadVersion) this.loadVersion();
-      this.reg = new RG.Registry(localStorage); this.netSources = new self.G2P.sources.Sources(localStorage); this.lib = new LB.Library(this.store || localStorage); this.pls = new LB.Playlists(localStorage); try { if (Array.from(this.lib.tracks.values()).some(t => t.pic)) this.ensureService().catch(() => {}); } catch (e) {}   /* embedded USB covers come from the background service: start/find it now so the album grid has pictures before the first play */ setInterval(() => this._sweepFiles(), 2000); try { this.s.selectedUdn = localStorage.getItem('g2p.selected') || null; } catch (e) {}
+      this.reg = new RG.Registry(localStorage); this.netSources = new self.G2P.sources.Sources(localStorage); this.lib = new LB.Library(this.store || localStorage); this.pls = new LB.Playlists(localStorage); this.covers = new self.G2P.covers.Covers(localStorage); this.applyHidden(); try { const cl = this.netSources.list_.some(x => x.type === 'cloud'); if (Array.from(this.lib.tracks.values()).some(t => t.pic) || cl) this.ensureService().then(() => (cl ? this._cloudEnsure().then(() => this._emit()) : null)).catch(() => {}); } catch (e) {}   /* embedded USB covers come from the background service: start/find it now so the album grid has pictures before the first play */ setInterval(() => this._sweepFiles(), 2000); try { this.s.selectedUdn = localStorage.getItem('g2p.selected') || null; } catch (e) {}
       if (this.reg.defaultUdn && this.reg.get(this.reg.defaultUdn)) this.s.selectedUdn = this.reg.defaultUdn;   // user-chosen default speaker wins over the last-used one
       if (this.s.selectedUdn && !this.reg.get(this.s.selectedUdn)) this.s.selectedUdn = null;
       this._restoreQueue(); setInterval(() => this._saveQueue(), 5000);
@@ -114,7 +114,7 @@
       if (!d.available) this.toast('Loa có thể đang tắt: đang thử kết nối…');
       if (!this.client) this._mkClient(); if (!this.client || !this.client.hasAVTransport) { this.toast('Loa không hỗ trợ AVTransport'); return { ok: false }; }
       if (!fromQueue) this.q.set(this.queueSource || this.library(), track.id); if (this.lib && this.lib.get(track.id)) { this.lib.played(track.id); this.lib.saveUser(); }
-      if (this._isLocalFile(track)) { try { const o = await this._openFor(track.id); await o.f.read(0, 16); this.offline.delete(track.src); } catch (e) { this.openFiles.delete(track.id); this.offline.add(track.src); this.toast('Không đọc được tệp: nguồn "' + track.src + '" không còn (đã rút USB?)', 8000); this._emit(); return { ok: false, error: 'source offline' }; } }
+      if (this._isLocalFile(track)) { try { const o = await this._openFor(track.id); await o.f.read(0, 16); this.offline.delete(track.src); } catch (e) { this.openFiles.delete(track.id); this.offline.add(track.src); this.applyHidden(); this.toast('Không đọc được tệp: nguồn "' + track.src + '" không còn (đã rút USB?)', 8000); this._emit(); return { ok: false, error: 'source offline' }; } }
       if (this._svcCap(track)) { try { const svc = await this.ensureService(); if (svc) { this.pb.dispatch({ type: 'play-request' }); const rp = this.resumePos && this.s.track && this.s.track.id === track.id ? this.resumePos : 0; this.resumePos = 0; return await this._sessionPlay(track, rp); } } catch (e) { if (!/service not available/.test(e.message)) { this.pb.dispatch({ type: 'error', message: String(e.message) }); this.toast('Không phát được: ' + e.message, 8000); return { ok: false, error: e.message }; } } }
       if (this.mode === 'session') { try { await this._svcPost('/api/session/cmd', { cmd: 'stop' }); } catch (e) {} this.mode = null; clearInterval(this.stimer); }
       try {
@@ -178,7 +178,7 @@
     }
 
     // ---- background playback session (runs in the service): the UI is a thin client that sends commands and mirrors the speaker's reported state
-    _svcCap(t) { return t && (String(t.src || '').indexOf('vol:') === 0 || /^(dlna|dav):/.test(String(t.src || ''))) && t.file === undefined; }
+    _svcCap(t) { return t && (String(t.src || '').indexOf('vol:') === 0 || /^(dlna|dav|cloud):/.test(String(t.src || ''))) && t.file === undefined; }
     async _svcPost(path, obj) { const svc = await this.ensureService(); if (!svc) throw new Error('service not available'); if (obj && Array.isArray(obj.tracks) && obj.tracks.some(t => t && t.remote && /^cloud:/.test(String(t.remote.auth)))) await this._cloudEnsure(); const r = await http({ url: 'http://127.0.0.1:' + svc.port + path, method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(obj || {}), timeoutMs: 12000 }); let j = null; try { j = JSON.parse(r.body); } catch (e) {} if (r.status !== 200) throw new Error((j && j.error) || 'HTTP ' + r.status); return j; }
     // Saved queue survives app restarts: ids + order are rewritten only when they change; position/modes every few seconds (small key).
     _saveQueue() {
@@ -195,7 +195,8 @@
       } catch (e) {}
     }
     // URL of the embedded cover art served by the local service (null when the track has none or the service is not up)
-    coverUrl(t) { if (t && t.art) return t.art; const p = t && t.pic, svc = this.svc; if (!p || !svc || !p.length) return null; return 'http://127.0.0.1:' + svc.port + '/api/cover?vol=' + encodeURIComponent(String(t.src).slice(4)) + '&rel=' + encodeURIComponent(t.path) + '&start=' + p.start + '&len=' + p.length; }
+    coverUrl(t) { const ov = this.covers && this.covers.get(t); if (ov) return ov === 'none' ? null : ov; if (t && t.art) return t.art;
+      if (t && /^cloud:/.test(t.src || '') && t.pic && t.pic.length && t.ref && this.svc && this._cloudReg && this._cloudReg.ids.has(String(t.src).slice(6))) return 'http://127.0.0.1:' + this.svc.port + '/api/cover?cloud=' + encodeURIComponent(String(t.src).slice(6)) + '&ref=' + encodeURIComponent(t.ref) + '&start=' + t.pic.start + '&len=' + t.pic.length; const p = t && t.pic, svc = this.svc; if (!p || !svc || !p.length) return null; return 'http://127.0.0.1:' + svc.port + '/api/cover?vol=' + encodeURIComponent(String(t.src).slice(4)) + '&rel=' + encodeURIComponent(t.path) + '&start=' + p.start + '&len=' + p.length; }
     _sessTrack(t) { if (this._remoteTrack) { const r = this._remoteTrack(t); if (r) return r; } return { id: t.id, vol: String(t.src).slice(4), rel: t.path, ext: t.fmt, mime: av.mimeFor('x.' + t.fmt), pn: t.fmt === 'mp3' ? 'MP3' : '', title: t.title, artist: t.artist, album: t.album, dur: t.dur }; }
     async _sessionPlay(track, startPos) {
       const d = this.selected; const list = (this.queueSource || [track]).filter(t => this._svcCap(t)); const idx = Math.max(0, list.findIndex(t => t.id === track.id)); const l2 = this._fitQueue(idx === 0 && list[0] && list[0].id !== track.id ? [track, ...list] : list, track);   // a 6000-track list is far too big for one request: send a window that starts at the chosen track
@@ -254,6 +255,10 @@
     // Drive identity = the volume id (.device_info_<uuid> at the drive root). Labels (removable_sda1/sdb1) and mount names change on every remount.
     async _volIdOfLabel(label) { try { const es = await tvfs.makeFs(label).list(''); const m = es.filter(e => e.name.indexOf('.device_info_') === 0)[0]; return m ? m.name.slice('.device_info_'.length) : ''; } catch (e) { return ''; } }
     labelOf(src) { const rs = this.netSources && this.netSources.byKey(String(src)); if (rs) return rs.name; return String(src).indexOf('vol:') === 0 ? ((this.volLabels || {})[String(src).slice(4)] || null) : src; }
+    // Unplugged drives: their tracks stay in the index (so favourites/playlists survive a replug) but are hidden from browsing unless the user turns the setting off
+    applyHidden() { try { this.lib.hidden = this.settings && this.settings.get('hideOffline') ? new Set(this.offline) : new Set(); this.lib.rev++; } catch (e) {} }
+    offlineSources() { const m = new Map(); for (const t of this.lib.tracks.values()) { if (!this.offline.has(t.src) || !/^(vol:|removable)/.test(t.src)) continue; const e = m.get(t.src) || { src: t.src, name: String(t.src).replace(/^vol:/, '').slice(0, 8), tracks: 0, sample: String(t.path || '').split('/').slice(0, 2).join('/') }; e.tracks++; m.set(t.src, e); } return Array.from(m.values()); }
+    removeSourceTracks(src) { const n = this.lib.removeMissing(src, []); this.lib.save(); this.lib.saveUser(); this.offline.delete(src); this.applyHidden(); this.toast('Đã xóa ' + n + ' bài khỏi thư viện'); this._emit(); return n; }
     async refreshStorages() {
       try { const all = await tvfs.storages(); const cand = all.filter(s => s.state === 'MOUNTED' && (s.type === 'EXTERNAL' || ['music', 'downloads', 'documents'].includes(s.label))); const live = []; this.volLabels = {};
         for (const s of cand) { if (s.type !== 'EXTERNAL') { live.push({ ...s, src: s.label }); continue; } if (!(await this.probeStorage(s.label))) continue; const vol = await this._volIdOfLabel(s.label); if (vol) this.volLabels[vol] = s.label; live.push({ ...s, vol, src: vol ? 'vol:' + vol : s.label }); }
@@ -262,7 +267,7 @@
         if (legacy.length === 1 && ext.length === 1) { const map = this.lib.renameSource(legacy[0], ext[0].src); this.pls.remapIds(map); this.lib.save(); this.lib.saveUser(); this.offline.delete(legacy[0]); this.toast('Đã chuyển thư viện USB sang nhận diện theo ổ đĩa'); }
         const liveSrcs = new Set(live.map(s => s.src)); for (const src of new Set(Array.from(this.lib.tracks.values()).map(t => t.src))) { if (/^(vol:|removable)/.test(src)) { if (liveSrcs.has(src)) this.offline.delete(src); else this.offline.add(src); } }
         this.storages = live; }
-      catch (e) { this.storages = []; this.toast('Không đọc được danh sách bộ nhớ: ' + e.message); } this._emit(); return this.storages;
+      catch (e) { this.storages = []; this.toast('Không đọc được danh sách bộ nhớ: ' + e.message); } this.applyHidden(); this._emit(); return this.storages;
     }
     async scanSource(label) {
       if (this.scan.running) return this.toast('Đang quét, hãy đợi hoặc hủy'); const st = this.storages.find(x => x.label === label); const srcKey = (st && st.src) || label; this.scan = { running: true, label, progress: { files: 0, tracks: 0, dirs: 0 }, summary: null, cancel: false }; this._emit();

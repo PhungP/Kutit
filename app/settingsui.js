@@ -31,6 +31,7 @@
     const hb = c.lib.habits(), n = c.netSourceList ? c.netSourceList().length : 0;
     return h('div', {}, row('Số bài trong thư viện', String(c.lib.size)), row('Nguồn mạng đã thêm', String(n)), row('Nghe hôm nay / 7 ngày / tổng', fmtMs(hb.todayMs) + ' / ' + fmtMs(hb.weekMs) + ' / ' + fmtMs(hb.totalMs)),
       c.lib.topArtists(3).length ? h('div', { class: 'dim', text: 'Nghệ sĩ nghe nhiều: ' + c.lib.topArtists(3).map(a => a.name + ' (' + a.plays + ')').join(', ') }) : null,
+      h('div', { class: 'row' }, h('span', { text: 'Ẩn nhạc từ ổ USB đã rút khỏi thư viện' }), h('span', {}, btn('hideoff', c.settings.get('hideOffline') ? 'Bật' : 'Tắt', () => { c.settings.set('hideOffline', !c.settings.get('hideOffline')); c.applyHidden(); ui.refresh('hideoff'); }, { small: true }))),
       h('div', { class: 'mt' }, btn('clrhist', 'Xóa lịch sử nghe', () => ui.confirm('Xóa lịch sử nghe?', 'Xóa danh sách gần đây, số lần nghe và thời gian nghe. Yêu thích và danh sách phát giữ nguyên.', () => { c.lib.clearHistory(); c.lib.saveUser(); c.toast('Đã xóa lịch sử nghe'); }), { first: true })),
       h('div', { class: 'dim mt', text: c.storeInfo().backend === 'indexeddb' ? 'Chỉ mục lưu trong IndexedDB của ứng dụng (≈64 MB: hàng chục nghìn bài, tới 40.000 bài mạng mỗi nguồn). Quản lý nguồn ở mục Nguồn.' : 'Chỉ mục lưu trong bộ nhớ ứng dụng (≈4,5 MB: khoảng 9.000 bài mạng hoặc 16.000 bài USB). Quản lý nguồn ở mục Nguồn.' }));
   }

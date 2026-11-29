@@ -23,7 +23,7 @@
   const albumKey = t => norm(t.albumArtist || t.artist) + '|' + norm(t.album);
 
   class Library {
-    constructor(storage) { this.s = storage; this.rev = 0; this.tracks = new Map(); this.favs = new Set(); this.recent = []; this.plays = {}; this.days = {}; this.rng = Math.random; this.now = Date.now; this.status = 'empty'; this.load(); }
+    constructor(storage) { this.s = storage; this.rev = 0; this.hidden = new Set(); this.tracks = new Map(); this.favs = new Set(); this.recent = []; this.plays = {}; this.days = {}; this.rng = Math.random; this.now = Date.now; this.status = 'empty'; this.load(); }
     load() {
       let raw; try { raw = this.s.getItem(LIB_KEY); } catch (e) { this.status = 'storage-error'; return; } if (!raw) return;
       try { const o = JSON.parse(raw); if (o.version !== VERSION || !Array.isArray(o.tracks)) throw new Error('schema'); const bases = o.bases && typeof o.bases === 'object' ? o.bases : {}; for (const t of o.tracks) this.tracks.set(t.id, expandTrack(t, bases)); this.rev++; this.status = 'ok'; }
@@ -41,29 +41,31 @@
       this.favs = new Set(Array.from(this.favs).map(i => map[i] || i)); this.recent = this.recent.map(i => map[i] || i); for (const [o, n] of Object.entries(map)) if (this.plays[o]) { this.plays[n] = this.plays[o]; delete this.plays[o]; } return map; }
     removeMissing(src, keepIds) { this.rev++; const keep = new Set(keepIds); let n = 0; for (const [id, t] of this.tracks) if (t.src === src && !keep.has(id)) { this.tracks.delete(id); this.favs.delete(id); n++; } this.recent = this.recent.filter(i => this.tracks.has(i)); for (const i of Object.keys(this.plays)) if (!this.tracks.has(i)) delete this.plays[i]; return n; }
     get(id) { return this.tracks.get(id) || null; } get size() { return this.tracks.size; }
-    all(sortBy = 'title') { return this.sort([...this.tracks.values()], sortBy); }
+    // browse views skip tracks of hidden sources (e.g. unplugged USB drives); save()/size/get() still see everything
+    _vals() { return this.hidden.size ? [...this.tracks.values()].filter(t => !this.hidden.has(t.src)) : this.tracks.values(); }
+    all(sortBy = 'title') { return this.sort([...this._vals()], sortBy); }
     sort(list, by = 'title') { const f = { title: (a, b) => cmpText(a.title, b.title), artist: (a, b) => cmpText(a.artist, b.artist) || cmpText(a.album, b.album) || a.disc - b.disc || a.track - b.track, album: (a, b) => cmpText(a.album, b.album) || a.disc - b.disc || a.track - b.track, year: (a, b) => b.year - a.year || cmpText(a.title, b.title), duration: (a, b) => b.dur - a.dur, added: (a, b) => (b.mtime || 0) - (a.mtime || 0) || cmpText(a.title, b.title) }[by]; if (!f) throw new Error('library: bad sort'); return list.slice().sort(f); }
-    artists() { const m = new Map(); for (const t of this.tracks.values()) { const name = t.albumArtist || t.artist || ''; const k = norm(name); const e = m.get(k) || { name: name || 'Không rõ nghệ sĩ', raw: name, tracks: 0, albums: new Set() }; e.tracks++; e.albums.add(albumKey(t)); m.set(k, e); } return [...m.values()].map(e => ({ name: e.name, raw: e.raw, tracks: e.tracks, albums: e.albums.size })).sort((a, b) => cmpText(a.name, b.name)); }
-    albums(artist, pred) { const m = new Map(); for (const t of this.tracks.values()) { if (artist !== undefined && norm(t.albumArtist || t.artist) !== norm(artist)) continue; if (pred && !pred(t)) continue; const k = albumKey(t); const e = m.get(k) || { key: k, album: t.album || 'Không rõ album', artist: t.albumArtist || t.artist || 'Không rõ nghệ sĩ', year: 0, tracks: 0, pic: null, cover: null, dur: 0, added: 0 }; e.tracks++; e.dur += t.dur; e.year = e.year || t.year; e.added = Math.max(e.added, t.mtime || 0); if (!e.cover && (t.pic || t.art)) { e.cover = t; e.pic = t.pic ? { id: t.id, ...t.pic } : null; } m.set(k, e); } return [...m.values()].sort((a, b) => cmpText(a.album, b.album)); }
+    artists() { const m = new Map(); for (const t of this._vals()) { const name = t.albumArtist || t.artist || ''; const k = norm(name); const e = m.get(k) || { name: name || 'Không rõ nghệ sĩ', raw: name, tracks: 0, albums: new Set() }; e.tracks++; e.albums.add(albumKey(t)); m.set(k, e); } return [...m.values()].map(e => ({ name: e.name, raw: e.raw, tracks: e.tracks, albums: e.albums.size })).sort((a, b) => cmpText(a.name, b.name)); }
+    albums(artist, pred) { const m = new Map(); for (const t of this._vals()) { if (artist !== undefined && norm(t.albumArtist || t.artist) !== norm(artist)) continue; if (pred && !pred(t)) continue; const k = albumKey(t); const e = m.get(k) || { key: k, album: t.album || 'Không rõ album', artist: t.albumArtist || t.artist || 'Không rõ nghệ sĩ', year: 0, tracks: 0, pic: null, cover: null, dur: 0, added: 0 }; e.tracks++; e.dur += t.dur; e.year = e.year || t.year; e.added = Math.max(e.added, t.mtime || 0); if (!e.cover && (t.pic || t.art)) { e.cover = t; e.pic = t.pic ? { id: t.id, ...t.pic } : null; } m.set(k, e); } return [...m.values()].sort((a, b) => cmpText(a.album, b.album)); }
     sortAlbums(list, by) { const f = { name: (a, b) => cmpText(a.album, b.album), artist: (a, b) => cmpText(a.artist, b.artist) || cmpText(a.album, b.album), year: (a, b) => (b.year || 0) - (a.year || 0) || cmpText(a.album, b.album), added: (a, b) => b.added - a.added || cmpText(a.album, b.album) }[by]; if (!f) throw new Error('library: bad sort'); return list.slice().sort(f); }
     // format groups present in the library, e.g. [{name:'FLAC',tracks:12},{name:'DSD',tracks:3}]; DSF/DFF are one group
-    formats() { const m = new Map(); for (const t of this.tracks.values()) { const g = fmtGroup(t); m.set(g, (m.get(g) || 0) + 1); } return [...m].map(([name, tracks]) => ({ name, tracks })).sort((a, b) => cmpText(a.name, b.name)); }
+    formats() { const m = new Map(); for (const t of this._vals()) { const g = fmtGroup(t); m.set(g, (m.get(g) || 0) + 1); } return [...m].map(([name, tracks]) => ({ name, tracks })).sort((a, b) => cmpText(a.name, b.name)); }
     // Folder browsing from the stored paths. folderChildren() lists the sources; folderChildren(src, dir) lists sub-folders (with recursive track counts) and the tracks directly inside.
     folderChildren(src, dir = '') {
-      if (src === undefined || src === null) { const m = new Map(); const cv = new Map(); for (const t of this.tracks.values()) { m.set(t.src, (m.get(t.src) || 0) + 1); if (!cv.has(t.src) && (t.pic || t.art)) cv.set(t.src, t); } return { dirs: [...m].map(([name, tracks]) => ({ name, src: name, path: '', tracks, cover: cv.get(name) || null })).sort((a, b) => cmpText(a.name, b.name)), tracks: [] }; }
+      if (src === undefined || src === null) { const m = new Map(); const cv = new Map(); for (const t of this._vals()) { m.set(t.src, (m.get(t.src) || 0) + 1); if (!cv.has(t.src) && (t.pic || t.art)) cv.set(t.src, t); } return { dirs: [...m].map(([name, tracks]) => ({ name, src: name, path: '', tracks, cover: cv.get(name) || null })).sort((a, b) => cmpText(a.name, b.name)), tracks: [] }; }
       const pre = dir ? dir + '/' : '', dirs = new Map(), here = [], cov = new Map();
-      for (const t of this.tracks.values()) { if (t.src !== src || (pre && !t.path.startsWith(pre))) continue; const rest = t.path.slice(pre.length), i = rest.indexOf('/'); if (i < 0) here.push(t); else { const n = rest.slice(0, i); dirs.set(n, (dirs.get(n) || 0) + 1); if (!cov.has(n) && (t.pic || t.art)) cov.set(n, t); } }
+      for (const t of this._vals()) { if (t.src !== src || (pre && !t.path.startsWith(pre))) continue; const rest = t.path.slice(pre.length), i = rest.indexOf('/'); if (i < 0) here.push(t); else { const n = rest.slice(0, i); dirs.set(n, (dirs.get(n) || 0) + 1); if (!cov.has(n) && (t.pic || t.art)) cov.set(n, t); } }
       return { dirs: [...dirs].map(([name, tracks]) => ({ name, src, path: pre + name, tracks, cover: cov.get(name) || null })).sort((a, b) => cmpText(a.name, b.name)), tracks: this.sort(here, 'album') };
     }
-    tracksUnder(src, dir = '') { const pre = dir ? dir + '/' : ''; return this.sort([...this.tracks.values()].filter(t => t.src === src && (!pre || t.path.startsWith(pre))), 'album'); }
-    genres() { const m = new Map(); for (const t of this.tracks.values()) { const g = t.genre || 'Không rõ thể loại'; m.set(g, (m.get(g) || 0) + 1); } return [...m].map(([name, tracks]) => ({ name, tracks })).sort((a, b) => cmpText(a.name, b.name)); }
-    tracksOfAlbum(key) { return this.sort([...this.tracks.values()].filter(t => albumKey(t) === key), 'album'); }
-    tracksOfArtist(name) { return this.sort([...this.tracks.values()].filter(t => norm(t.albumArtist || t.artist) === norm(name)), 'artist'); }
-    tracksOfGenre(name) { return this.sort([...this.tracks.values()].filter(t => (t.genre || 'Không rõ thể loại') === name), 'artist'); }
+    tracksUnder(src, dir = '') { const pre = dir ? dir + '/' : ''; return this.sort([...this._vals()].filter(t => t.src === src && (!pre || t.path.startsWith(pre))), 'album'); }
+    genres() { const m = new Map(); for (const t of this._vals()) { const g = t.genre || 'Không rõ thể loại'; m.set(g, (m.get(g) || 0) + 1); } return [...m].map(([name, tracks]) => ({ name, tracks })).sort((a, b) => cmpText(a.name, b.name)); }
+    tracksOfAlbum(key) { return this.sort([...this._vals()].filter(t => albumKey(t) === key), 'album'); }
+    tracksOfArtist(name) { return this.sort([...this._vals()].filter(t => norm(t.albumArtist || t.artist) === norm(name)), 'artist'); }
+    tracksOfGenre(name) { return this.sort([...this._vals()].filter(t => (t.genre || 'Không rõ thể loại') === name), 'artist'); }
     // every whitespace-separated token must appear in title/artist/album/genre (accent- and case-insensitive; "dinh" matches "Đình")
     // Results are ranked: title starts with the token (40) > a title word starts with it (30) > title contains it (20) > artist (10) > album (5) > genre/album artist (1); ties keep artist/album/track order.
     search(q, limit = 200) { const toks = norm(q).split(/\s+/).filter(Boolean); if (!toks.length) return []; const out = [];
-      for (const t of this.tracks.values()) { const ti = norm(t.title), ar = norm(t.artist), al = norm(t.album), ex = norm([t.albumArtist, t.genre].join(' ')); let score = 0, ok = true;
+      for (const t of this._vals()) { const ti = norm(t.title), ar = norm(t.artist), al = norm(t.album), ex = norm([t.albumArtist, t.genre].join(' ')); let score = 0, ok = true;
         for (const k of toks) { if (ti.startsWith(k)) score += 40; else if (ti.includes(' ' + k)) score += 30; else if (ti.includes(k)) score += 20; else if (ar.includes(k)) score += 10; else if (al.includes(k)) score += 5; else if (ex.includes(k)) score += 1; else { ok = false; break; } }
         if (ok) out.push({ t, score }); }
       const order = this.sort(out.map(x => x.t), 'artist'), rank = new Map(order.map((t, i) => [t.id, i]));
@@ -77,10 +79,10 @@
     listened(id, ms) { if (!this.tracks.has(id) || !(ms > 0)) return; const p = this.plays[id] || (this.plays[id] = { n: 0, last: 0, ms: 0 }); p.ms += ms; const k = this.dayKey(); this.days[k] = (this.days[k] || 0) + ms; const keys = Object.keys(this.days); if (keys.length > 90) for (const o of keys.sort().slice(0, keys.length - 90)) delete this.days[o]; }
     // {todayMs, weekMs (today + previous 6 days), totalMs, week: [{d:'YYYY-MM-DD', ms}] oldest first}
     habits() { const week = []; for (let i = 6; i >= 0; i--) { const d = this.dayKey(this.now() - i * 86400000); week.push({ d, ms: this.days[d] || 0 }); } return { todayMs: week[6].ms, weekMs: week.reduce((a, x) => a + x.ms, 0), totalMs: this.listeningMs(), week }; }
-    topAlbums(limit = 5) { const m = new Map(); for (const t of this.tracks.values()) { const p = this.plays[t.id]; if (!p || !p.n || !t.album) continue; const k = albumKey(t); const e = m.get(k) || { key: k, album: t.album, artist: t.albumArtist || t.artist, plays: 0, ms: 0 }; e.plays += p.n; e.ms += p.ms || 0; m.set(k, e); } return [...m.values()].sort((a, b) => b.plays - a.plays || b.ms - a.ms).slice(0, limit); }
+    topAlbums(limit = 5) { const m = new Map(); for (const t of this._vals()) { const p = this.plays[t.id]; if (!p || !p.n || !t.album) continue; const k = albumKey(t); const e = m.get(k) || { key: k, album: t.album, artist: t.albumArtist || t.artist, plays: 0, ms: 0 }; e.plays += p.n; e.ms += p.ms || 0; m.set(k, e); } return [...m.values()].sort((a, b) => b.plays - a.plays || b.ms - a.ms).slice(0, limit); }
     // ---- smart lists: computed locally from the index and the history; nothing is stored
     smartList(id) {
-      const all = [...this.tracks.values()], by = f => all.filter(f);
+      const all = [...this._vals()], by = f => all.filter(f);
       switch (id) {
         case 'added': return this.sort(all, 'added').slice(0, 100);
         case 'top': return this.top(100, 1);
@@ -95,9 +97,9 @@
     playInfo(id) { return this.plays[id] || { n: 0, last: 0, ms: 0 }; }
     clearHistory() { this.recent = []; this.plays = {}; this.days = {}; }
     // most played tracks (n desc, then listening time), only those played at least `min` times
-    top(limit = 10, min = 1) { return [...this.tracks.values()].filter(t => this.playInfo(t.id).n >= min).sort((a, b) => this.playInfo(b.id).n - this.playInfo(a.id).n || this.playInfo(b.id).ms - this.playInfo(a.id).ms || cmpText(a.title, b.title)).slice(0, limit); }
+    top(limit = 10, min = 1) { return [...this._vals()].filter(t => this.playInfo(t.id).n >= min).sort((a, b) => this.playInfo(b.id).n - this.playInfo(a.id).n || this.playInfo(b.id).ms - this.playInfo(a.id).ms || cmpText(a.title, b.title)).slice(0, limit); }
     listeningMs() { return Object.values(this.plays).reduce((a, p) => a + (p.ms || 0), 0); }
-    topArtists(limit = 5) { const m = new Map(); for (const t of this.tracks.values()) { const p = this.plays[t.id]; if (!p || !p.n) continue; const k = t.albumArtist || t.artist || ''; if (!k) continue; const e = m.get(norm(k)) || { name: k, plays: 0, ms: 0 }; e.plays += p.n; e.ms += p.ms || 0; m.set(norm(k), e); } return [...m.values()].sort((a, b) => b.plays - a.plays || b.ms - a.ms).slice(0, limit); }
+    topArtists(limit = 5) { const m = new Map(); for (const t of this._vals()) { const p = this.plays[t.id]; if (!p || !p.n) continue; const k = t.albumArtist || t.artist || ''; if (!k) continue; const e = m.get(norm(k)) || { name: k, plays: 0, ms: 0 }; e.plays += p.n; e.ms += p.ms || 0; m.set(norm(k), e); } return [...m.values()].sort((a, b) => b.plays - a.plays || b.ms - a.ms).slice(0, limit); }
     recents() { return this.recent.map(i => this.tracks.get(i)).filter(Boolean); }
   }
 
@@ -122,6 +124,6 @@
     list() { return this.lists.map(l => ({ id: l.id, name: l.name, count: l.ids.length })).sort((a, b) => cmpText(a.name, b.name)); }
   }
   const SMART = [['added', 'Mới thêm', '100 bài thêm gần nhất'], ['top', 'Nghe nhiều', 'Theo số lần nghe'], ['unplayed', 'Chưa nghe bao giờ', 'Bài chưa phát lần nào'], ['flac', 'FLAC', 'Toàn bộ bài FLAC'], ['hires', 'Hi-res', '24 bit trở lên, trên 48 kHz, hoặc DSD'], ['dsd', 'DSD', 'DSF và DFF'], ['random', 'Ngẫu nhiên', '50 bài ngẫu nhiên, đổi mỗi lần mở']].map(([id, title, desc]) => ({ id, title, desc }));
-  const L = { Library, Playlists, norm, trackId, fmtGroup, SMART };
+  const L = { Library, Playlists, norm, trackId, fmtGroup, SMART, albumKey };
   if (typeof module !== 'undefined' && module.exports) module.exports = L; else (self.G2P = self.G2P || {}).library = L;
 })();

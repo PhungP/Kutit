@@ -45,7 +45,7 @@
   // ---- Mini player in the rail: visible whenever a track is loaded and Now Playing is not on screen
   function mini(c, ui) {
     const t = c.s.track; if (!t || ui.screen === 'np') return null;
-    return h('div', { class: 'f mini', 'data-key': 'nav:np', onclick: () => ui.go('np', true) }, h('div', { class: 'dim', style: 'font-size:20px', text: c.stateText() }), h('div', { class: 'mt1', text: t.title }));
+    return h('div', { class: 'f mini', 'data-key': 'nav:np', onclick: () => ui.go('np', true) }, h('div', { class: 'dim', style: 'font-size:20px', text: c.stateText() }), self.G2P.ui.marquee(t.title, 'mt1'));
   }
   const S = { nowPlaying, library, speakers, settings, home, playlists, sources, mini };
   (self.G2P = self.G2P || {}).screens = S;

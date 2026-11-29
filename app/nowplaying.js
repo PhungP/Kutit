@@ -21,7 +21,7 @@
 
   function cover(c, t) {
     const art = h('div', { class: 'art' }, ico('note', 'art-ph')), u = c.coverUrl(t);
-    if (u) art.appendChild(self.G2P.ui.coverImg(u, 16));
+    const im = u && self.G2P.ui.coverImg(u, 16); if (im) art.appendChild(im);
     return art;
   }
   function render(c, ui) {
@@ -32,9 +32,9 @@
     const tone = st === 'Playing' ? 'ok' : (st === 'Error' || st === 'Disconnected') ? 'bad' : 'warn';
     const fav = !!(t && c.lib.get(t.id)), isFav = fav && c.lib.isFav(t.id), volTxt = c.s.volume === null ? '--' : (c.s.mute ? 'Tắt' : String(c.s.volume));
     const info = h('div', { class: 'info' },
-      h('div', { class: 'title', text: t ? t.title : 'Chưa phát bài nào' }),
-      h('div', { class: 'artist', text: t ? (t.artist || 'Không rõ nghệ sĩ') : 'Chọn nhạc trong Thư viện' }),
-      t && t.album ? h('div', { class: 'album', text: t.album }) : null,
+      self.G2P.ui.marquee(t ? t.title : 'Chưa phát bài nào', 'title'),
+      self.G2P.ui.marquee(t ? (t.artist || 'Không rõ nghệ sĩ') : 'Chọn nhạc trong Thư viện', 'artist'),
+      t && t.album ? self.G2P.ui.marquee(t.album, 'album') : null,
       h('div', { class: 'spk' }, h('span', { class: 'dot ' + tone }), h('span', { text: d ? c.displayName(d) : 'Chưa chọn loa' }), h('span', { class: 'dim', text: ' · ' + c.stateText() })),
       h('div', { class: 'f seek' + (can ? '' : ' disabled'), 'data-key': 'seek', role: 'slider', 'aria-label': 'Tua', 'aria-valuenow': Math.round(pct) }, h('div', { class: 'bar' }, h('i', { style: 'width:' + pct + '%' }))),
       h('div', { class: 'time' }, h('span', { text: fmt(c.s.position) }), h('span', { text: c.s.duration ? fmt(c.s.duration) : '--:--' })),

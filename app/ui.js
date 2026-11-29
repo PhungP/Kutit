@@ -28,11 +28,16 @@
   // The old screen is discarded right after the new one is built, so a cached element is simply moved. Within ONE render the same URL may be wanted twice
   // (same art on two tiles): the first gets the cached element, the others a fresh <img>. main.js calls coverReset() at the start of each render.
   const imgs = new Map(); let used = new Set(); const coverReset = () => { used = new Set(); };
+  const badUntil = new Map(), markBad = url => { badUntil.set(url, Date.now() + 20000); if (badUntil.size > 200) badUntil.delete(badUntil.keys().next().value); };   // a picture that failed is not asked for again for 20 s (re-asking on every render made the tiles blink)
   const coverImg = (url, max = 40) => {
-    if (used.has(url)) return Object.assign(document.createElement('img'), { alt: '', src: url, decoding: 'async' }); used.add(url);
+    const bad = badUntil.get(url); if (bad && bad > Date.now()) return null;
+    if (used.has(url)) { const x = Object.assign(document.createElement('img'), { alt: '', src: url, decoding: 'async' }); x.addEventListener('error', () => { x.remove(); markBad(url); }); return x; } used.add(url);
     let im = imgs.get(url); if (im) { imgs.delete(url); imgs.set(url, im); return im; }
-    im = document.createElement('img'); im.alt = ''; im.decoding = 'async'; im.src = url; im.addEventListener('error', () => { im.remove(); imgs.delete(url); }); imgs.set(url, im); while (imgs.size > max) imgs.delete(imgs.keys().next().value); return im;
+    im = document.createElement('img'); im.alt = ''; im.decoding = 'async'; im.src = url; im.addEventListener('error', () => { im.remove(); imgs.delete(url); markBad(url); }); imgs.set(url, im); while (imgs.size > max) imgs.delete(imgs.keys().next().value); return im;
   };
-  const U = { h, Focus, coverImg, coverReset };
+  // Long text that scrolls instead of being cut off: marquee(text, class) builds the box; fitMarquee() (called after each render) starts the motion only where the text really overflows.
+  const marquee = (text, cls, extra) => h('div', Object.assign({ class: (cls ? cls + ' ' : '') + 'mqwrap' }, extra || {}), h('span', { class: 'mq', text }));
+  const fitMarquee = (root) => { try { for (const w of (root || document).querySelectorAll('.mqwrap')) { const s = w.firstElementChild; if (!s) continue; s.classList.remove('run'); s.style.removeProperty('--d'); const d = s.offsetWidth - w.clientWidth; if (w.clientWidth > 0 && d > 4) { s.style.setProperty('--d', -d + 'px'); s.style.setProperty('--t', Math.max(5, d / 70 + 2).toFixed(1) + 's'); s.classList.add('run'); } } } catch (e) {} };
+  const U = { h, Focus, coverImg, coverReset, marquee, fitMarquee };
   if (typeof module !== 'undefined' && module.exports) module.exports = U; else (self.G2P = self.G2P || {}).ui = U;
 })();

@@ -39,4 +39,16 @@ Link nhạc chỉ cần token + cùng mạng /24: ai trong LAN biết token đ�
 - Sao lưu không gồm chỉ mục thư viện (cần quét lại sau khi khôi phục trên TV mới), mật khẩu WebDAV và nguồn đám mây (nhập/đăng nhập lại). Sao lưu/khôi phục cần điện thoại cùng mạng; tệp được phục vụ qua http thường trong LAN, hết hạn sau 10 phút.
 
 ## 1.6.1
-- Bìa thư mục = bìa của bài đầu tiên có ảnh bên trong (nhúng hoặc URL DLNA). Ảnh rời `folder.jpg`/`cover.jpg` chưa được dùng; nguồn đám mây không có bìa.
+- Bìa thư mục = bìa của bài đầu tiên có ảnh bên trong (nhúng hoặc URL DLNA). Ảnh rời `folder.jpg`/`cover.jpg` chưa được dùng. (Từ 1.7.2 nguồn đám mây có bìa nhúng, mỗi ô bìa tốn một yêu cầu đọc đoạn byte tới OneDrive/Google khi lần đầu hiện; chưa đo trên TV.)
+
+## 1.7.0
+- Tìm ảnh bìa cần Internet trên TV; ảnh đã chọn cũng cần Internet để hiển thị (hỏng địa chỉ → quay về ảnh gốc). **Nhạc Việt độc lập có thể không có trong MusicBrainz**; Deezer/iTunes có thể có — chưa đo tỷ lệ tìm thấy trên thư viện thật. Quyền sử dụng ảnh của Deezer/iTunes kém rõ ràng hơn nguồn mở; ảnh thuộc chủ sở hữu.
+- Bàn phím ảo chỉ gõ Latin/số: tìm tên có dấu phải gõ không dấu (các nguồn thường vẫn tìm được).
+- Bìa do máy chủ DLNA gán theo thư mục (như thư mục lẫn nhiều bài) vẫn hiện nếu không đặt ảnh thay thế.
+
+## 1.7.1
+- Đám mây: lỗi phát và bước dán Google được sửa nhưng **chưa xác nhận lại với tài khoản thật**; nguyên nhân chính xác việc không thấy trang lỗi sau khi cho phép trên Google chưa biết (có thể do trình duyệt nhúng hoặc cổng bị chặn). Nếu vẫn kẹt, phương án thay thế (tài khoản dịch vụ, không cần chuyển hướng) chưa làm.
+- Ổ USB đã rút chỉ được nhận biết sau khi app đọc danh sách bộ nhớ (mở app hoặc "Tải lại danh sách"); tên ổ đã rút hiển thị bằng mã ngắn vì app không lưu nhãn ổ.
+
+## 1.7.2
+- Chữ chạy chỉ áp dụng cho Đang phát và hộp "đang phát" ở menu trái; danh sách/lưới vẫn cắt bằng dấu "…". Chuyển động chữ chưa kiểm trên TV (OLED, độ mượt).

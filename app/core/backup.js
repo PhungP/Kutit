@@ -1,7 +1,7 @@
 // Backup / restore of the user's own data: playlists, favourites + listening history, saved speakers, settings, language, source list. NOT included: the library index (a rescan rebuilds it;
 // track ids are derived from source id + path, so favourites and playlists match again), logs, the play queue, and every secret (WebDAV passwords, cloud tokens/secrets; cloud sources are skipped).
 (function () {
-  const KEYS = ['g2p.playlists.v1', 'g2p.library.user.v1', 'g2p.registry.v1', 'g2p.settings.v1', 'g2p.lang', 'g2p.oled', 'g2p.selected', 'g2p.libview.v1'], SRC = 'g2p.sources.v1', MAX = 3 * 1024 * 1024, APP = 'kutitplay-backup';
+  const KEYS = ['g2p.playlists.v1', 'g2p.covers.v1', 'g2p.library.user.v1', 'g2p.registry.v1', 'g2p.settings.v1', 'g2p.lang', 'g2p.oled', 'g2p.selected', 'g2p.libview.v1'], SRC = 'g2p.sources.v1', MAX = 3 * 1024 * 1024, APP = 'kutitplay-backup';
   const jparse = s => { try { return JSON.parse(s); } catch (e) { return undefined; } };
   function sanitizeSources(raw) { const o = jparse(raw); if (!o || !Array.isArray(o.sources)) return null; return JSON.stringify({ version: o.version, sources: o.sources.filter(x => x && (x.type === 'dlna' || x.type === 'webdav')).map(x => { const c = Object.assign({}, x, { lastScan: null }); if (c.type === 'webdav') c.pass = ''; return c; }) }); }
   function collect(storage, now) { const data = {}; for (const k of KEYS) { const v = storage.getItem(k); if (v !== null && v !== undefined) data[k] = v; } const s = storage.getItem(SRC); if (s) { const c = sanitizeSources(s); if (c) data[SRC] = c; } return { app: APP, v: 1, at: now || Date.now(), data }; }

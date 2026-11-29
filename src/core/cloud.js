@@ -36,7 +36,7 @@
       const e = new Error('cloud: ' + (clean(errText(j)) || 'HTTP ' + r.status)); e.fatal = j.error === 'invalid_grant' || r.status === 400 || r.status === 401; throw e; },
   };
   // ---- Google Drive (installed-app flow with PKCE; the user pastes the redirect URL back because Google offers no device flow for Drive scopes)
-  const REDIRECT = 'http://127.0.0.1:1';   // nothing listens there; the phone browser fails to load it and the address bar still shows ?code=...
+  const REDIRECT = 'http://127.0.0.1:41823';   /* nothing listens there; the phone browser fails to load it and the address bar still shows ?code=... (NOT a browser-blocked port: port 1 is on Chrome/Safari's blocked list, so some phones showed nothing at all) */
   const gd = {
     authUrl(a) { return GOOGLE_AUTH + '?' + form({ client_id: a.clientId, redirect_uri: REDIRECT, response_type: 'code', scope: PROVIDERS.gdrive.scope, code_challenge: a.challenge, code_challenge_method: 'S256', access_type: 'offline', prompt: 'consent', state: a.state }); },
     // accepts the whole redirected address, or only the code=... part, or the bare code

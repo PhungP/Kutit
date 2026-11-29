@@ -5,11 +5,15 @@
   const b64ToBytes = s => { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
   const NEED_V = 5;
   Object.assign(Controller.prototype, {
-    async _cloudSvc() { const svc = await this.ensureService(); if (!svc) throw new Error('Dịch vụ nền của ứng dụng chưa chạy'); if (svc.version < NEED_V) throw new Error('Dịch vụ nền là bản cũ (v' + svc.version + '). Hãy thoát hẳn ứng dụng rồi mở lại.'); return svc; },
-    async _cloudCall(path, body) {
-      const svc = await this._cloudSvc(); const get = body === undefined; const r = await http({ url: 'http://127.0.0.1:' + svc.port + path, method: get ? 'GET' : 'POST', headers: get ? {} : { 'Content-Type': 'application/json' }, body: get ? undefined : JSON.stringify(body), timeoutMs: 15000 });
+    async _cloudSvc(min) { const svc = await this.ensureService(); if (!svc) throw new Error('Dịch vụ nền của ứng dụng chưa chạy'); if (svc.version < (min || NEED_V)) throw new Error('Dịch vụ nền là bản cũ (v' + svc.version + '). Hãy thoát hẳn ứng dụng rồi mở lại.'); return svc; },
+    async _cloudCall(path, body, minV) {
+      const svc = await this._cloudSvc(minV); const get = body === undefined; const r = await http({ url: 'http://127.0.0.1:' + svc.port + path, method: get ? 'GET' : 'POST', headers: get ? {} : { 'Content-Type': 'application/json' }, body: get ? undefined : JSON.stringify(body), timeoutMs: 15000 });
       let j = null; try { j = JSON.parse(r.body); } catch (e) {} if (r.status !== 200) { const e = new Error((j && j.error) || 'HTTP ' + r.status); e.status = r.status; throw e; } return j;
     },
+    // ---- online cover search (service v6): q = text typed by the user, hints = {artist, album} when the tags are known
+    artSearch(q, hints) { return this._cloudCall('/api/art/search', Object.assign({ q }, hints || {}), 6); },
+    setCover(scope, t, url) { const ok = this.covers.set(scope, t, url); this._emit(); return ok; },
+    clearCover(t) { const s = this.covers.clear(t); this._emit(); return s; },
     // ---- pairing from a phone: returns {token, url, ips}; the URL is what the QR code encodes
     async cloudPairNew(provider, lang) {
       const j = await this._cloudCall('/api/cloud/pair/new', { provider, lang }), svc = this.svc, spk = this.selected && this.selected.ip, net = ip => String(ip).split('.').slice(0, 3).join('.');

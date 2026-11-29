@@ -18,3 +18,7 @@
 ## Đám mây (1.5.0)
 - Trang thiết lập cho điện thoại do dịch vụ nền của TV phục vụ qua **http** thuần, chỉ nhận máy cùng mạng /24, đường dẫn chứa token ngẫu nhiên 12 byte, dùng một lần, hết hạn sau 15 phút, tối đa 4 phiên, tối đa 6 lần dán mã Google. Client secret/Client ID đi qua LAN không mã hóa.
 - Refresh token và client secret lưu văn bản thường trong localStorage của ứng dụng; access token chỉ ở RAM dịch vụ nền. API `/api/cloud/*` chỉ loopback. Proxy chỉ gửi Bearer tới `graph.microsoft.com` / `www.googleapis.com` và bỏ Authorization khi bị chuyển hướng sang máy chủ khác. Quyền chỉ-đọc.
+
+## Tìm ảnh bìa trực tuyến (1.7.0)
+- Chỉ chạy khi người dùng bấm. Gửi tới musicbrainz.org, coverartarchive.org, api.deezer.com, itunes.apple.com **chỉ** chữ trong ô tìm (và nghệ sĩ/album nếu có thẻ), qua HTTPS, từ dịch vụ nền của TV (API `/api/art/*` chỉ loopback). Không gửi tên tệp, đường dẫn, địa chỉ mạng hay mã định danh. Không tài khoản, không khóa API.
+- Ảnh được trình duyệt của TV tải trực tiếp từ máy chủ ảnh; app chỉ lưu địa chỉ (đã kiểm https + danh sách máy chủ cho phép).
