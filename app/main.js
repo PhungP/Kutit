@@ -20,7 +20,7 @@
   ui.info = (title, text) => { openDlg(); ui.dialog = { title, body: text, pre: true, buttons: [{ label: 'Đóng', fn: () => {} }] }; render('dlg:0'); };
   ui.details = t => { if (!t) return; openDlg(); ui.dialog = { title: t.title, body: self.G2P.nowplaying.detailLines(c, t), pre: true, buttons: [...ui.coverButtons(t), { label: 'Đóng', fn: () => {} }] }; render('dlg:0'); };
   ui.go = (s, into) => { remember(); if (s !== ui.screen) ui.npView = 'main'; ui.screen = s; try { if (c.settings && ['home', 'lib', 'lists', 'src', 'spk', 'set'].includes(s)) c.settings.set('lastScreen', s); } catch (e) {} ui.dialog = null; render(`nav:${s}`); if (into) enterMain(s === 'np' || !ui.mem[s]); };
-  ui.confirm = (title, body, yes) => { openDlg(); ui.dialog = { title, body, buttons: [{ label: 'Đồng ý', fn: () => { yes(); } }, { label: 'Hủy', fn: () => {} }] }; render('dlg:0'); };
+  ui.confirm = (title, body, yes) => { openDlg(); ui.dialog = { title, body, buttons: [{ label: 'Đồng ý', primary: true, fn: () => { yes(); } }, { label: 'Hủy', fn: () => {} }] }; render('dlg:0'); };
   ui.speakerMenu = udn => { const d = c.reg.get(udn); if (!d) return; openDlg(); const sel = udn === c.s.selectedUdn, fav = c.reg.isFavorite(udn), def = c.reg.defaultUdn === udn, P = self.G2P.profiles, st = P.statusOf(d);
     ui.dialog = { title: c.displayName(d), body: [d.manufacturer, d.model].filter(Boolean).join(' · ') + '\n' + st.text + (sel ? ' · đang dùng' : '') + (def ? ' · loa mặc định' : ''), buttons: [
       sel ? { label: 'Ngắt kết nối', fn: () => c.disconnect() } : { label: 'Chọn loa này', fn: () => c.select(udn) },
@@ -115,7 +115,7 @@
   ui.refresh = k => render(k);
   const closeDlg = () => { ui.dialog = null; render(ui.prevKey); };
   ui.kbDialog = (title, initial, done, opt = {}) => { openDlg(); if (opt.symbols) LU.st.shift = false; /* URLs/logins start in lower case */ let text = initial || ''; const build = () => h('div', {}, h('pre', { text: '▌' + (opt.mask ? '•'.repeat(text.length) : text) + '▐' }), LU.keyboard(k => { if (k === '<') text = text.slice(0, -1); else if (k === '!') text = ''; else if (k === '^') LU.st.shift = !LU.st.shift; else text += (LU.st.shift && k !== ' ' ? k.toUpperCase() : k); render('kb:' + k); }, opt.symbols));
-    ui.dialog = { title, build, buttons: [{ label: 'Xong', fn: () => { done(opt.raw ? text : text.trim()); } }, { label: 'Hủy', fn: () => {} }] }; render('kb:a'); };
+    ui.dialog = { title, build, buttons: [{ label: 'Xong', primary: true, fn: () => { done(opt.raw ? text : text.trim()); } }, { label: 'Hủy', fn: () => {} }] }; render('kb:a'); };
   ui.trackMenu = (t, list, extra) => { openDlg(); const fav = c.lib.isFav(t.id), pl = extra && extra.playlistId;
     ui.dialog = { title: t.title, body: [t.artist, t.album].filter(Boolean).join(' · '), buttons: [
       { label: 'Phát từ bài này', fn: async () => { c.setQueueSource(list); const r = await c.playTrack(t); r.need === 'speaker' ? ui.go('spk', true) : ui.go('np', true); } },
@@ -167,18 +167,28 @@
     { label: 'Xóa ổ này khỏi thư viện (' + x.tracks + ' bài)', fn: () => ui.confirm('Xóa ổ này khỏi thư viện?', x.tracks + ' bài (cùng yêu thích) sẽ bị xóa khỏi thư viện. Không đụng tới tệp trên ổ; cắm lại và quét là có lại.', () => c.removeSourceTracks(x.src)), keep: true },
     ...(all.length > 1 ? [{ label: 'Xóa tất cả ổ đã rút (' + all.length + ' ổ)', fn: () => ui.confirm('Xóa tất cả ổ đã rút?', all.reduce((a, y) => a + y.tracks, 0) + ' bài sẽ bị xóa khỏi thư viện.', () => all.forEach(y => c.removeSourceTracks(y.src))), keep: true }] : []), { label: 'Đóng', fn: () => {} }] }; render('dlg:0'); };
   function openDlg() { if (!ui.dialog) ui.prevKey = Focus.key(); }
-  function dialogEl() { const d = ui.dialog; return h('div', { class: 'overlay' }, h('div', { class: 'dlg' }, h('h1', { text: d.title }), d.build ? d.build() : null, d.body ? h(d.pre ? 'pre' : 'div', { class: d.pre ? '' : 'dim mt', text: d.body }) : null,
-    d.buttons.map((b, i) => h('div', { class: 'f btn' + (i === 0 ? ' primary' : ''), 'data-key': 'dlg:' + i, onclick: () => { const keep = b.keep; if (!keep) ui.dialog = null; b.fn(); if (!keep && !ui.dialog) render(ui.prevKey); } }, b.label)))); }
+  // Dialog: the button area scrolls if the menu is taller than the screen (11-button track menu was 1138 px tall). A solid "primary" button is only drawn where the dialog says so (confirm / Done), never as a static
+  // highlight in action menus: focus must always be the strongest mark on screen. The fade-in runs once per dialog (a re-render, e.g. every key of the on-screen keyboard, must not replay it).
+  function dialogEl() { const d = ui.dialog, fresh = !d._shown; d._shown = true; if (fresh) d._focusPane = true;
+    return h('div', { class: 'overlay' + (fresh ? ' in' : '') }, h('div', { class: 'dlg' + (d.pre ? ' wide' : '') + (fresh ? ' in' : '') }, h('h1', { text: d.title }), d.build ? d.build() : null, d.body ? (d.pre ? h('div', { class: 'dwrap' }, h('div', { class: 'f dscroll', 'data-key': 'dscroll' }, h('pre', { text: d.body })), h('div', { class: 'dsb' }, h('i'))) : h('div', { class: 'dim mt', text: d.body })) : null,
+      h('div', { class: 'dbtns' }, d.buttons.map((b, i) => h('div', { class: 'f btn' + (b.primary ? ' primary' : ''), 'data-key': 'dlg:' + i, onclick: () => { const keep = b.keep; if (!keep) ui.dialog = null; b.fn(); if (!keep && !ui.dialog) render(ui.prevKey); } }, b.label))))); }
+  // Long text in a dialog (speaker details, figures…): the pane takes focus only if it really overflows; Up/Down scroll it, and when it is at an end the key moves focus on (so the buttons stay reachable).
+  const sbUpdate = el => { const wrap = el.parentElement, i = wrap && wrap.querySelector('.dsb i'); if (!i) return; const sh = el.scrollHeight || 1; i.style.height = Math.max(8, el.clientHeight / sh * 100) + '%'; i.style.top = el.scrollTop / sh * 100 + '%'; };
+  const fitDialogScroll = () => { for (const el of document.querySelectorAll('.dscroll')) { const more = el.scrollHeight > el.clientHeight + 2, wrap = el.parentElement; el.classList.toggle('f', more); wrap.classList.toggle('more', more); if (more) sbUpdate(el); }
+    const d = ui.dialog; if (d && d._focusPane) { d._focusPane = false; const el = document.querySelector('.dscroll.f'); if (el) Focus.set(el); } };
   const setKids = (el, kids) => { el.textContent = ''; for (const k of kids) if (k) el.append(k); };   // replaceChildren is not in Chromium 85
   function render(focusKey) {
     self.G2P.ui.coverReset();
     let key = focusKey || Focus.key(); const scr = ui.screen; const body = SC[SCREENS[scr]](c, ui);
     setKids(railEl, [h('div', { id: 'brand' }, 'Kutit', h('span', { text: 'Play' })), ...(scr === 'np' ? [['np', T('nav.np')]] : []).concat(NAV).map(([k, t]) => h('div', { class: 'f nav' + (k === scr ? ' sel' : ''), 'data-key': 'nav:' + k, onclick: () => ui.go(k) }, t)), SC.mini(c, ui)]);
-    setKids(mainEl, [body, c.s.toast ? h('div', { class: 'toast', text: c.s.toast }) : null, ui.dialog ? dialogEl() : null]);
-    Focus.scope = ui.dialog ? mainEl.querySelector('.overlay') : null; if (key === '@row') { const r = mainEl.querySelector('.row.f'); key = r ? r.getAttribute('data-key') : null; } Focus.restore(key); requestAnimationFrame(() => self.G2P.ui.fitMarquee(document));
+    if (!c.s.toast) ui._toastSeen = ''; const newToast = !!c.s.toast && ui._toastSeen !== c.s.toast; if (c.s.toast) ui._toastSeen = c.s.toast;   /* fade in once per message, not on every re-render */
+    setKids(mainEl, [body, c.s.toast ? h('div', { class: 'toast' + (c.s.toastWarn ? ' warn' : '') + (newToast ? ' in' : ''), text: c.s.toast }) : null, ui.dialog ? dialogEl() : null]);
+    Focus.scope = ui.dialog ? mainEl.querySelector('.overlay') : null; if (key === '@row') { const r = mainEl.querySelector('.row.f'); key = r ? r.getAttribute('data-key') : null; } Focus.restore(key); requestAnimationFrame(() => { self.G2P.ui.fitMarquee(document); fitDialogScroll(); });
   }
   document.addEventListener('keydown', e => {
     const k = e.keyCode; const dirs = { 37: 'left', 38: 'up', 39: 'right', 40: 'down' };
+    if ((k === 38 || k === 40) && ui.dialog && Focus.cur && Focus.cur.classList.contains('dscroll')) { const el = Focus.cur, max = el.scrollHeight - el.clientHeight, step = 116;
+      if (k === 40 && el.scrollTop < max - 1) { el.scrollTop = Math.min(max, el.scrollTop + step); sbUpdate(el); e.preventDefault(); return; } if (k === 38 && el.scrollTop > 1) { el.scrollTop = Math.max(0, el.scrollTop - step); sbUpdate(el); e.preventDefault(); return; } }
     if ((k === 37 || k === 39) && !ui.dialog && Focus.cur && Focus.cur.getAttribute('data-key') === 'seek') { c.seekRel(k === 39 ? c.settings.get('seekStep') : -c.settings.get('seekStep')); e.preventDefault(); return; }   // seek bar: left/right tua 10 s
     if (ui.screen === 'np' && ui.npView === 'lyrics' && !ui.dialog && (k === 38 || k === 40) && ui.lyr && ui.lyr.v && ui.lyr.v.found && !ui.lyr.v.synced) { ui.lyr.offset = Math.max(0, Math.min((ui.lyr.v.lines.length || 1) - 1, (ui.lyr.offset || 0) + (k === 40 ? 3 : -3))); ui.refresh('lyrback'); e.preventDefault(); return; }   // plain lyrics: scroll
     if (ui.grab && !ui.dialog) { if (k === 38 || k === 40) { ui.grabMove(k === 40 ? 1 : -1); e.preventDefault(); return; } if (k === 13 || k === 10009 || k === 27) { ui.endGrab(); e.preventDefault(); return; } }
@@ -207,7 +217,9 @@
     const sp = c.settings.get('startPage'); ui.screen = sp === 'last' ? c.settings.get('lastScreen') : sp === 'home' ? (c.selected ? 'home' : 'spk') : sp; if (ui.screen === 'np' && !c.s.track) ui.screen = 'home';
     window.addEventListener('error', e => { try { c.log.error('js', String(e.message || 'lỗi') + ' @ ' + String(e.filename || '').split('/').pop() + ':' + (e.lineno || 0), 'uncaught'); } catch (z) {} });
     window.addEventListener('unhandledrejection', e => { try { c.log.error('js', 'Promise bị từ chối: ' + String(e.reason && e.reason.message || e.reason), 'unhandled'); } catch (z) {} });
-    render(); first.then(() => render()); const done = () => { const sp = document.getElementById('splash'); if (sp) { sp.classList.add('out'); setTimeout(() => sp.remove(), 500); } }; first.then(done, done); setTimeout(done, 4000); };
+    render(); first.then(() => render()); const done = () => { const sp = document.getElementById('splash'); if (sp) { sp.classList.add('out'); setTimeout(() => sp.remove(), 500); } }; first.then(done, done); setTimeout(done, 4000);
+    /* startup timings for the performance recorder (ms since the page started navigating) */
+    const t0 = (performance.timing && performance.timing.navigationStart) || 0, since = () => (t0 ? Date.now() - t0 : Math.round(performance.now())); const dcl = since(); requestAnimationFrame(() => { const fr = since(); first.then(() => { const idn = since(); c._diagStart(); setTimeout(() => c.reportStartup({ dclMs: dcl, firstRenderMs: fr, initDoneMs: idn }), 1500); }, () => c._diagStart()); }); };
   // open the big-index store (IndexedDB) first; if that is unavailable or slow the app starts on plain localStorage
   document.addEventListener('DOMContentLoaded', () => { const S = self.G2P.idbstore; (S ? S.open(localStorage) : Promise.resolve(null)).then(st => { if (st) c.store = st; }, () => {}).then(boot); });
   self.G2P.app = { c, ui };

@@ -29,11 +29,14 @@
   // (same art on two tiles): the first gets the cached element, the others a fresh <img>. main.js calls coverReset() at the start of each render.
   const imgs = new Map(); let used = new Set(); const coverReset = () => { used = new Set(); };
   const badUntil = new Map(), markBad = url => { badUntil.set(url, Date.now() + 20000); if (badUntil.size > 200) badUntil.delete(badUntil.keys().next().value); };   // a picture that failed is not asked for again for 20 s (re-asking on every render made the tiles blink)
+  // Every <img> fades in when loaded (160 ms) and a picture that is not (nearly) square is shown whole on a dark ground instead of being cropped. Cached, already-loaded elements keep their classes, so they appear at once.
+  const wireImg = (im, url, persist) => { im.classList.add('fd'); const ok = () => { im.classList.add('ld'); if (im.naturalWidth && im.naturalHeight && Math.abs(im.naturalWidth / im.naturalHeight - 1) > 0.08) im.classList.add('fit'); };
+    im.addEventListener('load', ok); im.addEventListener('error', () => { im.remove(); if (persist) imgs.delete(url); markBad(url); }); if (im.complete && im.naturalWidth) ok(); return im; };
   const coverImg = (url, max = 40) => {
     const bad = badUntil.get(url); if (bad && bad > Date.now()) return null;
-    if (used.has(url)) { const x = Object.assign(document.createElement('img'), { alt: '', src: url, decoding: 'async' }); x.addEventListener('error', () => { x.remove(); markBad(url); }); return x; } used.add(url);
+    if (used.has(url)) return wireImg(Object.assign(document.createElement('img'), { alt: '', src: url, decoding: 'async' }), url, false); used.add(url);
     let im = imgs.get(url); if (im) { imgs.delete(url); imgs.set(url, im); return im; }
-    im = document.createElement('img'); im.alt = ''; im.decoding = 'async'; im.src = url; im.addEventListener('error', () => { im.remove(); imgs.delete(url); markBad(url); }); imgs.set(url, im); while (imgs.size > max) imgs.delete(imgs.keys().next().value); return im;
+    im = document.createElement('img'); im.alt = ''; im.decoding = 'async'; im.src = url; wireImg(im, url, true); imgs.set(url, im); while (imgs.size > max) imgs.delete(imgs.keys().next().value); return im;
   };
   // Long text that scrolls instead of being cut off: marquee(text, class) builds the box; fitMarquee() (called after each render) starts the motion only where the text really overflows.
   const marquee = (text, cls, extra) => h('div', Object.assign({ class: (cls ? cls + ' ' : '') + 'mqwrap' }, extra || {}), h('span', { class: 'mq', text }));

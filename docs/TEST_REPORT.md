@@ -107,3 +107,16 @@ Theo `docs/TV_TEST_CHECKLIST.md`. Mỗi dòng chỉ ghi khi người dùng báo 
 - `node --test test/`: **227 đạt, 0 lỗi** (+`idbstore.test.js`, `backup.test.js`).
 - **Đã kiểm:** IndexedDB giả (chuyển dữ liệu, lỗi, treo, gộp lệnh); IndexedDB **thật** trong trình duyệt xem trước (30.000 bài lưu 8,5 MB, nạp lại, 9 tab 50–100 ms; chuyển dữ liệu từ `localStorage` thật); sao lưu/khôi phục: nội dung không có bí mật, kiểm tệp, áp dụng nguyên khối, dịch vụ phục vụ/nhận tệp, hết hạn; hộp xác nhận khôi phục hiển thị đúng ở bản xem trước.
 - **Chưa kiểm:** IndexedDB và hiệu năng 30.000 bài **trên TV**; sao lưu/khôi phục bằng điện thoại thật; quét DLNA >9.000 bài thật (máy chủ của bạn có 6.453).
+
+## 1.8.1 — số đo đầu tiên đọc từ TV thật (S95B, Node v12.16.3, qua `GET /api/diag`; chỉ ~1 phút sau khi khởi chạy, **chưa phải soak**)
+- RAM tổng 1.783 MB, trống ≈199 MB; 4 lõi; tải hệ thống 1 phút ≈7,5 (TV đang bận).
+- **`process.memoryUsage()` không dùng được trên TV này** (ném lỗi → RSS/heap dịch vụ không đo được bằng cách này; chính lỗi này làm 1.7.3/1.8.0 sập dịch vụ). Cần nguồn đo khác (ví dụ `v8.getHeapStatistics()`) — chưa làm.
+- Giao diện: JS heap 20,7 MB (giới hạn 368 MB), 148 phần tử DOM, 6.541 bài trong thư viện.
+- Khởi động: DOM sẵn sàng 1,26 s, vẽ lần đầu 1,26 s, **khởi tạo xong 6,7 s** (các tác vụ nền sau khi vẽ; chưa phân tích thành phần nào chậm).
+- Chưa có: soak nhiều giờ, xu hướng RAM, CPU giao diện, hồi quy JBL trên 1.8.x.
+
+## 1.8.2 — số đo từ TV thật (S95B), ~25 giây sau khi khởi chạy, chưa phải soak
+- Dịch vụ nền: `/proc/self/statm` **cũng không đọc được**, nên RAM dịch vụ chỉ có **ước lượng từ heap V8: tổng 8,2 MB, đang dùng 2,7 MB** (đây là *thấp hơn* RSS thật vì không gồm bộ máy Node và bộ nhớ gốc). Tải hệ thống 1 phút ≈8,9; RAM trống của TV ≈214 MB / 1.783 MB.
+- Giao diện: JS heap 20,7 MB (cấp 28 MB, giới hạn 368 MB), 149 phần tử DOM, 6.541 bài. **RAM gốc của tiến trình giao diện (ảnh, DOM, đồ họa) chưa đo được.**
+- Khởi động: DOM sẵn sàng 1,46 s, vẽ lần đầu 1,47 s, khởi tạo xong 9,9 s.
+- Chưa có: soak nhiều giờ, xu hướng, đo chênh lệch RAM trống khi tắt/bật app (cần tắt app trên TV vài phút).

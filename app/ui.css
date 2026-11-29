@@ -34,8 +34,9 @@ h1{font-size:var(--fs-h1);font-weight:700;letter-spacing:-.5px;margin-bottom:32p
 /* surfaces */
 .card{background:var(--surface);padding:22px 28px;margin-bottom:14px;border-radius:var(--r-m);display:flex;justify-content:space-between;align-items:center}
 .card .name{font-size:34px;font-weight:600}.card .sub{color:var(--dim);font-size:24px;margin-top:4px}
-.row{padding:18px 24px;display:flex;justify-content:space-between;border-radius:var(--r-m);background:var(--surface);margin-bottom:10px}
-.list{overflow:hidden;max-height:830px}
+.row{padding:14px 24px;min-height:88px;align-items:center;display:flex;justify-content:space-between;border-radius:var(--r-m);background:var(--surface);margin-bottom:10px}
+.list{overflow:hidden}.list .row{height:88px;margin-bottom:8px}
+.row>span:first-child{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.row>span:first-child>div{overflow:hidden;text-overflow:ellipsis}.row>span:last-child{flex:none;margin-left:24px;white-space:nowrap}
 .chip{display:inline-block;font-size:20px;padding:3px 12px;margin:6px 8px 0 0;border-radius:var(--r-s);background:var(--surface2);color:var(--dim)}.chip.on{background:rgba(90,216,166,.16);color:var(--ok)}
 .badge{font-size:var(--fs-small);padding:4px 14px;border-radius:20px;background:var(--surface2);color:var(--dim)}
 .badge.ok{background:rgba(90,216,166,.16);color:var(--ok)}.badge.bad{background:rgba(255,122,122,.16);color:var(--bad)}.badge.warn{background:rgba(242,184,75,.16);color:var(--warn)}
@@ -47,12 +48,12 @@ h1{font-size:var(--fs-h1);font-weight:700;letter-spacing:-.5px;margin-bottom:32p
 .np .info{flex:1;min-width:0}.title{font-size:var(--fs-title);font-weight:700;letter-spacing:-1px;margin-bottom:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .artist{font-size:var(--fs-artist);color:var(--text);opacity:.8;margin-bottom:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.album{font-size:26px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .spk{display:flex;align-items:center;gap:12px;margin:22px 0 30px;font-size:26px}.dot{width:14px;height:14px;border-radius:50%;background:var(--dim)}.dot.ok{background:var(--ok)}.dot.warn{background:var(--warn)}.dot.bad{background:var(--bad)}
-.seek{padding:14px 6px;border-radius:var(--r-s)}.seek.focus{background:transparent}.seek.focus .bar{height:14px;background:#2a303d}
-.bar{height:8px;background:var(--surface2);border-radius:7px;overflow:hidden;transition:height .12s}.bar>i{display:block;height:100%;background:var(--accent)}
+.seek{padding:14px 6px;border-radius:var(--r-s)}.seek.focus{background:transparent}.seek.focus .bar{transform:scaleY(1.75);background:#2a303d}
+.bar{height:8px;background:var(--surface2);border-radius:7px;overflow:hidden;transition:transform .12s,background .12s}.bar>i{display:block;height:100%;background:var(--accent)}
 .time{display:flex;justify-content:space-between;color:var(--dim);font-size:var(--fs-small);margin:4px 6px 30px}
 .ctlrow{display:flex;align-items:center;gap:18px;margin-bottom:22px}.ctlrow.sub{gap:10px}
 .cbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-width:96px;height:96px;padding:0 10px;border-radius:var(--r-m);color:var(--text)}
-.cbtn .cap{font-size:18px;color:var(--dim)}.cbtn.on{color:var(--accent)}.cbtn.on .cap{color:var(--accent)}
+.cbtn .cap{font-size:20px;color:var(--dim)}.cbtn.on{color:var(--accent)}.cbtn.on .cap{color:var(--accent)}
 .cbtn.big{width:128px;height:128px;border-radius:50%;background:var(--accent);color:var(--accent-ink)}.cbtn.big .ico{width:56px;height:56px}.cbtn.big.focus{background:#8ad8ff;border-color:var(--text)}
 .ctlrow.main .cbtn:not(.big) .ico{width:44px;height:44px}.vol{min-width:64px;text-align:center;font-size:30px;font-weight:600}
 .lyrics{max-width:1100px}.title.small{font-size:40px;margin-bottom:2px}.lyr{margin:18px 0}.lyr-line{font-size:34px;line-height:1.5;color:var(--dim);min-height:50px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lyr-line.cur{color:var(--text);font-weight:700;font-size:42px}.lyr-line.plain{color:var(--text);opacity:.85;font-size:30px;white-space:normal}
@@ -81,3 +82,29 @@ body.oled-dim #rail,body.oled-dim #brand{filter:brightness(.7)}
 .mqwrap{overflow:hidden;white-space:nowrap;text-overflow:clip}.mq{display:inline-block;will-change:transform}.mq.run{animation:mqscroll var(--t,10s) ease-in-out infinite alternate}
 @keyframes mqscroll{0%,14%{transform:translateX(0)}86%,100%{transform:translateX(var(--d,0))}}
 .mini .mt1.mqwrap{text-overflow:clip}
+/* ---- 1.8 polish ---- */
+/* artwork: fade in once loaded; pictures that are not square are shown whole on a dark ground (never cropped) */
+img.fd{opacity:0;transition:opacity .16s ease-out}img.fd.ld{opacity:1}.tcov img.fit,.art img.fit{object-fit:contain;background:#0b0e14}
+/* dialog: fits the screen, button area scrolls (focus scrolls it), fade-in only when the dialog opens */
+.dlg{display:flex;flex-direction:column;max-height:960px}.dbtns{flex:1;min-height:0;overflow-y:auto;margin:0 -8px;padding:0 8px}.dbtns::-webkit-scrollbar{display:none}
+.overlay.in{animation:kfade .16s ease-out}.dlg.in{animation:kpop .2s ease-out}.toast.in{animation:kfade .18s ease-out}
+@keyframes kfade{from{opacity:0}to{opacity:1}}@keyframes kpop{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+/* toast: warnings/errors carry a coloured edge */
+.toast{border-left:6px solid var(--accent)}.toast.warn{border-left-color:var(--warn)}
+/* empty state */
+.empty{grid-column:1/-1;display:flex;flex-direction:column;align-items:flex-start;gap:22px;padding:56px 0 24px}.empty .art-ph{width:96px;height:96px;color:#2c4258}.empty .et{font-size:var(--fs-body);color:var(--dim);max-width:900px}.empty .btn{margin:0}
+/* ---- 1.8.2: speaker-details / long-text dialog: a scrolling pane (Up/Down) with a slim scroll bar ---- */
+.dlg.wide{min-width:1000px}.dwrap{position:relative;margin:4px 0 18px}.dscroll{max-height:560px;overflow:hidden;padding:14px 38px 14px 22px;background:var(--bg);border-radius:var(--r-m)}
+.dscroll pre{font-family:inherit;font-size:26px;line-height:1.5;color:var(--text);white-space:pre-wrap;word-break:break-word;margin:0}.dsb{display:none;position:absolute;right:12px;top:16px;bottom:16px;width:6px;border-radius:3px;background:var(--surface2)}.dwrap.more .dsb{display:block}.dsb i{position:absolute;left:0;right:0;border-radius:3px;background:var(--accent);opacity:.85}
+/* ---- 1.8.2: Now Playing — larger cover, centred 5-slot transport row, grouped secondary controls with a volume capsule ---- */
+.np{gap:56px}.art{width:640px;height:640px}.art .art-ph{width:260px;height:260px}
+.fmtrow{display:flex;gap:10px;margin:14px 0 0}.fmtrow .chip{margin:0;font-size:22px;padding:5px 16px;background:var(--surface2);color:var(--text)}.fmtrow .chip.hi{background:rgba(76,194,255,.16);color:var(--accent);font-weight:600}
+.spk{margin:20px 0 22px}.bar{height:10px}.time{margin:8px 6px 26px;font-size:24px}
+.ctlrow.main{display:grid;grid-template-columns:repeat(5,1fr);align-items:center;justify-items:center;gap:0;margin:0 0 30px}.ctlrow.main .cbtn:not(.big){min-width:0;width:100%;max-width:130px}.cbtn.big{width:136px;height:136px}.ctlrow.main .cbtn:not(.big) .ico{width:46px;height:46px}
+.ctlrow.sub{display:flex;align-items:center;justify-content:space-between;gap:20px;margin:0}.grp{display:flex;align-items:center;gap:8px}
+.grp .cbtn{min-width:88px;padding:0 6px}.vgrp{background:var(--surface);border-radius:var(--r-l);padding:8px 12px;gap:6px}
+.vbtn{min-width:76px!important;width:76px;height:76px!important;border-radius:50%!important;padding:0!important}.vbtn .vsym{font-size:46px;font-weight:300;line-height:1}.vbtn .ico{width:38px;height:38px}.vbtn.on{background:rgba(242,184,75,.16);color:var(--warn)}
+.vol{min-width:84px;text-align:center;font-size:38px;font-weight:700;color:var(--accent)}.vol.muted{color:var(--warn)}
+/* compact enough for a 740 px column in every language */
+.cbtn .cap{white-space:nowrap}.ctlrow.sub{gap:12px}.grp{gap:4px}.grp .cbtn{min-width:84px;padding:0 4px}.vgrp{gap:2px;padding:8px 10px}.vbtn{min-width:68px!important;width:68px;height:68px!important}.vol{min-width:70px;font-size:36px}
+

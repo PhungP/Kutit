@@ -749,7 +749,26 @@
   "Xóa các bài của nguồn này?",
   "Các bài sẽ bị xóa khỏi thư viện (cùng yêu thích). Không đụng tới tệp trên ổ.",
   "Ẩn nhạc từ ổ USB đã rút khỏi thư viện",
-  "Nguồn đám mây chưa hỗ trợ lời bài hát."
+  "Nguồn đám mây chưa hỗ trợ lời bài hát.",
+  "Số đo hiệu năng",
+  "Không đọc được số đo: {0}",
+  "Dịch vụ nền chưa chạy",
+  "Chưa có số đo (đợi vài chục giây rồi thử lại).",
+  "Dịch vụ nền: đã chạy {0} phút (mẫu trong {1} phút)",
+  "RAM dịch vụ: {0} MB (đỉnh {1} MB), heap {2} MB (đỉnh {3} MB)",
+  "CPU dịch vụ trung bình: {0}% của một lõi; trễ vòng lặp lớn nhất {1} ms",
+  "Xu hướng RAM dịch vụ: {0} MB mỗi giờ",
+  "RAM TV: trống {0} MB / tổng {1} MB",
+  "Giao diện (JS heap): {0} MB (đỉnh {1} MB, giới hạn {2} MB)",
+  "Phần tử DOM: {0} (đỉnh {1}), {2} bài trong thư viện",
+  "Xu hướng heap giao diện: {0} MB mỗi giờ",
+  "Khởi động: DOM sẵn sàng {0} ms, vẽ lần đầu {1} ms, khởi tạo xong {2} ms",
+  "Đến mục Nguồn",
+  "{0} bài · {1}",
+  "Không phát được: dịch vụ nền của ứng dụng không chạy (không phải do ổ bị rút). Hãy thoát hẳn ứng dụng rồi mở lại.",
+  "RAM dịch vụ (ước lượng từ heap V8, TV không cho đọc RSS): {0} MB (đỉnh {1} MB), heap {2} MB (đỉnh {3} MB)",
+  "RAM dịch vụ (không đọc được): {0} MB (đỉnh {1} MB), heap {2} MB (đỉnh {3} MB)",
+  "Âm lượng"
  ],
  "examples": {
   "✔ {0}": "✔ Loa báo ĐANG PHÁT (vị trí 3 s)",
@@ -979,6 +998,19 @@
   "Xóa ổ này khỏi thư viện ({0} bài)": "Xóa ổ này khỏi thư viện (12 bài)",
   "{0} bài (cùng yêu thích) sẽ bị xóa khỏi thư viện. Không đụng tới tệp trên ổ; cắm lại và quét là có lại.": "12 bài (cùng yêu thích) sẽ bị xóa khỏi thư viện. Không đụng tới tệp trên ổ; cắm lại và quét là có lại.",
   "Xóa tất cả ổ đã rút ({0} ổ)": "Xóa tất cả ổ đã rút (3 ổ)",
-  "{0} bài sẽ bị xóa khỏi thư viện.": "40 bài sẽ bị xóa khỏi thư viện."
+  "{0} bài sẽ bị xóa khỏi thư viện.": "40 bài sẽ bị xóa khỏi thư viện.",
+  "Không đọc được số đo: {0}": "Không đọc được số đo: HTTP 500",
+  "Dịch vụ nền: đã chạy {0} phút (mẫu trong {1} phút)": "Dịch vụ nền: đã chạy 70 phút (mẫu trong 60 phút)",
+  "RAM dịch vụ: {0} MB (đỉnh {1} MB), heap {2} MB (đỉnh {3} MB)": "RAM dịch vụ: 66 MB (đỉnh 70 MB), heap 20 MB (đỉnh 25 MB)",
+  "CPU dịch vụ trung bình: {0}% của một lõi; trễ vòng lặp lớn nhất {1} ms": "CPU dịch vụ trung bình: 1.3% của một lõi; trễ vòng lặp lớn nhất 640 ms",
+  "Xu hướng RAM dịch vụ: {0} MB mỗi giờ": "Xu hướng RAM dịch vụ: +6 MB mỗi giờ",
+  "RAM TV: trống {0} MB / tổng {1} MB": "RAM TV: trống 900 MB / tổng 2048 MB",
+  "Giao diện (JS heap): {0} MB (đỉnh {1} MB, giới hạn {2} MB)": "Giao diện (JS heap): 33 MB (đỉnh 35 MB, giới hạn 512 MB)",
+  "Phần tử DOM: {0} (đỉnh {1}), {2} bài trong thư viện": "Phần tử DOM: 1000 (đỉnh 1200), 6453 bài trong thư viện",
+  "Xu hướng heap giao diện: {0} MB mỗi giờ": "Xu hướng heap giao diện: +3 MB mỗi giờ",
+  "Khởi động: DOM sẵn sàng {0} ms, vẽ lần đầu {1} ms, khởi tạo xong {2} ms": "Khởi động: DOM sẵn sàng 800 ms, vẽ lần đầu 1200 ms, khởi tạo xong 2500 ms",
+  "{0} bài · {1}": "12 bài · quét 2 phút trước",
+  "RAM dịch vụ (ước lượng từ heap V8, TV không cho đọc RSS): {0} MB (đỉnh {1} MB), heap {2} MB (đỉnh {3} MB)": "RAM dịch vụ (ước lượng từ heap V8, TV không cho đọc RSS): 40 MB (đỉnh 42 MB), heap 20 MB (đỉnh 25 MB)",
+  "RAM dịch vụ (không đọc được): {0} MB (đỉnh {1} MB), heap {2} MB (đỉnh {3} MB)": "RAM dịch vụ (không đọc được): 0 MB (đỉnh 0 MB), heap 0 MB (đỉnh 0 MB)"
  }
 }

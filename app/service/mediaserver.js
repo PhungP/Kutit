@@ -10,7 +10,7 @@ const { createCloud } = require('./cloudsvc.js');
 const { createBackup } = require('./backupsvc.js');
 const { createArt } = require('./artsvc.js');
 
-const VERSION = 6;
+const VERSION = 7;
 const REASONS = { 200: 'OK', 206: 'Partial Content', 400: 'Bad Request', 403: 'Forbidden', 404: 'Not Found', 405: 'Method Not Allowed', 410: 'Gone', 413: 'Payload Too Large', 416: 'Range Not Satisfiable', 500: 'Internal Server Error' };
 
 function ipv4Of(ip) { const m = /^(?:::ffff:)?(\d+\.\d+\.\d+\.\d+)$/.exec(ip || ''); return m ? m[1] : ''; }
@@ -66,8 +66,29 @@ function createService(opts) {
   }
   function json(res, code, obj) { const b = Buffer.from(JSON.stringify(obj)); res.writeHead(code, { 'Content-Type': 'application/json', 'Content-Length': b.length, 'Cache-Control': 'no-store' }); res.end(b); }
   function readBody(req, cb, max) { const limit = max || 8192; let n = 0; const ch = []; req.on('data', function (c) { n += c.length; if (n > limit) { cb(new Error('too large')); req.destroy(); } else ch.push(c); }); req.on('end', function () { try { cb(null, JSON.parse(Buffer.concat(ch).toString('utf8') || '{}')); } catch (e) { cb(new Error('bad json')); } }); }
-  const hb = setInterval(function () { const n = o.now(), gap = n - beat; beat = n; if (gap > 2000) L('HEARTBEAT GAP ' + gap + ' ms (event loop was not running)'); }, 500); if (hb.unref) hb.unref();
+  const hb = setInterval(function () { const n = o.now(), gap = n - beat; beat = n; if (gap > diag.lagMax) diag.lagMax = gap; if (gap > 2000) L('HEARTBEAT GAP ' + gap + ' ms (event loop was not running)'); }, 500); if (hb.unref) hb.unref();
   const art = createArt({ json: json, readBody: readBody, now: o.now, log: L, net: o.artNet, sleep: o.artSleep, appVersion: o.appVersion });
+  // ---- performance recorder (read through GET /api/diag, loopback only): the service samples itself every 30 s (about 3 h kept); the UI posts its JS heap / DOM size
+  const diag = { ring: [], ui: [], startup: null, lagMax: 0 }; const MB = function (n) { return Math.round(n / 1048576 * 10) / 10; };
+  // Diagnostics must NEVER be able to stop the service: on the TV some of these calls (they read /proc) can throw, and an exception here at start-up or inside the timer would kill the whole process (1.7.3 did exactly that).
+  const safe = function (f, d) { try { const v = f(); return v === undefined ? d : v; } catch (e) { return d; } };
+  // Memory: process.memoryUsage() is blocked on the TV (it reads /proc). Order of preference: real RSS from /proc/self/statm, then process.memoryUsage(), then V8's own heap statistics (an approximation, flagged as such).
+  function memNow() { const mu = safe(function () { return process.memoryUsage(); }, null); let rss = 0, heap = 0, ext = 0, src = 'none';
+    if (mu) { rss = mu.rss; heap = mu.heapUsed; ext = mu.external; src = 'memoryUsage'; }
+    else { const hs = safe(function () { return require('v8').getHeapStatistics(); }, null); if (hs) { heap = hs.used_heap_size; ext = hs.malloced_memory || 0; rss = hs.total_heap_size + (hs.malloced_memory || 0); src = 'v8-approx'; } }
+    const st = safe(function () { return fs.readFileSync('/proc/self/statm', 'utf8'); }, null); if (st) { const pages = parseInt(String(st).split(' ')[1], 10); if (pages > 0) { rss = pages * 4096; src = 'statm'; } }
+    return { rss: rss, heapUsed: heap, external: ext, src: src }; }
+  function diagSample() { try { const m = memNow(), c = safe(function () { return process.cpuUsage(); }, { user: 0, system: 0 });
+    diag.ring.push({ t: o.now(), memSrc: m.src, rssMB: MB(m.rss), heapMB: MB(m.heapUsed), extMB: MB(m.external), cpuUserMs: Math.round(c.user / 1000), cpuSysMs: Math.round(c.system / 1000), load1: safe(function () { return Math.round(os.loadavg()[0] * 100) / 100; }, 0), freeMB: safe(function () { return MB(os.freemem()); }, 0) }); if (diag.ring.length > 360) diag.ring.shift(); } catch (e) {} }
+  diagSample(); const dg = setInterval(diagSample, o.diagMs || 30000); if (dg.unref) dg.unref();
+  function diagApi(req, res, u) {
+    if (u.pathname === '/api/diag' && req.method === 'GET') return json(res, 200, { version: VERSION, node: process.version, now: o.now(), started: STARTED, totalMB: safe(function () { return MB(os.totalmem()); }, 0), cpus: safe(function () { return os.cpus().length; }, 0), lagMaxMs: diag.lagMax, tokens: tokens.size, served: served, active: active, samples: diag.ring, ui: diag.ui, startup: diag.startup });
+    if (u.pathname === '/api/diag/ui' && req.method === 'POST') return readBody(req, function (err, b) { if (err) return json(res, 400, { error: err.message }); const n = function (x) { return Number.isFinite(Number(x)) ? Math.max(0, Math.round(Number(x))) : 0; };
+      if (b && b.startup && typeof b.startup === 'object') diag.startup = { dclMs: n(b.startup.dclMs), firstRenderMs: n(b.startup.firstRenderMs), initDoneMs: n(b.startup.initDoneMs), at: o.now() };
+      else { diag.ui.push({ t: o.now(), heapMB: MB(n(b.heapUsed)), heapTotalMB: MB(n(b.heapTotal)), heapLimitMB: MB(n(b.heapLimit)), nodes: n(b.nodes), tracks: n(b.tracks) }); if (diag.ui.length > 360) diag.ui.shift(); }
+      return json(res, 200, { ok: true }); }, 2048);
+    return json(res, 404, { error: 'unknown api' });
+  }
   const backup = createBackup({ json: json, readBody: readBody, now: o.now });
   const cloud = createCloud({ json: json, readBody: readBody, log: L, now: o.now, net: o.cloudNet, hostAllowed: o.cloudHosts });
   function sweep() { const t = o.now(); for (const e of Array.from(tokens.entries())) if (e[1].exp < t) tokens.delete(e[0]); while (tokens.size > o.maxTokens) tokens.delete(tokens.keys().next().value); }
@@ -138,6 +159,7 @@ function createService(opts) {
     if (u.pathname.indexOf('/api/cloud/') === 0) return cloud.api(req, res, u);
     if (u.pathname.indexOf('/api/backup/') === 0) return backup.api(req, res, u);
     if (u.pathname.indexOf('/api/art/') === 0) return art.api(req, res, u);
+    if (u.pathname.indexOf('/api/diag') === 0) return diagApi(req, res, u);
     // A newer instance retires older ones: after an update the previous service process can survive for minutes and would otherwise keep controlling the speaker.
     if (u.pathname === '/api/retire' && req.method === 'POST') { retired = true; if (sess) { sess.dispose(); sess = null; } L('retired by a newer instance'); return json(res, 200, { retired: true, instance: INSTANCE }); }
     if (u.pathname === '/api/status' && req.method === 'GET') return json(res, 200, { app: 'grape2play-media', version: VERSION, instance: INSTANCE, started: STARTED, retired: retired, modules: modInfo(), mounts: mounts().map(function (m) { return { name: m.name, volId: m.volId }; }), tokens: tokens.size, served: served, active: active });

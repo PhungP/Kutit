@@ -24,6 +24,11 @@
     const im = u && self.G2P.ui.coverImg(u, 16); if (im) art.appendChild(im);
     return art;
   }
+  // Format chips come only from what the file itself reports (tags/headers); nothing is guessed. "Hi-Res" uses the same rule as the Hi-res smart list.
+  function fmtChips(t) { if (!t) return null; const out = [], dsd = t.fmt === 'dsf' || t.fmt === 'dff', hires = dsd || t.bits >= 24 || t.sr > 48000;
+    const name = dsd ? (t.sr ? dsdName(t.sr) : 'DSD') : String(t.fmt || '').toUpperCase(); if (name) out.push(h('span', { class: 'chip', text: name })); if (!dsd && t.bits) out.push(h('span', { class: 'chip', text: t.bits + '-bit' })); if (!dsd && t.sr) out.push(h('span', { class: 'chip', text: (t.sr / 1000).toString().replace('.', ',') + ' kHz' }));
+    if (hires) out.push(h('span', { class: 'chip hi', text: 'Hi-Res' })); return out.length ? h('div', { class: 'fmtrow' }, ...out) : null; }
+  const vbtn = (key, sym, label, fn, disabled) => h('div', { class: 'f cbtn vbtn' + (disabled ? ' disabled' : ''), 'data-key': key, onclick: fn, role: 'button', 'aria-label': label }, h('span', { class: 'vsym', text: sym }));
   function render(c, ui) {
     if (ui.npView === 'queue') return queueScreen(c, ui);
     if (ui.npView === 'lyrics') return lyricsScreen(c, ui);
@@ -35,6 +40,7 @@
       self.G2P.ui.marquee(t ? t.title : 'Chưa phát bài nào', 'title'),
       self.G2P.ui.marquee(t ? (t.artist || 'Không rõ nghệ sĩ') : 'Chọn nhạc trong Thư viện', 'artist'),
       t && t.album ? self.G2P.ui.marquee(t.album, 'album') : null,
+      fmtChips(t),
       h('div', { class: 'spk' }, h('span', { class: 'dot ' + tone }), h('span', { text: d ? c.displayName(d) : 'Chưa chọn loa' }), h('span', { class: 'dim', text: ' · ' + c.stateText() })),
       h('div', { class: 'f seek' + (can ? '' : ' disabled'), 'data-key': 'seek', role: 'slider', 'aria-label': 'Tua', 'aria-valuenow': Math.round(pct) }, h('div', { class: 'bar' }, h('i', { style: 'width:' + pct + '%' }))),
       h('div', { class: 'time' }, h('span', { text: fmt(c.s.position) }), h('span', { text: c.s.duration ? fmt(c.s.duration) : '--:--' })),
@@ -43,11 +49,13 @@
         cbtn('play', active ? 'pause' : 'play', active ? 'Tạm dừng' : 'Phát', () => c.togglePlay(), { big: true, first: true, disabled: !d }), cbtn('next', 'next', 'Sau', () => c.next(), { disabled: !can }),
         cbtn('rep', 'repeat', REP_LABEL[c.q.repeat], () => c.cycleRepeat(), { on: c.q.repeat !== 'off' })),
       h('div', { class: 'ctlrow sub' },
-        cbtn('fav', isFav ? 'heartOn' : 'heart', isFav ? 'Đã thích' : 'Yêu thích', () => { if (c.lib.toggleFav(t.id) !== undefined) { c.lib.saveUser(); ui.refresh('fav'); } }, { on: isFav, disabled: !fav }),
-        cbtn('queue', 'queue', 'Hàng đợi', () => ui.openQueue(), { disabled: !c.q.length }), cbtn('lyr', 'lyrics', 'Lời', () => ui.openLyrics(), { disabled: !t }),
-        cbtn('vdn', 'vol', 'Âm −', () => c.changeVolume(-5), { disabled: !can }), h('span', { class: 'vol', text: volTxt }), cbtn('vup', 'vol', 'Âm +', () => c.changeVolume(5), { disabled: !can }),
-        cbtn('mute', 'mute', c.s.mute ? 'Bật tiếng' : 'Tắt tiếng', () => c.toggleMute(), { on: !!c.s.mute, disabled: !can }),
-        cbtn('details', 'info', 'Chi tiết', () => ui.details(t), { disabled: !t })));
+        h('div', { class: 'grp' },
+          cbtn('fav', isFav ? 'heartOn' : 'heart', isFav ? 'Đã thích' : 'Yêu thích', () => { if (c.lib.toggleFav(t.id) !== undefined) { c.lib.saveUser(); ui.refresh('fav'); } }, { on: isFav, disabled: !fav }),
+          cbtn('queue', 'queue', 'Hàng đợi', () => ui.openQueue(), { disabled: !c.q.length }), cbtn('lyr', 'lyrics', 'Lời', () => ui.openLyrics(), { disabled: !t }),
+          cbtn('details', 'info', 'Chi tiết', () => ui.details(t), { disabled: !t })),
+        h('div', { class: 'grp vgrp', role: 'group', 'aria-label': 'Âm lượng' },
+          vbtn('vdn', '−', 'Âm −', () => c.changeVolume(-5), !can), h('span', { class: 'vol' + (c.s.mute ? ' muted' : ''), text: volTxt }), vbtn('vup', '+', 'Âm +', () => c.changeVolume(5), !can),
+          h('div', { class: 'f cbtn vbtn' + (c.s.mute ? ' on' : '') + (can ? '' : ' disabled'), 'data-key': 'mute', onclick: () => c.toggleMute(), role: 'button', 'aria-label': c.s.mute ? 'Bật tiếng' : 'Tắt tiếng' }, ico('mute')))));
     return h('div', { class: 'np' }, cover(c, t), info);
   }
   // ---- Queue (read-only list in play order; Enter starts playback from that track)
