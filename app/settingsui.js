@@ -25,7 +25,7 @@
       h('div', { class: 'row' }, h('span', { text: 'Bước tua (◀ ▶ trên thanh tua)' }), h('span', {}, btn('seekstep', st.get('seekStep') + ' giây', () => { st.set('seekStep', cyc(self.G2P.settings.SEEK, st.get('seekStep'))); ui.refresh('seekstep'); }, { small: true }))),
       h('div', { class: 'row' }, h('span', { text: 'Sao lưu / khôi phục (qua điện thoại, mã QR)' }), h('span', {}, btn('bk', 'Sao lưu', () => ui.backupFlow(), { small: true }), btn('rs', 'Khôi phục', () => ui.restoreFlow(), { small: true }))),
       h('div', { class: 'row' }, h('span', { text: 'Ngôn ngữ giao diện' }), h('span', {}, btn('lang', self.G2P.i18n.LANGS.find(x => x[0] === self.G2P.i18n.lang)[1], () => { const L = self.G2P.i18n.LANGS.map(x => x[0]).filter(l => l === 'vi' || self.G2P.i18n.TABLE[l] && Object.keys(self.G2P.i18n.TABLE[l]).length > 20), I = self.G2P.i18n; I.setLang(cyc(L, I.lang)); ui.refresh('lang'); }, { small: true }))),
-      h('div', { class: 'dim', text: 'Lưu ý: bàn phím trên màn hình chỉ gõ được chữ Latin và số (chưa gõ được tiếng Trung/Hàn). Nhật ký lỗi và một số thông báo kỹ thuật giữ nguyên ngôn ngữ gốc.' }));
+      h('div', { class: 'dim', text: 'Lưu ý: bàn phím trên màn hình chỉ gõ được chữ Latin và số. Nhật ký lỗi và một số thông báo kỹ thuật giữ nguyên ngôn ngữ gốc.' }));
   }
   function library(c, ui) {
     const hb = c.lib.habits(), n = c.netSourceList ? c.netSourceList().length : 0;
@@ -47,9 +47,11 @@
       h('div', { class: 'dim mt', text: 'Máy chủ nhạc chỉ nhận kết nối từ cùng mạng LAN (xem SECURITY.md). Loa và nguồn mạng quản lý ở mục Loa và Nguồn.' }));
   }
   function appearance(c, ui) {
-    const o = self.G2P.oled;
+    const o = self.G2P.oled, SK = self.G2P.skin;
     return h('div', {}, h('div', { class: 'row' }, h('span', { text: 'Chống lưu ảnh OLED' }), h('span', {}, btn('oled', o.enabled() ? 'Bật' : 'Tắt', () => { o.setEnabled(!o.enabled()); ui.refresh('oled'); }, { small: true, first: true }))),
-      h('div', { class: 'dim', text: 'Dịch hình vài điểm ảnh mỗi phút; giảm sáng sau 5 phút và màn hình chờ sau 15 phút không bấm phím (chế độ bảo vệ màn hình của chính TV có thể bật trước).' }));
+      h('div', { class: 'dim', text: 'Dịch hình vài điểm ảnh mỗi phút; giảm sáng sau 5 phút và màn hình chờ sau 15 phút không bấm phím (chế độ bảo vệ màn hình của chính TV có thể bật trước).' }),
+      h('div', { class: 'row' }, h('span', { text: 'Kiểu giao diện' }), h('span', {}, btn('skin', SK.names[SK.id], () => SK.set(SK.next(), () => ui.refresh('skin')), { small: true }))),
+      h('div', { class: 'dim', text: 'Gốc: như bản 1.8.4. Typography: chữ lớn, thanh trái có biểu tượng, focus là ô chữ nhật. Gallery: nền đĩa than, bìa bên phải, hàng "Gần đây". Chỉ nạp kiểu đang chọn.' }));
   }
   function about(c, ui) {
     const I = self.G2P.i18n, D = I.DEV;

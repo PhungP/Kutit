@@ -1,6 +1,6 @@
 # KutitPlay cho Samsung S95B — trình phát nhạc UPnP độc lập
 
-TV tự làm tất cả: tìm loa UPnP/DLNA, điều khiển bằng SOAP, **tự phục vụ nhạc từ USB, máy chủ DLNA, WebDAV và ổ đám mây** (Google Drive/OneDrive, thêm bằng mã QR trên điện thoại) qua HTTP, giao diện 4 ngôn ngữ (VI/EN/中文/한국어) và hiển thị giao diện D-pad. Không có bridge, máy chủ ngoài hay thiết bị trung gian.
+TV tự làm tất cả: tìm loa UPnP/DLNA, điều khiển bằng SOAP, **tự phục vụ nhạc từ USB, máy chủ DLNA, WebDAV và ổ đám mây** (Google Drive/OneDrive, thêm bằng mã QR trên điện thoại) qua HTTP, giao diện 2 ngôn ngữ (VI/EN) và hiển thị giao diện D-pad. Không có bridge, máy chủ ngoài hay thiết bị trung gian.
 
 - Cài đặt: `INSTALL.md` · **Tự ký và cài lên TV của bạn:** `BUILD_YOURSELF.md` · Sử dụng: `USER_GUIDE.md` · Ghi chú phát hành: `RELEASE_NOTES.md`
 - Trạng thái từng tính năng (đã kiểm trên TV / chỉ test / chưa làm): `FEATURE_IMPLEMENTATION_STATUS.md` · Đám mây (Google Drive/OneDrive): `CLOUD_SETUP.md`

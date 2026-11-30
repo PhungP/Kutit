@@ -48,3 +48,12 @@ test('MusicBrainz 503 (rate limit) is retried once after a pause', async () => {
   let mbCalls = 0; const base = fakeNet(), net = { calls: base.calls, request: async r => { if (new URL(r.url).host === 'musicbrainz.org' && ++mbCalls === 1) return { status: 503, headers: {}, body: Buffer.alloc(0) }; return base.request(r); } };
   const art = createArt({ net, sleep: () => Promise.resolve() }); const r = await art.search({ q: 'a b' }); assert.equal(mbCalls, 2); assert.ok(r.candidates.some(c => c.source === 'MusicBrainz')); assert.deepEqual(r.errors, {});
 });
+test('candidates carry the nominal picture size (px) so the picker can show the resolution; the Cover picker pre-fills album, artist and title', () => {
+  const A = require('../src/core/artsearch.js'), id = '0123456789abcdef0123456789abcdef0123'.slice(0, 36).replace(/^(.{8})(.{4})(.{4})(.{4})(.{12}).*$/, '$1-$2-$3-$4-$5');
+  assert.equal(A.parseMb({ 'release-groups': [{ id, title: 'T' }] })[0].px, 500);
+  assert.equal(A.parseDz({ data: [{ album: { title: 'a', cover_xl: 'https://cdn-images.dzcdn.net/x/1000x1000.jpg', cover_medium: 'https://cdn-images.dzcdn.net/x/250x250.jpg' } }] })[0].px, 1000);
+  assert.equal(A.parseDz({ data: [{ album: { title: 'a', cover_big: 'https://cdn-images.dzcdn.net/x/500x500.jpg', cover_small: 'https://cdn-images.dzcdn.net/x/56x56.jpg' } }] })[0].px, 500);
+  assert.equal(A.parseIt({ results: [{ collectionName: 'c', artistName: 'a', artworkUrl100: 'https://is1-ssl.mzstatic.com/image/thumb/x/100x100bb.jpg' }] })[0].px, 600);
+  const fs = require('node:fs'), path = require('node:path'), m = fs.readFileSync(path.join(__dirname, '..', 'app', 'main.js'), 'utf8');
+  assert.match(m, /\[t\.album, t\.artist, t\.title\]\.filter/); assert.match(m, /t\.album && text === prefill \? \{ artist: t\.artist, album: t\.album \} : \{\}/); assert.match(m, /class: 'covres', text: res\(x\)/); assert.match(m, /'Nguồn: ' \+ x\.source/);
+});

@@ -694,7 +694,6 @@
   "Google Drive · {0} bài · {1}",
   "OneDrive · {0} bài · {1}",
   "Ngôn ngữ giao diện",
-  "Lưu ý: bàn phím trên màn hình chỉ gõ được chữ Latin và số (chưa gõ được tiếng Trung/Hàn). Nhật ký lỗi và một số thông báo kỹ thuật giữ nguyên ngôn ngữ gốc.",
   "{0} / {1} / {2}",
   "Sao lưu / khôi phục (qua điện thoại, mã QR)",
   "Sao lưu",
@@ -722,7 +721,6 @@
   "Không tìm thấy ảnh. Không kết nối được: {0}. Kiểm tra kết nối Internet của TV.",
   "Không tìm thấy ảnh nào cho \"{0}\". Thử bớt chữ hoặc gõ không dấu.",
   "Sửa từ khóa",
-  "Chọn ảnh (nguồn: MusicBrainz / Cover Art Archive, Deezer, iTunes). Ảnh thuộc về chủ sở hữu; ứng dụng chỉ nhớ địa chỉ ảnh.",
   "Chọn ảnh bìa",
   "Dùng ảnh này cho…",
   "Chỉ bài này",
@@ -768,7 +766,18 @@
   "Không phát được: dịch vụ nền của ứng dụng không chạy (không phải do ổ bị rút). Hãy thoát hẳn ứng dụng rồi mở lại.",
   "RAM dịch vụ (ước lượng từ heap V8, TV không cho đọc RSS): {0} MB (đỉnh {1} MB), heap {2} MB (đỉnh {3} MB)",
   "RAM dịch vụ (không đọc được): {0} MB (đỉnh {1} MB), heap {2} MB (đỉnh {3} MB)",
-  "Âm lượng"
+  "Âm lượng",
+  "Lưu ý: bàn phím trên màn hình chỉ gõ được chữ Latin và số. Nhật ký lỗi và một số thông báo kỹ thuật giữ nguyên ngôn ngữ gốc.",
+  "Kiểu giao diện",
+  "Gốc",
+  "Typography",
+  "Tiếp theo",
+  "Xem tất cả",
+  "Gallery",
+  "Gần đây",
+  "Độ phân giải: {0} x {1} px",
+  "Gốc: như bản 1.8.4. Typography: chữ lớn, thanh trái có biểu tượng, focus là ô chữ nhật. Gallery: nền đĩa than, bìa bên phải, hàng \"Gần đây\". Chỉ nạp kiểu đang chọn.",
+  "Chọn ảnh (độ phân giải = cỡ ảnh sẽ tải về). Ảnh thuộc về chủ sở hữu; app chỉ nhớ địa chỉ ảnh."
  ],
  "examples": {
   "✔ {0}": "✔ Loa báo ĐANG PHÁT (vị trí 3 s)",
@@ -830,7 +839,7 @@
   "Lần quét gần nhất ({0}): {1} bài đọc, {2} không đổi, {3} lỗi, {4} ms": "Lần quét gần nhất (USB): 10 bài đọc, 2 không đổi, 0 lỗi, 120 ms",
   "Lỗi đầu: {0}": "Lỗi đầu: timeout",
   "{0}–{1} / {2}   (Lên/Xuống: cuộn)": "1–12 / 40   (Lên/Xuống: cuộn)",
-  "Nguồn: {0}": "Nguồn: Tệp .lrc cạnh bài",
+  "Nguồn: {0}": "Nguồn: Deezer",
   "Không đọc được lời bài hát: {0}": "Không đọc được lời bài hát: timeout",
   "Tiêu đề: {0}": "Tiêu đề: Song 1",
   "Nghệ sĩ: {0}": "Nghệ sĩ: Adele",
@@ -1011,6 +1020,7 @@
   "Khởi động: DOM sẵn sàng {0} ms, vẽ lần đầu {1} ms, khởi tạo xong {2} ms": "Khởi động: DOM sẵn sàng 800 ms, vẽ lần đầu 1200 ms, khởi tạo xong 2500 ms",
   "{0} bài · {1}": "12 bài · quét 2 phút trước",
   "RAM dịch vụ (ước lượng từ heap V8, TV không cho đọc RSS): {0} MB (đỉnh {1} MB), heap {2} MB (đỉnh {3} MB)": "RAM dịch vụ (ước lượng từ heap V8, TV không cho đọc RSS): 40 MB (đỉnh 42 MB), heap 20 MB (đỉnh 25 MB)",
-  "RAM dịch vụ (không đọc được): {0} MB (đỉnh {1} MB), heap {2} MB (đỉnh {3} MB)": "RAM dịch vụ (không đọc được): 0 MB (đỉnh 0 MB), heap 0 MB (đỉnh 0 MB)"
+  "RAM dịch vụ (không đọc được): {0} MB (đỉnh {1} MB), heap {2} MB (đỉnh {3} MB)": "RAM dịch vụ (không đọc được): 0 MB (đỉnh 0 MB), heap 0 MB (đỉnh 0 MB)",
+  "Độ phân giải: {0} x {1} px": "Độ phân giải: 1000 x 1000 px"
  }
 }

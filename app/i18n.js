@@ -5,12 +5,10 @@
   const BRAND = 'KutitPlay';
   // Official developer information (single source for About and docs): do not reword.
   const DEV = { name: 'Phan Kim Phụng', github: 'https://github.com/PhungP/Kutit', githubUser: 'PhungP', copyright: '© 2026 Phan Kim Phụng. All rights reserved.' };
-  const LANGS = [['vi', 'Tiếng Việt'], ['en', 'English'], ['zh', '中文'], ['ko', '한국어']];
+  const LANGS = [['vi', 'Tiếng Việt'], ['en', 'English']];
   const TABLE = {
     vi: { 'nav.home': 'Trang chủ', 'nav.lists': 'Danh sách phát', 'nav.src': 'Nguồn', 'nav.np': 'Đang phát', 'nav.lib': 'Thư viện', 'nav.spk': 'Loa', 'nav.set': 'Cài đặt', 'about.tone.artist': 'KutitPlay' },
     en: { 'nav.home': 'Home', 'nav.lists': 'Playlists', 'nav.src': 'Sources', 'nav.np': 'Now Playing', 'nav.lib': 'Library', 'nav.spk': 'Speakers', 'nav.set': 'Settings', 'about.tone.artist': 'KutitPlay' },
-    zh: { 'nav.home': '主页', 'nav.lists': '播放列表', 'nav.src': '音乐来源', 'nav.np': '正在播放', 'nav.lib': '音乐库', 'nav.spk': '扬声器', 'nav.set': '设置', 'about.tone.artist': 'KutitPlay' },
-    ko: { 'nav.home': '홈', 'nav.lists': '재생목록', 'nav.src': '음악 소스', 'nav.np': '재생 중', 'nav.lib': '라이브러리', 'nav.spk': '스피커', 'nav.set': '설정', 'about.tone.artist': 'KutitPlay' },
   };
   let lang = 'vi'; try { const l = localStorage.getItem('g2p.lang'); if (TABLE[l]) lang = l; } catch (e) {}
   const VI = /[À-ỹà-ỹđĐ]|\b(Không|Chưa|Đang|Đã)\b/;

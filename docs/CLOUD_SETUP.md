@@ -4,7 +4,7 @@
 
 ## Cách hoạt động
 1. **Nguồn → Thêm nguồn mạng → Google Drive (mã QR)** hoặc **OneDrive (mã QR)**. TV hiện mã QR + địa chỉ chữ.
-2. Dùng điện thoại (cùng Wi-Fi) quét mã. Trang hướng dẫn do **chính TV phục vụ** (cổng của dịch vụ nền, http, chỉ mạng LAN, mã dùng một lần, hết hạn sau 15 phút) bằng 4 ngôn ngữ (VI/EN/中文/한국어), kèm từng bước tạo khóa API.
+2. Dùng điện thoại (cùng Wi-Fi) quét mã. Trang hướng dẫn do **chính TV phục vụ** (cổng của dịch vụ nền, http, chỉ mạng LAN, mã dùng một lần, hết hạn sau 15 phút) bằng 2 ngôn ngữ (VI/EN), kèm từng bước tạo khóa API.
 3. Người dùng **tự tạo ứng dụng API của chính mình** (KutitPlay không có khóa của nhà phát triển, và không chuyển dữ liệu qua máy chủ nào của nhà phát triển):
    - **OneDrive:** đăng ký ứng dụng trong Microsoft Entra (tài khoản cá nhân + tổ chức), bật *Allow public client flows*, quyền `Files.Read`. Dán **Client ID**. Đăng nhập bằng *device code*: nhập mã hiện trên điện thoại/TV tại `microsoft.com/devicelogin`.
    - **Google Drive:** tạo dự án, bật *Google Drive API*, màn hình đồng ý OAuth (thêm tài khoản mình vào *Test users*), tạo *OAuth client ID* loại **Desktop app**. Dán **Client ID** + **Client secret**. Google không có device flow cho phạm vi Drive, nên: đăng nhập trên điện thoại → trình duyệt báo không mở được `http://127.0.0.1:1/?code=…` (bình thường) → **sao chép toàn bộ địa chỉ đó dán vào trang**.

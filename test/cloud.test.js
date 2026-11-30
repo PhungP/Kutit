@@ -31,8 +31,8 @@ test('PKCE + auth URL + redirect parsing (full URL, query only, bare code, wrong
   assert.equal(C.gd.parseRedirect('http://127.0.0.1:1/?code=A1234567890&state=OTHER', 'S').error, 'state mismatch'); assert.equal(C.gd.parseRedirect('http://127.0.0.1:1/?error=access_denied', 'S').error, 'access_denied'); assert.equal(C.gd.parseRedirect('', 'S').error, 'no code');
 });
 test('OneDrive pairing end to end: phone starts, TV polls device code, result delivered once, secrets never in public state or logs', async () => {
-  const w = world(), logs = [], cl = mk(w, { log: m => logs.push(m) }); const tok = (await call(cl, 'api', 'POST', '/api/cloud/pair/new', { provider: 'onedrive', lang: 'zh' })).o.token;
-  let page = await call(cl, 'setup', 'GET', '/setup/' + tok + '?lang=ko'); assert.match(page.html, /lang="ko"/); assert.match(page.html, /Allow public client flows/);
+  const w = world(), logs = [], cl = mk(w, { log: m => logs.push(m) }); const tok = (await call(cl, 'api', 'POST', '/api/cloud/pair/new', { provider: 'onedrive', lang: 'en' })).o.token;
+  let page = await call(cl, 'setup', 'GET', '/setup/' + tok + '?lang=en'); assert.match(page.html, /lang="en"/); assert.match(page.html, /Allow public client flows/);
   assert.equal((await call(cl, 'setup', 'POST', '/setup/' + tok + '/start', { clientId: 'bad id!' })).code, 400);
   const s = await call(cl, 'setup', 'POST', '/setup/' + tok + '/start', { clientId: '11111111-2222-3333-4444-555555555555' }); assert.equal(s.code, 200); assert.equal(s.o.userCode, 'ABCD-EFGH'); assert.equal(s.o.state, 'wait-device');
   for (let i = 0; i < 60; i++) { const g = await call(cl, 'api', 'GET', '/api/cloud/pair/' + tok); if (g.o.state === 'done') { assert.equal(g.o.result.refreshToken, 'RT-OD-1'); assert.equal(g.o.result.who, 'Ann'); assert.equal((await call(cl, 'api', 'GET', '/api/cloud/pair/' + tok)).code, 410, 'single read'); break; } assert.ok(i < 59, 'never finished'); await new Promise(r => setTimeout(r, 200)); }

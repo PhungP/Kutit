@@ -31,7 +31,7 @@ Link nhạc chỉ cần token + cùng mạng /24: ai trong LAN biết token đ�
 
 ## 1.5.0
 - Google Drive/OneDrive: chưa thử với tài khoản thật hay trên TV; đăng nhập Google ở chế độ Testing hết hạn sau 7 ngày; phải tự tạo khóa API. Xem `CLOUD_SETUP.md`.
-- Ngôn ngữ: zh/ko do máy dịch, chưa có người bản ngữ duyệt; chưa kiểm phông CJK, độ dài chữ trong mọi màn hình trên TV; bàn phím màn hình không gõ được CJK/dấu tiếng Việt.
+- Ngôn ngữ: chỉ còn Tiếng Việt và English (đã bỏ zh/ko); chưa kiểm độ dài chữ trong mọi màn hình trên TV; bàn phím màn hình không gõ được dấu tiếng Việt/CJK.
 
 ## 1.6.0
 - Chỉ mục lớn nằm trong IndexedDB (≈64 MB). Nếu IndexedDB không dùng được trên TV, app tự quay về `localStorage` (≈4,5 MB, ≈9.000 bài mạng) — Cài đặt → Thư viện cho biết đang dùng cái nào. Chưa đo trên TV với 30.000 bài (đo trên Mac: nạp lại + đổi tab 50–100 ms).

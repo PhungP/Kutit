@@ -13,6 +13,9 @@
     queue: '<path d="M3 6h14v2H3zM3 11h14v2H3zM3 16h9v2H3zM17 14v6l5-3z"/>', vol: '<path d="M4 9h4l5-4v14l-5-4H4zM16 8.500c1.800 1.700 1.800 5.300 0 7M18.500 6c3.200 3.200 3.200 9.800 0 13" fill="none" stroke="currentColor" stroke-width="2"/>',
     mute: '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="2"/>', info: '<path d="M12 2a10 10 0 100 20 10 10 0 000-20zm-1 5h2v2h-2zm0 4h2v6h-2z"/>',
     lyrics: '<path d="M4 5h16v2H4zM4 9h16v2H4zM4 13h10v2H4zM4 17h13v2H4z"/>',
+    home: '<path d="M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3z"/>', lists: '<path d="M3 6h14v2H3zM3 11h14v2H3zM3 16h8v2H3zM19 10v7.5a2.5 2.5 0 11-2-2.450V10z"/>', src: '<path d="M3 5h7l2 2h9v12H3z"/>',
+    spk: '<path d="M7 3h10a1 1 0 011 1v16a1 1 0 01-1 1H7a1 1 0 01-1-1V4a1 1 0 011-1zm5 9a3 3 0 100 6 3 3 0 000-6zm0-6a1.500 1.500 0 100 3 1.500 1.500 0 000-3z"/>',
+    set: '<circle cx="12" cy="12" r="3.500" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.900 4.900L7 7M17 17l2.100 2.100M19.100 4.900L17 7M7 17l-2.100 2.100" stroke="currentColor" stroke-width="2"/>', np: '<path d="M5 12h3v8H5zM10.500 6h3v14h-3zM16 9h3v11h-3z"/>',
     note: '<path d="M9 18V5l11-2v13M9 18a3 3 0 11-3-3 3 3 0 013 3zm11-2a3 3 0 11-3-3 3 3 0 013 3z" fill="none" stroke="currentColor" stroke-width="1.500"/>',
   };
   const ico = (n, cls) => { const s = document.createElement('span'); s.className = 'ico' + (cls ? ' ' + cls : ''); s.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">' + (P[n] || '') + '</svg>'; return s; };
@@ -32,6 +35,7 @@
   function render(c, ui) {
     if (ui.npView === 'queue') return queueScreen(c, ui);
     if (ui.npView === 'lyrics') return lyricsScreen(c, ui);
+    if (self.G2P.skin.rich()) return renderTypo(c, ui);
     const t = c.s.track, d = c.selected, st = c.pb.state, active = ['Playing', 'Buffering', 'Seeking', 'Preparing'].includes(st), can = !!d && !!t;
     const pct = c.s.duration ? Math.min(100, (c.s.position / c.s.duration) * 100) : 0;
     const tone = st === 'Playing' ? 'ok' : (st === 'Error' || st === 'Disconnected') ? 'bad' : 'warn';
@@ -57,6 +61,56 @@
           vbtn('vdn', '−', 'Âm −', () => c.changeVolume(-5), !can), h('span', { class: 'vol' + (c.s.mute ? ' muted' : ''), text: volTxt }), vbtn('vup', '+', 'Âm +', () => c.changeVolume(5), !can),
           h('div', { class: 'f cbtn vbtn' + (c.s.mute ? ' on' : '') + (can ? '' : ' disabled'), 'data-key': 'mute', onclick: () => c.toggleMute(), role: 'button', 'aria-label': c.s.mute ? 'Bật tiếng' : 'Tắt tiếng' }, ico('mute')))));
     return h('div', { class: 'np' }, cover(c, t), info);
+  }
+  // ---- Typography skin (ui-typo.css): big wrapping title, artwork on the right, "Up next" strip, clock. Same controls and data-keys as the classic screen.
+  const clock = () => { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+  // Audio line: only what the file itself reports (tags/headers), set as small tracked capitals separated by "/". "HI-RES" uses the same rule as the Hi-res smart list. Nothing is guessed.
+  function fmtMeta(t) { const box = h('div', { class: 'meta' }); if (!t) return box; const dsd = t.fmt === 'dsf' || t.fmt === 'dff', hires = dsd || t.bits >= 24 || t.sr > 48000, parts = [];
+    const name = dsd ? (t.sr ? dsdName(t.sr) : 'DSD') : String(t.fmt || '').toUpperCase(); if (name) parts.push(h('span', { text: name })); if (!dsd && t.bits) parts.push(h('span', { text: t.bits + ' BIT' })); if (!dsd && t.sr) parts.push(h('span', { text: (t.sr / 1000).toString().replace('.', ',') + ' KHZ' })); if (hires) parts.push(h('span', { class: 'hi', text: 'HI-RES' }));
+    parts.forEach((p, i) => { if (i) box.append(h('span', { class: 'sep', text: '/' })); box.append(p); }); return box; }
+  const tbtn = (key, label, fn, o = {}) => h('div', { class: 'f tbtn' + (o.on ? ' on' : '') + (o.disabled ? ' disabled' : ''), 'data-key': key, onclick: fn, role: 'button', 'aria-label': label, text: label });
+  const tvbtn = (key, sym, label, fn, disabled) => h('div', { class: 'f vbtn' + (disabled ? ' disabled' : ''), 'data-key': key, onclick: fn, role: 'button', 'aria-label': label, text: sym });
+  // The song title is the focal point: biggest size that fits in the title box (up to 5 lines at 40 px), wrapping instead of cutting; only beyond 4 lines at the smallest size is it clamped.
+  function fit() { const el = document.querySelector('.np .title'); if (!el) return; el.style.display = ''; el.style.webkitLineClamp = ''; const lim = parseFloat(getComputedStyle(el).maxHeight) || 280; for (const s of [104, 92, 80, 68, 58, 48, 40]) { el.style.fontSize = s + 'px'; if (el.scrollHeight <= lim) return; } el.style.display = '-webkit-box'; el.style.webkitBoxOrient = 'vertical'; el.style.webkitLineClamp = '5'; }
+  function renderTypo(c, ui) {
+    const t = c.s.track, d = c.selected, st = c.pb.state, active = ['Playing', 'Buffering', 'Seeking', 'Preparing'].includes(st), can = !!d && !!t;
+    const pct = c.s.duration ? Math.min(100, (c.s.position / c.s.duration) * 100) : 0;
+    const tone = st === 'Playing' ? 'ok' : (st === 'Error' || st === 'Disconnected') ? 'bad' : 'warn';
+    const fav = !!(t && c.lib.get(t.id)), isFav = fav && c.lib.isFav(t.id), volTxt = c.s.volume === null ? '--' : (c.s.mute ? 'Tắt' : String(c.s.volume)), pos = t && c.q && c.q.pos >= 0 ? c.q.pos + 1 : 0;
+    const info = h('div', { class: 'info' },
+      h('div', { class: 'top' }, h('div', { class: 'ehead' }, h('div', { class: 'eyebrow' }, h('span', { text: 'Đang phát' }), pos ? h('span', {}, ' / ', h('b', { text: String(pos).padStart(3, '0') })) : null), h('div', { class: 'spk' }, h('span', { class: 'dot ' + tone }), h('span', { text: d ? c.displayName(d) : 'Chưa chọn loa' }), h('span', { class: 'dim', text: ' · ' + c.stateText() }))), h('div', { class: 'title', text: t ? t.title : 'Chưa phát bài nào' })),
+      h('div', { class: 'bottom' },
+        self.G2P.ui.marquee(t ? (t.artist || 'Không rõ nghệ sĩ') : 'Chọn nhạc trong Thư viện', 'artist'),
+        t && t.album ? self.G2P.ui.marquee(t.album, 'album') : null,
+        fmtMeta(t),
+        h('div', { class: 'f seek' + (can ? '' : ' disabled'), 'data-key': 'seek', role: 'slider', 'aria-label': 'Tua', 'aria-valuenow': Math.round(pct) }, h('div', { class: 'bar' }, h('i', { style: 'width:' + pct + '%' }))),
+        h('div', { class: 'time' }, h('span', { text: fmt(c.s.position) }), h('span', { text: c.s.duration ? fmt(c.s.duration) : '--:--' })),
+        h('div', { class: 'ctlrow main' },
+          cbtn('prev', 'prev', 'Trước', () => c.prev(), { disabled: !can }), cbtn('play', active ? 'pause' : 'play', active ? 'Tạm dừng' : 'Phát', () => c.togglePlay(), { big: true, first: true, disabled: !d }), cbtn('next', 'next', 'Sau', () => c.next(), { disabled: !can }),
+          h('div', { class: 'modes' }, tbtn('shf', 'Ngẫu nhiên', () => c.toggleShuffle(), { on: c.q.shuffle }), tbtn('rep', REP_LABEL[c.q.repeat], () => c.cycleRepeat(), { on: c.q.repeat !== 'off' }))),
+        h('div', { class: 'ctlrow sub' },
+          tbtn('fav', isFav ? 'Đã thích' : 'Yêu thích', () => { if (c.lib.toggleFav(t.id) !== undefined) { c.lib.saveUser(); ui.refresh('fav'); } }, { on: isFav, disabled: !fav }),
+          tbtn('queue', 'Hàng đợi', () => ui.openQueue(), { disabled: !c.q.length }), tbtn('lyr', 'Lời', () => ui.openLyrics(), { disabled: !t }),
+          tbtn('mute', c.s.mute ? 'Bật tiếng' : 'Tắt tiếng', () => c.toggleMute(), { on: !!c.s.mute, disabled: !can }), tbtn('details', 'Chi tiết', () => ui.details(t), { disabled: !t })),
+        h('div', { class: 'ctlrow vol', role: 'group', 'aria-label': 'Âm lượng' }, h('span', { class: 'vlbl', text: 'Âm lượng' }), tvbtn('vdn', '−', 'Âm −', () => c.changeVolume(-5), !can), h('span', { class: 'vol' + (c.s.mute ? ' muted' : ''), text: volTxt }), tvbtn('vup', '+', 'Âm +', () => c.changeVolume(5), !can))));
+    const SK = self.G2P.skin.id, q = c.q, items = q.order.map(i => q.items[i]).filter(Boolean), cur = q.current(), at = cur ? items.findIndex(x => x.id === cur.id) : -1, next = at >= 0 ? items.slice(at + 1, at + 5) : [];
+    const thumb = x => { const b = h('div', { class: 'uth' }), u = c.coverUrl(x), im = u && self.G2P.ui.coverImg(u, 16); if (im) b.appendChild(im); return b; };
+    // Typography and Gallery: artist, album and the format line join the title block (no gap under a short title)
+    const top = info.querySelector('.top'), bottom = info.querySelector('.bottom');
+    for (const sel of ['.artist', '.album', '.meta']) { const el = bottom.querySelector(sel); if (el) top.appendChild(el); }
+    const tile = (x, cls, key, fn) => h('div', { class: 'f ' + cls, 'data-key': key, onclick: fn }, thumb(x), h('div', { class: 'ut' }, h('div', { class: 'un1', text: x.title }), h('div', { class: 'un2', text: x.artist || '' })));
+    let up = null;
+    if (SK === 'gallery') {   // "Recent": the last played tracks as cover tiles (falls back to the queue)
+      const rec = c.lib.recents().slice(0, 6), list = rec.length ? rec : (at >= 0 ? items.slice(at + 1, at + 7) : []);
+      up = list.length ? h('div', { class: 'upnext rcnt' }, h('div', { class: 'urow' }, h('div', { class: 'ulabel', text: 'Gần đây' }), h('div', { class: 'f unall', 'data-key': 'unall', onclick: () => ui.go('lib', true), text: 'Xem tất cả' })),
+        h('div', { class: 'ulist' }, ...list.map(x => tile(x, 'rc', 'rc:' + x.id, () => ui.trackMenu(x, list))))) : null;
+    } else {
+      const rows = next;
+      up = rows.length ? h('div', { class: 'upnext' }, h('div', { class: 'eyebrow', text: 'Tiếp theo' }), h('div', { class: 'ulist' },
+        ...rows.map(x => tile(x, 'un', 'un:' + x.id, () => c.queueJump(x.id))),
+        h('div', { class: 'f unall', 'data-key': 'unall', onclick: () => ui.openQueue(), text: 'Xem tất cả' }))) : null;
+    }
+    return h('div', { class: 'np np-' + SK }, h('div', { class: 'clock', text: clock() }), h('div', { class: 'npmain' }, info, cover(c, t)), up);
   }
   // ---- Queue (read-only list in play order; Enter starts playback from that track)
   function queueRows(c, ui) {
@@ -99,8 +153,8 @@
   function patch(c) {
     const bar = document.querySelector('.np .bar > i'), spans = document.querySelectorAll('.np .time span'); if (!bar || spans.length < 2) return false;
     const pct = c.s.duration ? Math.min(100, (c.s.position / c.s.duration) * 100) : 0; bar.style.width = pct + '%'; spans[0].textContent = fmt(c.s.position); spans[1].textContent = c.s.duration ? fmt(c.s.duration) : '--:--';
-    const sk = document.querySelector('.np .seek'); if (sk) sk.setAttribute('aria-valuenow', Math.round(pct)); return true;
+    const sk = document.querySelector('.np .seek'); if (sk) sk.setAttribute('aria-valuenow', Math.round(pct)); const ck = document.querySelector('.np .clock'); if (ck && ck.textContent !== clock()) ck.textContent = clock(); return true;
   }
-  const N = { render, patch, patchLyrics, dsdName, queueView: (c, ui) => ({ rows: queueRows(c, ui) }), detailLines, ico, cbtn, SEEK_STEP };
+  const N = { render, fit, patch, patchLyrics, dsdName, queueView: (c, ui) => ({ rows: queueRows(c, ui) }), detailLines, ico, cbtn, SEEK_STEP };
   (self.G2P = self.G2P || {}).nowplaying = N;
 })();

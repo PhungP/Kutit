@@ -195,6 +195,7 @@
       } catch (e) {}
     }
     // URL of the embedded cover art served by the local service (null when the track has none or the service is not up)
+    hasCover(t) { const cv = this.covers; if (!cv) return false; for (const k in cv.map) { const o = cv.get(t); return !!o && o !== 'none'; } return false; }   // a cover the user picked applies to this track (cheap exit when none was ever picked)
     coverUrl(t) { const ov = this.covers && this.covers.get(t); if (ov) return ov === 'none' ? null : ov; if (t && t.art) return t.art;
       if (t && /^cloud:/.test(t.src || '') && t.pic && t.pic.length && t.ref && this.svc && this._cloudReg && this._cloudReg.ids.has(String(t.src).slice(6))) return 'http://127.0.0.1:' + this.svc.port + '/api/cover?cloud=' + encodeURIComponent(String(t.src).slice(6)) + '&ref=' + encodeURIComponent(t.ref) + '&start=' + t.pic.start + '&len=' + t.pic.length; const p = t && t.pic, svc = this.svc; if (!p || !svc || !p.length) return null; return 'http://127.0.0.1:' + svc.port + '/api/cover?vol=' + encodeURIComponent(String(t.src).slice(4)) + '&rel=' + encodeURIComponent(t.path) + '&start=' + p.start + '&len=' + p.length; }
     _sessTrack(t) { if (this._remoteTrack) { const r = this._remoteTrack(t); if (r) return r; } return { id: t.id, vol: String(t.src).slice(4), rel: t.path, ext: t.fmt, mime: av.mimeFor('x.' + t.fmt), pn: t.fmt === 'mp3' ? 'MP3' : '', title: t.title, artist: t.artist, album: t.album, dur: t.dur }; }

@@ -78,21 +78,24 @@
   // ---- online cover search, started by the user from a track's menu / details. Only the text in the search box (and artist/album if the tags are known) is sent.
   const cleanName = n => String(n || '').replace(/\.[a-z0-9]{2,5}$/i, '').replace(/^\s*\d{1,3}\s*[-_.)]\s*/, '').replace(/_+/g, ' ').trim();
   ui.coverSearch = t => {
-    if (!t) return; const tagged = !!(t.artist || t.album), prefill = tagged ? [t.artist, t.album].filter(Boolean).join(' ') : cleanName(t.title);
-    ui.kbDialog('Tìm ảnh bìa trực tuyến: chữ này sẽ được gửi tới MusicBrainz, Deezer, iTunes', prefill, text => { if (text) ui.coverRun(t, text, tagged && text === prefill ? { artist: t.artist, album: t.album } : {}); });
+    if (!t) return; const tagged = !!(t.artist || t.album), seen = new Set();
+    // album, artist and title are typed in for the user (duplicates dropped); an untagged file falls back to its cleaned file name. Left unchanged, a known album uses the precise artist + album search.
+    const prefill = tagged ? [t.album, t.artist, t.title].filter(x => { const k = String(x || '').trim().toLowerCase(); if (!k || seen.has(k)) return false; seen.add(k); return true; }).join(' ') : cleanName(t.title);
+    ui.kbDialog('Tìm ảnh bìa trực tuyến: chữ này sẽ được gửi tới MusicBrainz, Deezer, iTunes', prefill, text => { if (text) ui.coverRun(t, text, t.album && text === prefill ? { artist: t.artist, album: t.album } : {}); });
   };
   ui.coverRun = async (t, q, hints) => {
     let dead = false; openDlg(); const dlg = ui.dialog = { title: 'Tìm ảnh bìa', body: 'Đang tìm…', buttons: [{ label: 'Hủy', fn: () => { dead = true; } }] }; render('dlg:0'); let r;
     try { r = await c.artSearch(q, hints); } catch (e) { if (dead || ui.dialog !== dlg) return; ui.dialog = null; render(ui.prevKey); return c.toast('Không tìm được ảnh bìa: ' + e.message, 8000); }
     if (dead || ui.dialog !== dlg) return; const fails = Object.keys(r.errors || {});
     if (!r.candidates.length) { ui.dialog = { title: 'Tìm ảnh bìa', body: fails.length ? 'Không tìm thấy ảnh. Không kết nối được: ' + fails.join(', ') + '. Kiểm tra kết nối Internet của TV.' : 'Không tìm thấy ảnh nào cho "' + q + '". Thử bớt chữ hoặc gõ không dấu.', buttons: [{ label: 'Sửa từ khóa', fn: () => ui.coverSearch(t), keep: true }, { label: 'Đóng', fn: () => {} }] }; return render('dlg:0'); }
-    const build = () => h('div', {}, h('div', { class: 'dim', text: 'Chọn ảnh (nguồn: MusicBrainz / Cover Art Archive, Deezer, iTunes). Ảnh thuộc về chủ sở hữu; ứng dụng chỉ nhớ địa chỉ ảnh.' }),
-      h('div', { class: 'covgrid' }, ...r.candidates.map((x, i) => h('div', { class: 'f tile covc', 'data-key': 'cov:' + i, onclick: () => ui.coverPick(t, x) }, h('div', { class: 'tcov small' }, h('img', { src: x.thumb, alt: '' })), h('div', { class: 'tsub', text: x.title }), h('div', { class: 'tsub dim', text: x.source + (x.artist ? ' · ' + x.artist : '') })))));
+    const res = x => (x.px ? x.px + ' x ' + x.px + ' px' : '');   // nominal size of the picture that will be downloaded
+    const build = () => h('div', {}, h('div', { class: 'dim', text: 'Chọn ảnh (độ phân giải = cỡ ảnh sẽ tải về). Ảnh thuộc về chủ sở hữu; app chỉ nhớ địa chỉ ảnh.' }),
+      h('div', { class: 'covgrid' }, ...r.candidates.map((x, i) => h('div', { class: 'f tile covc', 'data-key': 'cov:' + i, onclick: () => ui.coverPick(t, x) }, h('div', { class: 'tcov small' }, h('img', { src: x.thumb, alt: '' })), h('div', { class: 'tsub', text: x.title }), h('div', { class: 'tsub dim', text: x.artist || '' }), h('div', { class: 'covres', text: res(x) }), h('div', { class: 'tsub dim', text: x.source })))));
     ui.dialog = { title: 'Chọn ảnh bìa', build, buttons: [{ label: 'Sửa từ khóa', fn: () => ui.coverSearch(t), keep: true }, { label: 'Đóng', fn: () => {} }] }; render('cov:0');
   };
   ui.coverPick = (t, x) => {
     const sc = c.covers.scopes(t), apply = scope => () => { try { c.setCover(scope, t, x.full); c.toast('Đã đặt ảnh bìa'); } catch (e) { c.toast('Không đặt được ảnh bìa: ' + e.message, 6000); } };
-    const build = () => h('div', { class: 'qrbox' }, h('div', { class: 'tcov', style: 'width:300px;height:300px' }, h('img', { src: x.thumb, alt: '' })), h('div', { class: 'qrtext' }, h('div', { text: x.title }), h('div', { class: 'dim', text: x.source + (x.artist ? ' · ' + x.artist : '') })));
+    const build = () => h('div', { class: 'qrbox' }, h('div', { class: 'tcov', style: 'width:300px;height:300px' }, h('img', { src: x.thumb, alt: '' })), h('div', { class: 'qrtext' }, h('div', { text: x.title }), h('div', { class: 'dim', text: x.artist || '' }), x.px ? h('div', { class: 'covres', text: 'Độ phân giải: ' + x.px + ' x ' + x.px + ' px' }) : null, h('div', { class: 'dim', text: 'Nguồn: ' + x.source })));
     ui.dialog = { title: 'Dùng ảnh này cho…', build, buttons: [{ label: 'Chỉ bài này', fn: apply('track') }, ...(sc.album ? [{ label: 'Cả album của bài này', fn: apply('album') }] : []), ...(sc.dir ? [{ label: 'Cả thư mục của bài này', fn: apply('dir') }] : []), { label: 'Quay lại', fn: () => {} }] }; render('dlg:0');
   };
   ui.coverHide = t => { try { c.setCover('track', t, 'none'); c.toast('Đã ẩn ảnh bìa của bài này'); } catch (e) { c.toast('Không thực hiện được: ' + e.message); } };
@@ -179,11 +182,12 @@
   const setKids = (el, kids) => { el.textContent = ''; for (const k of kids) if (k) el.append(k); };   // replaceChildren is not in Chromium 85
   function render(focusKey) {
     self.G2P.ui.coverReset();
-    let key = focusKey || Focus.key(); const scr = ui.screen; const body = SC[SCREENS[scr]](c, ui);
-    setKids(railEl, [h('div', { id: 'brand' }, 'Kutit', h('span', { text: 'Play' })), ...(scr === 'np' ? [['np', T('nav.np')]] : []).concat(NAV).map(([k, t]) => h('div', { class: 'f nav' + (k === scr ? ' sel' : ''), 'data-key': 'nav:' + k, onclick: () => ui.go(k) }, t)), SC.mini(c, ui)]);
+    let key = focusKey || Focus.key(); const scr = ui.screen; const body = SC[SCREENS[scr]](c, ui), TY = self.G2P.skin.rich();
+    if (TY) { const ek = scr + '|' + ui.npView; if (ui._ek !== ek) { ui._ek = ek; body.classList.add('enter'); } }   /* typography skin: fade the content in when the SCREEN changes (never on a plain re-render) */
+    setKids(railEl, [h('div', { id: 'brand' }, 'Kutit', h('span', { text: 'Play' })), ...(scr === 'np' ? [['np', T('nav.np')]] : []).concat(NAV).map(([k, t]) => h('div', { class: 'f nav' + (k === scr ? ' sel' : ''), 'data-key': 'nav:' + k, onclick: () => ui.go(k) }, ...(TY ? [self.G2P.nowplaying.ico(k === 'lib' ? 'note' : k), h('span', { class: 'nt', text: t })] : [t]))), SC.mini(c, ui)]);
     if (!c.s.toast) ui._toastSeen = ''; const newToast = !!c.s.toast && ui._toastSeen !== c.s.toast; if (c.s.toast) ui._toastSeen = c.s.toast;   /* fade in once per message, not on every re-render */
     setKids(mainEl, [body, c.s.toast ? h('div', { class: 'toast' + (c.s.toastWarn ? ' warn' : '') + (newToast ? ' in' : ''), text: c.s.toast }) : null, ui.dialog ? dialogEl() : null]);
-    Focus.scope = ui.dialog ? mainEl.querySelector('.overlay') : null; if (key === '@row') { const r = mainEl.querySelector('.row.f'); key = r ? r.getAttribute('data-key') : null; } Focus.restore(key); requestAnimationFrame(() => { self.G2P.ui.fitMarquee(document); fitDialogScroll(); });
+    Focus.scope = ui.dialog ? mainEl.querySelector('.overlay') : null; if (key === '@row') { const r = mainEl.querySelector('.row.f'); key = r ? r.getAttribute('data-key') : null; } Focus.restore(key); requestAnimationFrame(() => { if (TY) self.G2P.nowplaying.fit(); self.G2P.ui.fitMarquee(document); fitDialogScroll(); });
   }
   document.addEventListener('keydown', e => {
     const k = e.keyCode; const dirs = { 37: 'left', 38: 'up', 39: 'right', 40: 'down' };

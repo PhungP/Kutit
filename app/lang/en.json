@@ -693,7 +693,6 @@
  "Google Drive · {0} bài · {1}": "Google Drive · {0} {0?track|tracks} · {1}",
  "OneDrive · {0} bài · {1}": "OneDrive · {0} {0?track|tracks} · {1}",
  "Ngôn ngữ giao diện": "Interface language",
- "Lưu ý: bàn phím trên màn hình chỉ gõ được chữ Latin và số (chưa gõ được tiếng Trung/Hàn). Nhật ký lỗi và một số thông báo kỹ thuật giữ nguyên ngôn ngữ gốc.": "Note: the on-screen keyboard only types Latin letters and digits (no Chinese/Korean input yet). The error log and some technical messages stay in their original language.",
  "{0} / {1} / {2}": "{0} / {1} / {2}",
  "Sao lưu / khôi phục (qua điện thoại, mã QR)": "Backup / restore (via your phone, QR code)",
  "Sao lưu": "Back up",
@@ -721,7 +720,6 @@
  "Không tìm thấy ảnh. Không kết nối được: {0}. Kiểm tra kết nối Internet của TV.": "No images found. Could not connect to: {0}. Check the TV’s Internet connection.",
  "Không tìm thấy ảnh nào cho \"{0}\". Thử bớt chữ hoặc gõ không dấu.": "No images found for \"{0}\". Try fewer words or type without accents.",
  "Sửa từ khóa": "Edit search text",
- "Chọn ảnh (nguồn: MusicBrainz / Cover Art Archive, Deezer, iTunes). Ảnh thuộc về chủ sở hữu; ứng dụng chỉ nhớ địa chỉ ảnh.": "Pick an image (sources: MusicBrainz / Cover Art Archive, Deezer, iTunes). Images belong to their owners; the app only remembers the image address.",
  "Chọn ảnh bìa": "Choose cover art",
  "Dùng ảnh này cho…": "Use this image for…",
  "Chỉ bài này": "This track only",
@@ -767,5 +765,16 @@
  "Không phát được: dịch vụ nền của ứng dụng không chạy (không phải do ổ bị rút). Hãy thoát hẳn ứng dụng rồi mở lại.": "Cannot play: the app’s background service is not running (the drive was not unplugged). Quit the app completely and open it again.",
  "RAM dịch vụ (ước lượng từ heap V8, TV không cho đọc RSS): {0} MB (đỉnh {1} MB), heap {2} MB (đỉnh {3} MB)": "Service RAM (estimated from the V8 heap; the TV does not allow reading RSS): {0} MB (peak {1} MB), heap {2} MB (peak {3} MB)",
  "RAM dịch vụ (không đọc được): {0} MB (đỉnh {1} MB), heap {2} MB (đỉnh {3} MB)": "Service RAM (unavailable): {0} MB (peak {1} MB), heap {2} MB (peak {3} MB)",
- "Âm lượng": "Volume"
+ "Âm lượng": "Volume",
+ "Lưu ý: bàn phím trên màn hình chỉ gõ được chữ Latin và số. Nhật ký lỗi và một số thông báo kỹ thuật giữ nguyên ngôn ngữ gốc.": "Note: the on-screen keyboard only types Latin letters and digits. The error log and some technical messages stay in their original language.",
+ "Kiểu giao diện": "Interface style",
+ "Gốc": "Classic",
+ "Typography": "Typography",
+ "Tiếp theo": "Up next",
+ "Xem tất cả": "See all",
+ "Gallery": "Gallery",
+ "Gần đây": "Recent",
+ "Độ phân giải: {0} x {1} px": "Resolution: {0} x {1} px",
+ "Gốc: như bản 1.8.4. Typography: chữ lớn, thanh trái có biểu tượng, focus là ô chữ nhật. Gallery: nền đĩa than, bìa bên phải, hàng \"Gần đây\". Chỉ nạp kiểu đang chọn.": "Classic: the 1.8.4 look. Typography: large type, sidebar icons, a rectangular focus box. Gallery: turntable background, cover on the right, a \"Recent\" row. Only the chosen style is loaded.",
+ "Chọn ảnh (độ phân giải = cỡ ảnh sẽ tải về). Ảnh thuộc về chủ sở hữu; app chỉ nhớ địa chỉ ảnh.": "Pick a picture (resolution = size of the image that will be downloaded). Images belong to their owners; the app only remembers the image address."
 }

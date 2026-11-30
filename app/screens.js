@@ -24,10 +24,11 @@
   // ---- Home: continue listening + a few recent/favourite tracks. Cheap: reads only already-indexed data, no scan, no artwork load.
   function home(c, ui) {
     const t = c.s.track, active = ['Playing', 'Buffering', 'Seeking', 'Preparing'].includes(c.pb.state), LU = self.G2P.libui;
-    const secRows = (id, title, list, n) => list.length ? [h('h2', { class: 'mt', text: title }), ...list.slice(0, n).map(x => h('div', { class: 'f row', 'data-key': 'h:' + id + ':' + x.id, onclick: () => ui.trackMenu(x, list) }, h('span', {}, h('div', { text: (c.lib.isFav(x.id) ? '♥ ' : '') + x.title }), h('div', { class: 'sub dim', style: 'font-size:22px', text: [x.artist, x.album].filter(Boolean).join(' · ') })), h('span', { class: 'dim', style: 'font-size:22px', text: fmt(x.dur) })))] : [];
+    const TY = self.G2P.skin.rich(); let budget = TY ? 5 : 1e9;   /* typography skin: at most 5 list rows in total so Home fits one screen */
+    const secRows = (id, title, list, n) => { n = Math.min(n, budget, list.length); budget -= n; return n > 0 ? [h('h2', { class: 'mt', text: title }), ...list.slice(0, n).map(x => h('div', { class: 'f row', 'data-key': 'h:' + id + ':' + x.id, onclick: () => ui.trackMenu(x, list) }, h('span', {}, h('div', { text: (c.lib.isFav(x.id) ? '♥ ' : '') + x.title }), h('div', { class: 'sub dim', style: 'font-size:22px', text: [x.artist, x.album].filter(Boolean).join(' · ') })), h('span', { class: 'dim', style: 'font-size:22px', text: fmt(x.dur) })))] : []; };
     const empty = c.lib.size === 0;
     return h('div', {}, h('h1', { text: 'Trang chủ' }),
-      t ? h('div', { class: 'f card', 'data-key': 'h:continue', 'data-first': '', onclick: () => ui.go('np', true) }, h('div', {}, h('div', { class: 'sub', text: active ? 'Đang phát' : 'Tiếp tục nghe' }), h('div', { class: 'name', text: t.title }), h('div', { class: 'sub', text: [t.artist, c.selected ? 'Loa: ' + c.displayName(c.selected) : 'chưa chọn loa'].filter(Boolean).join(' · ') })), h('span', { class: 'badge', text: c.stateText() }))
+      t ? h('div', { class: 'f card' + (TY ? ' hero' : ''), 'data-key': 'h:continue', 'data-first': '', onclick: () => ui.go('np', true) }, h('div', {}, h('div', { class: TY ? 'eyebrow' : 'sub', text: active ? 'Đang phát' : 'Tiếp tục nghe' }), h('div', { class: 'name', text: t.title }), h('div', { class: 'sub', text: [t.artist, c.selected ? 'Loa: ' + c.displayName(c.selected) : 'chưa chọn loa'].filter(Boolean).join(' · ') })), h('span', { class: 'badge', text: c.stateText() }))
         : empty ? h('div', { class: 'f card', 'data-key': 'h:addsrc', 'data-first': '', onclick: () => ui.go('src', true) }, h('div', {}, h('div', { class: 'name', text: 'Thêm nhạc của bạn' }), h('div', { class: 'sub', text: 'Cắm USB rồi quét trong mục Nguồn.' })))
         : h('div', { class: 'f card', 'data-key': 'h:browse', 'data-first': '', onclick: () => ui.go('lib', true) }, h('div', {}, h('div', { class: 'name', text: 'Chọn nhạc để nghe' }), h('div', { class: 'sub', text: c.lib.size + ' bài trong thư viện' }))),
       !c.selected ? h('div', { class: 'f card', 'data-key': 'h:spk', onclick: () => ui.go('spk', true) }, h('div', {}, h('div', { class: 'name', text: 'Chưa chọn loa' }), h('div', { class: 'sub', text: 'Chọn loa trong mục Loa để bắt đầu phát.' }))) : null,
@@ -45,7 +46,7 @@
   // ---- Mini player in the rail: visible whenever a track is loaded and Now Playing is not on screen
   function mini(c, ui) {
     const t = c.s.track; if (!t || ui.screen === 'np') return null;
-    return h('div', { class: 'f mini', 'data-key': 'nav:np', onclick: () => ui.go('np', true) }, h('div', { class: 'dim', style: 'font-size:20px', text: c.stateText() }), self.G2P.ui.marquee(t.title, 'mt1'));
+    return h('div', { class: 'f mini', 'data-key': 'nav:np', onclick: () => ui.go('np', true) }, h('div', { class: 'dim', style: 'font-size:20px', text: c.stateText() }), self.G2P.ui.marquee(t.title, 'mt1'), (() => { if (!self.G2P.skin.rich()) return null; const f = [String(t.fmt || '').toUpperCase(), t.bits ? t.bits + ' bit' : '', t.sr ? (t.sr / 1000).toString().replace('.', ',') + ' kHz' : ''].filter(Boolean).join(' · '); return f ? h('div', { class: 'mfmt', text: f }) : null; })());
   }
   const S = { nowPlaying, library, speakers, settings, home, playlists, sources, mini };
   (self.G2P = self.G2P || {}).screens = S;

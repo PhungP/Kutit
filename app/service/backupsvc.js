@@ -6,8 +6,6 @@ const TTL = 10 * 60 * 1000, MAX_ITEMS = 4, MAX_BODY = 3 * 1024 * 1024 + 4096;
 const TX = {
   vi: { t: 'Khôi phục dữ liệu KutitPlay', pick: 'Chọn tệp sao lưu (.json) đã tải trước đó:', send: 'Gửi lên TV', ok: 'Đã gửi. Hãy xác nhận trên màn hình TV.', bad: 'Không gửi được: ', exp: 'Phiên đã hết hạn. Mở lại cửa sổ mã QR trên TV.', note: 'Tệp không chứa mật khẩu hay mã đăng nhập đám mây.' },
   en: { t: 'Restore KutitPlay data', pick: 'Choose the backup file (.json) you saved earlier:', send: 'Send to TV', ok: 'Sent. Confirm on the TV screen.', bad: 'Could not send: ', exp: 'This session has expired. Open the QR window on the TV again.', note: 'The file contains no passwords or cloud sign-in tokens.' },
-  zh: { t: '恢复 KutitPlay 数据', pick: '选择之前保存的备份文件（.json）：', send: '发送到电视', ok: '已发送。请在电视屏幕上确认。', bad: '发送失败：', exp: '会话已过期，请在电视上重新打开二维码窗口。', note: '文件不包含密码或云盘登录令牌。' },
-  ko: { t: 'KutitPlay 데이터 복원', pick: '이전에 저장한 백업 파일(.json)을 선택하세요:', send: 'TV로 보내기', ok: '전송했습니다. TV 화면에서 확인하세요.', bad: '전송하지 못했습니다: ', exp: '세션이 만료되었습니다. TV에서 QR 창을 다시 여세요.', note: '파일에는 비밀번호나 클라우드 로그인 토큰이 없습니다.' },
 };
 const esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
 function restorePage(lang) {

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Checks a translation table against app/lang/keys.json.  Usage: node scripts/i18n-check.js <en|zh|ko>
+// Checks a translation table against app/lang/keys.json.  Usage: node scripts/i18n-check.js <en>
 // keys.json = { keys: [Vietnamese texts, templates use {0},{1}], examples: { "<template or text>": "<a real composed Vietnamese string it must match>" } }
-const fs = require('fs'), path = require('path'); const lang = process.argv[2]; if (!['en', 'zh', 'ko'].includes(lang)) { console.error('usage: i18n-check.js <en|zh|ko>'); process.exit(2); }
+const fs = require('fs'), path = require('path'); const lang = process.argv[2]; if (!['en'].includes(lang)) { console.error('usage: i18n-check.js <en>'); process.exit(2); }
 const dir = path.join(__dirname, '..', 'app', 'lang'); const K = JSON.parse(fs.readFileSync(path.join(dir, 'keys.json'), 'utf8')); let T; try { T = JSON.parse(fs.readFileSync(path.join(dir, lang + '.json'), 'utf8')); } catch (e) { console.error('cannot read ' + lang + '.json: ' + e.message); process.exit(1); }
 const I = require('../app/i18n.js'); const problems = [];
 const phset = s => [...String(s).matchAll(/\{(\d+)(?:\?[^|}]*\|[^}]*)?\}/g)].map(m => m[1]).sort().filter((x, i, a) => a.indexOf(x) === i).join(',');

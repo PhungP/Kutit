@@ -29,7 +29,7 @@ Ràng buộc giữ nguyên: TV tự làm giao diện, thư viện, quét USB, SS
 | Hàng đợi (sửa, lưu, khôi phục), danh sách phát (tạo/sửa/sao chép/xóa/sắp xếp) | **TV** | Một trường hợp "Phát từ bài này" báo lỗi chưa lấy được thông báo chính xác |
 | Bìa album dạng lưới (DLNA URL + ảnh nhúng), thư mục dạng lưới có bìa | Test | 1.6.1 vừa cài; chờ xác nhận. Chưa đọc `folder.jpg` |
 | Tìm ảnh bìa trực tuyến (MusicBrainz/CAA, Deezer, iTunes), đặt theo bài/album/thư mục, ẩn, hoàn tác | Test | 1.7.0. Gọi thật 3 API bằng truy vấn mẫu OK; chưa thử trên TV, chưa đo tỷ lệ tìm thấy nhạc Việt |
-| Giao diện Tiếng Việt / English / 中文 / 한국어 | **TV** (báo OK ở 1.5.0) | Bản dịch zh/ko do máy dịch, chưa người bản ngữ duyệt; bàn phím ảo chỉ Latin/số |
+| Giao diện Tiếng Việt / English | **TV** (báo OK ở 1.5.0) | Từ 1.9.0: đã bỏ tiếng Trung và tiếng Hàn để đơn giản và giảm dung lượng (người từng chọn zh/ko tự về Tiếng Việt); bàn phím ảo chỉ Latin/số |
 | Chống lưu ảnh OLED | **TV** một phần | Làm tối nửa màn hình chưa kiểm được (bảo vệ màn hình của Samsung chạy trước) |
 | Lời bài hát (.lrc/.txt, nhúng, đồng bộ) | Test | Người dùng không có tệp để thử |
 | Codec/định dạng: MP3, FLAC, WAV, DSF | **TV** | |
@@ -51,7 +51,7 @@ EQ, ReplayGain, tuyên bố bit-perfect, chuyển mã, "AI" (cần khóa API và
 1. Thử Google Drive/OneDrive bằng tài khoản thật (cần người dùng; xem `CLOUD_SETUP.md`).
 2. Thử WebDAV với NAS thật; M4A/ALAC/OGG/Opus/DFF và lời bài hát khi có tệp.
 3. Xác nhận trên TV: ảnh bìa album/thư mục (1.6.1), IndexedDB và sao lưu/khôi phục (1.6.0), thử lại 701 (1.4.1).
-4. Người bản ngữ duyệt bản dịch Trung/Hàn; kiểm phông CJK trên TV.
+4. Kiểm giao diện Typography-first trên TV thật (chữ HOA có dấu, tương phản chữ mờ trên OLED, độ đậm phông SamsungOne).
 5. Lấy thông báo chính xác của lỗi "Hàng đợi → phát từ bài này" nếu tái hiện.
 6. Quét DLNA >9.000 bài thật nếu có máy chủ đủ lớn.
 Chưa có commit/tag/phát hành nào được thực hiện.

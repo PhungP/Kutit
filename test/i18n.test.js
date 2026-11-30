@@ -1,6 +1,6 @@
 const test = require('node:test'), assert = require('node:assert/strict'); const I = require('../app/i18n.js');
 test('brand is KutitPlay; every English key exists in Vietnamese and vice versa; unknown key falls back to itself', () => {
-  assert.equal(I.BRAND, 'KutitPlay'); for (const l of ['en', 'zh', 'ko']) assert.deepEqual(Object.keys(I.TABLE[l]).filter(k => /^(nav|about)\./.test(k)).sort(), Object.keys(I.TABLE.vi).sort(), l);
+  assert.equal(I.BRAND, 'KutitPlay'); for (const l of ['en']) assert.deepEqual(Object.keys(I.TABLE[l]).filter(k => /^(nav|about)\./.test(k)).sort(), Object.keys(I.TABLE.vi).sort(), l);
   assert.equal(I.T('nav.np'), 'Đang phát'); assert.equal(I.T('no.such.key'), 'no.such.key');
 });
 test('no user-visible GRAPE2Play left in app/ (internal ids allowed)', () => {
@@ -19,7 +19,7 @@ test('official developer information is exact (name, GitHub, copyright) and used
 
 test('language files: JSON complete (checker), JS wrapper in sync, loaded by index.html, template engine translates composed strings and falls back to Vietnamese', () => {
   const fs = require('node:fs'), path = require('node:path'), cp = require('node:child_process'), root = path.join(__dirname, '..'), dir = path.join(root, 'app', 'lang'), html = fs.readFileSync(path.join(root, 'app', 'index.html'), 'utf8');
-  for (const l of ['en', 'zh', 'ko']) {
+  for (const l of ['en']) {
     const r = cp.spawnSync(process.execPath, [path.join(root, 'scripts', 'i18n-check.js'), l], { encoding: 'utf8' }); assert.equal(r.status, 0, l + ': ' + r.stdout.slice(0, 1500));
     const js = fs.readFileSync(path.join(dir, l + '.js'), 'utf8'), json = JSON.parse(fs.readFileSync(path.join(dir, l + '.json'), 'utf8')); assert.ok(js.includes(JSON.stringify(json)), l + '.js is stale: run node scripts/i18n-build.js'); assert.ok(html.includes('src="lang/' + l + '.js"'), l + ' not loaded by index.html');
   }

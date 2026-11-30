@@ -1,0 +1,29 @@
+@import url("ui-typo.css");
+/* ---- Gallery skin: purple pill navigation, cover on the right, title + artist stacked, FLAC chip, a "Recent" row of cover tiles. Built on ui-typo.css. ---- */
+:root{--accent:#7c5cff;--accent-ink:#fff;--r:10px;--bg:#0b0b0e}
+html,body{background:#0b0b0e url(img/vinyl.svg) no-repeat right -420px top -200px/1250px 1250px}
+#rail{background:rgba(8,8,11,.92)}
+.nav{border-radius:999px;padding:16px var(--s3)}
+.nav.sel{background:var(--accent);color:#fff;box-shadow:none}.nav.focus{color:var(--text);box-shadow:inset 0 0 0 3px #fff}.nav.sel.focus{color:#fff;box-shadow:inset 0 0 0 3px #fff}
+.mini{margin-top:auto}
+/* Now Playing */
+.np-gallery .npmain{gap:48px}
+.np-gallery .art{width:380px;height:380px;margin-top:0;align-self:flex-start;border-radius:var(--r)}
+.np-gallery .title{max-height:170px}
+.np-gallery .top .artist{font-size:56px;font-weight:700;color:var(--text2);line-height:1.12}
+.np-gallery .top .album{font-size:34px;color:var(--text2);margin-top:2px}
+.np-gallery .top .meta{margin-top:var(--s1);gap:0 var(--s2);align-items:center;font-size:var(--fs-small);letter-spacing:.06em;text-transform:none;font-weight:400;color:var(--text2)}
+.np-gallery .meta .sep{display:none}.np-gallery .meta span:first-child{border:2px solid var(--text2);border-radius:6px;padding:2px 12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.np-gallery .meta .hi{color:var(--accent);font-weight:700}
+.seek .bar{height:6px;overflow:visible}.seek .bar>i{position:relative}.seek .bar>i::after{content:"";position:absolute;right:-11px;top:-8px;width:22px;height:22px;border-radius:50%;background:#fff}
+.np-gallery .ctlrow.main{gap:40px}
+.np-gallery .ctlrow.sub{margin-left:-10px}
+/* Recent row */
+.np-gallery .upnext{padding-top:var(--s2)}
+.np-gallery .urow{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:var(--s1)}
+.np-gallery .ulabel{font-size:var(--fs-lg);font-weight:700}
+.np-gallery .ulist{align-items:flex-start;gap:var(--s2)}
+.np-gallery .rc{flex:1;min-width:0;padding:6px;border-radius:var(--r)}
+.np-gallery .rc .uth{width:100%;height:150px}
+.np-gallery .rc .un1{margin-top:var(--s1)}
+.np-gallery .rc.focus{box-shadow:inset 0 0 0 3px var(--accent)}
