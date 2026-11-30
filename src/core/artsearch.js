@@ -3,7 +3,7 @@
 (function () {
   const MB = 'https://musicbrainz.org/ws/2/', CAA = 'https://coverartarchive.org/release-group/', DZ = 'https://api.deezer.com/search/', IT = 'https://itunes.apple.com/search';
   const IMG_HOSTS = [/^coverartarchive\.org$/, /^([a-z0-9-]+\.)?archive\.org$/, /^([a-z0-9-]+\.)?dzcdn\.net$/, /^([a-z0-9-]+\.)?mzstatic\.com$/];
-  const imageUrlOk = u => { try { const x = new URL(u); return x.protocol === 'https:' && !x.username && !x.password && IMG_HOSTS.some(r => r.test(x.hostname)); } catch (e) { return false; } };
+  const imageUrlOk = u => { try { const x = new URL(u); return x.protocol === 'https:' && !x.username && !x.password && x.port === '' && IMG_HOSTS.some(r => r.test(x.hostname)); } catch (e) { return false; } };
   const clip = (s, n) => String(s === undefined || s === null ? '' : s).replace(/[\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n || 120);
   const lucene = s => clip(s).replace(/([+\-&|!(){}\[\]^"~*?:\\\/])/g, '\\$1');
   const enc = encodeURIComponent;

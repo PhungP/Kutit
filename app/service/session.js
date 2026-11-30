@@ -9,7 +9,7 @@ function createSession(deps) {
   const d = Object.assign({ now: Date.now, pollMs: 1500, backoffMs: [1000, 2000, 4000, 8000, 15000], maxRecoveries: 5, failLimit: 3, rediscoverEveryMs: 10000, seekSettleMs: 300, stopGraceMs: 8000, busyBackoffMs: [500, 1000, 1500, 2000] }, deps);
   const q = new Queue();
   const S = { status: 'idle', desired: 'stopped', renderer: null, track: null, index: -1, position: 0, duration: 0, lastGoodPos: 0, speaker: 'STOPPED', volume: null, mute: null, recoveries: 0, error: '', events: [], seq: 0, updated: 0 };
-  let stopUntil = 0, stopsSent = 0, client = null, timer = null, busy = Promise.resolve(), fails = 0, nextRecoveryAt = 0, lastRediscover = 0, pendingSeek = 0, mediaRef = null, tickBusy = false, gen = 0;
+  let stopUntil = 0, stopsSent = 0, client = null, timer = null, busy = Promise.resolve(), fails = 0, nextRecoveryAt = 0, lastRediscover = 0, pendingSeek = 0, seekTries = 0, mediaRef = null, tickBusy = false, gen = 0;
   const ev = function (m) { S.events.push({ t: d.now(), m: m }); if (S.events.length > 100) S.events.shift(); S.seq++; };
   const locked = function (fn) { const r = busy.then(fn, fn); busy = r.then(function () {}, function () {}); return r; };      // one command/tick at a time
   const mkClient = function () { client = av.client({ services: S.renderer.services }, d.http, { retries: 1, timeoutMs: 6000 }); };
@@ -31,7 +31,7 @@ function createSession(deps) {
   }
   async function playCurrent(startPos) {
     const t = q.current(); if (!t) { S.status = 'stopped'; S.desired = 'stopped'; ev('queue empty'); return false; }
-    S.track = t; S.index = q.items.findIndex(function (x) { return x.id === t.id; }); S.status = S.recoveries ? 'recovering' : 'preparing'; S.startedAt = d.now(); S.desired = 'playing'; S.position = startPos || 0; S.lastGoodPos = startPos || 0; S.duration = t.dur || 0; pendingSeek = startPos > 5 ? startPos : 0;
+    S.track = t; S.index = q.items.findIndex(function (x) { return x.id === t.id; }); S.status = S.recoveries ? 'recovering' : 'preparing'; S.startedAt = d.now(); S.desired = 'playing'; S.position = startPos || 0; S.lastGoodPos = startPos || 0; S.duration = t.dur || 0; pendingSeek = startPos > 5 ? startPos : 0; seekTries = 0;
     let m; try { m = await d.urlFor(t, S.renderer); } catch (e) { S.status = 'error'; S.error = 'cannot serve file: ' + e.message; ev(S.error); S.desired = 'stopped'; return false; }
     dropMedia(); mediaRef = m;
     const didl = av.didl({ id: String(t.id).slice(0, 24), title: t.title || '', artist: t.artist || '', album: t.album || '', mime: t.mime, url: m.url, pn: t.pn });
@@ -68,17 +68,18 @@ function createSession(deps) {
       }
       if (S.desired !== 'playing') { if (S.desired === 'paused') { client.pause(); } else { S.desired = 'playing'; ev('playing started on the speaker: adopting it'); } }
       if (S.recoveries && S.status !== 'playing') ev('playback recovered');
-      S.status = 'playing'; if (pendingSeek) { const to = pendingSeek; pendingSeek = 0; if (d.seekSettleMs) await new Promise(function (r) { setTimeout(r, d.seekSettleMs); }); const sk = await client.seek(to); ev(sk.ok ? 'resumed at ' + Math.round(to) + 's' : 'seek failed: ' + why(sk)); } else { S.lastGoodPos = S.position; if (S.position > 20) S.recoveries = 0; }
+      S.status = 'playing'; if (pendingSeek) { const to = pendingSeek; pendingSeek = 0; if (d.seekSettleMs) await new Promise(function (r) { setTimeout(r, d.seekSettleMs); }); const sk = await client.seek(to); ev(sk.ok ? 'resumed at ' + Math.round(to) + 's' : 'seek failed: ' + why(sk)); if (!sk.ok && ++seekTries < 3) pendingSeek = to; } else { S.lastGoodPos = S.position; if (S.position > 20) S.recoveries = 0; }
     } else if (t.state === 'TRANSITIONING') { if (S.desired === 'playing') S.status = S.recoveries ? 'recovering' : 'buffering'; }
     else if (t.state === 'PAUSED_PLAYBACK') {
       if (S.desired === 'paused') { S.status = 'paused'; S.lastGoodPos = S.position || S.lastGoodPos; }
       else if (S.desired === 'playing') {
         if ((S.position || 0) < 2 && S.lastGoodPos > 5) await recover('stream dropped, speaker paused at 0');          // the JBL signature after it resets the connection
+        else if ((S.status === 'preparing' || S.status === 'recovering') && d.now() - S.startedAt >= 15000) await recover('speaker stayed paused after Play');
         else if (S.status !== 'preparing' && S.status !== 'recovering') { S.desired = 'paused'; S.status = 'paused'; ev('paused on the speaker'); }
       }
     } else if (t.state === 'STOPPED' || t.state === 'NO_MEDIA_PRESENT') {
       if (S.desired === 'playing') { if (S.status === 'preparing' && d.now() - S.startedAt < 15000) { /* just asked to play */ } else if (endOfTrack()) await advance(); else await recover('speaker stopped early'); }
-      else if (S.status !== 'idle') S.status = 'stopped';
+      else if (S.status !== 'idle' && S.status !== 'error') S.status = 'stopped';
     }
   }
   const guardedTick = function () { if (tickBusy) return Promise.resolve(); tickBusy = true; return locked(tick).then(function () { tickBusy = false; }, function (e) { tickBusy = false; ev('tick error: ' + (e && e.message)); }); };
@@ -87,6 +88,7 @@ function createSession(deps) {
   const api = {
     state: S, queue: q, tick: guardedTick,
     start: function (o) { return locked(async function () {
+      if (client && S.renderer && o.renderer && S.renderer.udn && o.renderer.udn && S.renderer.udn !== o.renderer.udn) { const old = client; try { await Promise.race([old.stop(), new Promise(function (r) { setTimeout(r, 2500); })]); ev('stopped the previous speaker'); } catch (e) {} }
       S.renderer = o.renderer; mkClient(); q.setShuffle(false); q.set(o.tracks, o.tracks[o.index || 0].id); q.setRepeat(o.repeat || 'off'); if (o.shuffle) { q.setShuffle(true); q.set(o.tracks, o.tracks[o.index || 0].id); }
       S.recoveries = 0; S.error = ''; fails = 0; nextRecoveryAt = 0; gen++; const ok = await playCurrent(o.startPos || 0); startTimer(); return ok; }); },
     pause: function () { return locked(async function () { if (!client) return false; S.desired = 'paused'; const r = await client.pause(); if (!r.ok) ev('pause failed: ' + why(r)); return r.ok; }); },
@@ -94,7 +96,7 @@ function createSession(deps) {
     stop: function () { return locked(async function () { if (!client) return false; S.desired = 'stopped'; const r = await client.stop(); S.status = 'stopped'; S.position = 0; dropMedia(); stopUntil = d.now() + d.stopGraceMs; stopsSent = 1; ev('stopped by user'); return r.ok; }); },
     next: function () { return locked(async function () { if (!client) return false; const nx = q.next(false); if (!nx) { ev('no next track'); return false; } S.recoveries = 0; return playCurrent(0); }); },
     prev: function () { return locked(async function () { if (!client) return false; const r = q.prev(S.position); if (!r) return false; S.recoveries = 0; if (r.restart && S.position > 3) { const sk = await client.seek(0); return sk.ok; } return playCurrent(0); }); },
-    seekTo: function (sec) { return locked(async function () { if (!client) return false; const to = Math.max(0, Math.min(S.duration ? S.duration - 1 : sec, sec)); const r = await client.seek(to); if (r.ok) { S.position = to; S.lastGoodPos = to; } else ev('seek failed: ' + why(r)); return r.ok; }); },
+    seekTo: function (sec) { return locked(async function () { if (!client) return false; const to = Math.max(0, Math.min(S.duration ? S.duration - 1 : sec, sec)); const r = await client.seek(to); if (r.ok) { S.position = to; S.lastGoodPos = to; pendingSeek = 0; } else ev('seek failed: ' + why(r)); return r.ok; }); },
     setVolume: function (v) { return locked(async function () { if (!client) return false; const r = await client.setVolume(v); if (r.ok) S.volume = Math.max(0, Math.min(100, Math.round(v))); return r.ok; }); },
     setMute: function (m) { return locked(async function () { if (!client) return false; const r = await client.setMute(!!m); if (r.ok) S.mute = !!m; return r.ok; }); },
     refreshAudio: function () { return locked(async function () { if (!client) return; const v = await client.getVolume(); if (v.ok) S.volume = v.volume; const m = await client.getMute(); if (m.ok) S.mute = m.mute; }); },

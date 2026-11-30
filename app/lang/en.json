@@ -732,7 +732,6 @@
  "Tìm ảnh bìa trực tuyến": "Find cover art online",
  "Bỏ ảnh bìa đã chọn (dùng ảnh gốc)": "Remove the chosen cover (use the original)",
  "Ẩn ảnh bìa của bài này": "Hide this track’s cover art",
- "Đã bỏ ảnh bìa đã chọn": "Chosen cover removed",
  "Ổ USB đã rút (bài còn trong thư viện)": "Unplugged USB drives (tracks still in the library)",
  "USB đã rút · {0}": "USB unplugged · {0}",
  "Ổ USB đã rút · {0}": "Unplugged USB drive · {0}",
@@ -776,5 +775,10 @@
  "Gần đây": "Recent",
  "Độ phân giải: {0} x {1} px": "Resolution: {0} x {1} px",
  "Gốc: như bản 1.8.4. Typography: chữ lớn, thanh trái có biểu tượng, focus là ô chữ nhật. Gallery: nền đĩa than, bìa bên phải, hàng \"Gần đây\". Chỉ nạp kiểu đang chọn.": "Classic: the 1.8.4 look. Typography: large type, sidebar icons, a rectangular focus box. Gallery: turntable background, cover on the right, a \"Recent\" row. Only the chosen style is loaded.",
- "Chọn ảnh (độ phân giải = cỡ ảnh sẽ tải về). Ảnh thuộc về chủ sở hữu; app chỉ nhớ địa chỉ ảnh.": "Pick a picture (resolution = size of the image that will be downloaded). Images belong to their owners; the app only remembers the image address."
+ "Chọn ảnh (độ phân giải = cỡ ảnh sẽ tải về). Ảnh thuộc về chủ sở hữu; app chỉ nhớ địa chỉ ảnh.": "Pick a picture (resolution = size of the image that will be downloaded). Images belong to their owners; the app only remembers the image address.",
+ "Đã đặt ảnh bìa nhưng chưa lưu được (bộ nhớ đầy): ảnh sẽ mất khi mở lại app": "Cover set, but it could not be saved (storage full): it will be lost when the app restarts",
+ "Đã ẩn ảnh bìa nhưng chưa lưu được (bộ nhớ đầy): sẽ hiện lại khi mở lại app": "Cover hidden, but it could not be saved (storage full): it will reappear when the app restarts",
+ "Đã bỏ ảnh bìa đã chọn cho cả album": "Removed the cover chosen for the whole album",
+ "Đã bỏ ảnh bìa đã chọn cho cả thư mục": "Removed the cover chosen for the whole folder",
+ "Đã bỏ ảnh bìa đã chọn cho bài này": "Removed the cover chosen for this track"
 }

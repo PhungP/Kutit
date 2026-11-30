@@ -1,57 +1,73 @@
-# Trạng thái tính năng — KutitPlay 1.7.1 (Samsung S95B, Tizen 6.5)
+# Trạng thái tính năng — KutitPlay 1.9.1 (Samsung S95B, Tizen 6.5) — đồng bộ sau kiểm toán 01/12/2026
 
-Ký hiệu độ tin cậy: **TV** = người dùng xác nhận trên TV thật · **Test** = test Node / trình duyệt xem trước, *chưa* thử trên TV · **Giả** = chỉ thử với máy chủ giả · **—** = chưa làm.
-Ràng buộc giữ nguyên: TV tự làm giao diện, thư viện, quét USB, SSDP, UPnP/SOAP, máy chủ HTTP và phát tới loa mạng (JBL L75ms đã thử); gửi tệp gốc, **không chuyển mã**; không EQ, ReplayGain hay tuyên bố bit-perfect; không dùng Android box/PC/NAS làm trung gian phát.
+**Nhãn trạng thái (đọc kỹ, không suy diễn):**
+- **TV VERIFIED** — người dùng xác nhận trên TV thật (S95B + JBL L75ms).
+- **NODE TESTED** — có test tự động trên Node (dev dùng **Node 26**; TV chạy Node 12.16.3, **chưa chạy test trên Node 12**), chưa thử trên TV.
+- **BROWSER PREVIEW** — xem/đo trong trình duyệt xem trước 1920×1080 (không có loa, không có dịch vụ nền thật).
+- **MOCKED** — chỉ thử với máy chủ/loa/mạng giả.
+- **NOT VERIFIED** — chưa thử, hoặc chưa có người xác nhận.
+- **KNOWN LIMITATION** — giới hạn đã biết (nền tảng hoặc thiết kế), xem `KNOWN_LIMITATIONS.md`.
+
+Ràng buộc giữ nguyên: TV tự làm giao diện, thư viện, quét USB, SSDP, UPnP/SOAP, máy chủ HTTP và phát tới loa mạng; gửi tệp gốc, **không chuyển mã**; không EQ, ReplayGain hay tuyên bố bit-perfect; không dùng Android box/PC/NAS làm trung gian phát.
 
 ## Phát nhạc và loa
 | Tính năng | Trạng thái | Ghi chú |
 |---|---|---|
-| Tìm/chọn loa UPnP, xác minh 6 mức, loa mặc định, đổi tên (tên có sẵn), quên loa | **TV** | Nhập tên loa bằng remote chưa hỗ trợ |
-| Phát/Tạm dừng/Dừng/Trước/Sau/Tua/Lặp/Xáo/Âm lượng/Tắt tiếng/Home/tắt-bật JBL/rút USB | **TV** | Nhóm 1 và 5 đạt |
-| Ngắt kết nối loa: dừng loa, báo trạng thái "Đang dùng/Chưa chọn loa" | **TV** | Sửa ở 1.1.8 |
-| Thử lại tự động khi loa báo 701/705 ngay sau khi cài lại app | Test | 1.4.1; chưa thử lại trên TV |
-| Tự phục hồi khi loa ngắt luồng / Home / đổi mạng | **TV** (đo ≈4–6 s) | Từ 1.0.0; TV standby thì nhạc dừng (giới hạn nền tảng) |
+| Tìm/chọn loa UPnP, xác minh 6 mức, loa mặc định, đổi tên (tên có sẵn), quên loa | TV VERIFIED | Nhập tên loa bằng remote chưa hỗ trợ |
+| Phát/Tạm dừng/Dừng/Trước/Sau/Tua/Lặp/Xáo/Âm lượng/Tắt tiếng/tắt-bật JBL/rút USB | TV VERIFIED | Từ các bản trước; không đổi ở 1.9.0 |
+| Tự phục hồi khi loa ngắt luồng / bấm Home / đổi mạng (≈4–6 s) | TV VERIFIED + KNOWN LIMITATION | JBL tự reset luồng khi bấm Home (nhạc khựng vài giây rồi tiếp tục — người dùng quan sát lại ở 1.9.0); TV standby thì nhạc dừng |
+| Thử lại tự động khi loa báo 701/705 | NODE TESTED | Chưa thử lại trên TV kể từ 1.4.1 |
+| **Bản 1.9.1 (đã cài lên TV, chưa có xác nhận từng mục):** dừng loa cũ khi chuyển loa; giữ trạng thái `error`; phục hồi khi kẹt PAUSED sau Play; UI về Stopped khi dịch vụ khởi động lại; thử lại lệnh tua 701; tua người dùng thắng tua khôi phục | NODE TESTED (fake renderer) | 6 test hồi quy `test/audit-playback.test.js`; **NOT VERIFIED trên TV/JBL** (đã cài, chờ người dùng thử) |
+| Thời lượng loa báo sai/không báo gây phát lại; yêu cầu phát chậm > 12 s; xáo+lặp tất cả phát lại đúng bài vừa xong | KNOWN LIMITATION (nghi ngờ, chưa chứng minh trên thiết bị) | Xem `KNOWN_LIMITATIONS.md` |
+| Phát khi USB bị rút giữa chừng, tệp rất lớn, khởi động lại dịch vụ thật | NOT VERIFIED | Chỉ có test giả lập |
 
 ## Nguồn nhạc
 | Nguồn | Trạng thái | Ghi chú |
 |---|---|---|
-| USB (đọc thẻ nhạc, quét tăng dần, bìa nhúng, mã codec) | **TV** | |
-| DLNA/UPnP (MinimServer: 6.453 bài, 437 thư mục; quét, phát, tua, cây thư mục) | **TV** | Trần 9.000 bài (40.000 khi chỉ mục ở IndexedDB) — chưa quét >9.000 bài thật |
-| WebDAV (PROPFIND, Range, proxy có đăng nhập) | Test | **Chưa thử với NAS thật** |
-| Google Drive / OneDrive (đăng nhập qua QR trên điện thoại, quét, phát) | Một phần thật | Người dùng đã thử thật ở 1.7.0: **OneDrive đăng nhập/quét được nhưng không phát được** (lỗi `_svcCap`, đã sửa ở 1.7.1, chưa thử lại); **Google kẹt ở bước dán địa chỉ** (đổi cổng + hướng dẫn ở 1.7.1, chưa xác nhận). `CLOUD_SETUP.md` |
+| USB (đọc thẻ nhạc, quét tăng dần, bìa nhúng, mã codec) | TV VERIFIED | |
+| DLNA/UPnP (MinimServer: 6.453 bài, 437 thư mục; quét, phát, tua, cây thư mục) | TV VERIFIED | Trần 9.000 bài (40.000 khi chỉ mục ở IndexedDB) — chưa quét > 9.000 bài thật |
+| WebDAV (PROPFIND, Range, proxy có đăng nhập) | MOCKED | **Chưa thử với NAS thật** |
+| Google Drive / OneDrive (đăng nhập qua QR trên điện thoại, quét, phát) | MOCKED + NOT VERIFIED | Người dùng đã thử thật ở 1.7.x/1.8.x (đăng nhập được); phát qua proxy sau bản sửa `_svcCap` chưa có xác nhận lại |
 | SMB | — | Không làm |
 
 ## Thư viện và giao diện
 | Tính năng | Trạng thái | Ghi chú |
 |---|---|---|
-| Bài hát/Nghệ sĩ/Album/Thể loại/Yêu thích/Lịch sử/Tìm, sắp xếp, lọc định dạng | **TV** | Không còn đơ ở 6.450 bài (1.1.6) |
-| Danh sách thông minh, thói quen nghe | **TV** | |
-| Hàng đợi (sửa, lưu, khôi phục), danh sách phát (tạo/sửa/sao chép/xóa/sắp xếp) | **TV** | Một trường hợp "Phát từ bài này" báo lỗi chưa lấy được thông báo chính xác |
-| Bìa album dạng lưới (DLNA URL + ảnh nhúng), thư mục dạng lưới có bìa | Test | 1.6.1 vừa cài; chờ xác nhận. Chưa đọc `folder.jpg` |
-| Tìm ảnh bìa trực tuyến (MusicBrainz/CAA, Deezer, iTunes), đặt theo bài/album/thư mục, ẩn, hoàn tác | Test | 1.7.0. Gọi thật 3 API bằng truy vấn mẫu OK; chưa thử trên TV, chưa đo tỷ lệ tìm thấy nhạc Việt |
-| Giao diện Tiếng Việt / English | **TV** (báo OK ở 1.5.0) | Từ 1.9.0: đã bỏ tiếng Trung và tiếng Hàn để đơn giản và giảm dung lượng (người từng chọn zh/ko tự về Tiếng Việt); bàn phím ảo chỉ Latin/số |
-| Chống lưu ảnh OLED | **TV** một phần | Làm tối nửa màn hình chưa kiểm được (bảo vệ màn hình của Samsung chạy trước) |
-| Lời bài hát (.lrc/.txt, nhúng, đồng bộ) | Test | Người dùng không có tệp để thử |
-| Codec/định dạng: MP3, FLAC, WAV, DSF | **TV** | |
-| M4A, ALAC, AAC, OGG, Opus, DFF | Test | Chỉ có tệp mẫu Node; người dùng không dùng |
-| Cài đặt theo nhóm, nhật ký lỗi (đã che bí mật), kiểm cập nhật, kiểm mạng, Giới thiệu | **TV** | Chưa cấu hình kho GitHub cho kiểm cập nhật |
-| Nhà phát triển / liên kết GitHub | **TV** | Mở trình duyệt hoặc hộp thoại địa chỉ |
+| Bài hát/Nghệ sĩ/Album/Thể loại/Yêu thích/Lịch sử/Tìm, sắp xếp, lọc định dạng; danh sách thông minh; thói quen nghe | TV VERIFIED | Không đơ ở 6.450 bài |
+| Hàng đợi (sửa, lưu, khôi phục), danh sách phát | TV VERIFIED | Một trường hợp "Phát từ bài này" báo lỗi chưa lấy được thông báo chính xác |
+| **Kiểu giao diện** Gốc / Typography / Gallery (Cài đặt → Giao diện), nhớ lựa chọn sau khi thoát app | TV VERIFIED (người dùng thử 1.9.0: đổi kiểu, nhớ lựa chọn, Gallery OK, Typography OK sau chỉnh) | Đổi kiểu **khi đang phát nhạc thật** chưa thử riêng (trình duyệt xem trước không có loa); kiểm: 30 lần đổi không thêm listener `document/window`, không `setInterval`, DOM ổn định, trạng thái phát không đổi — BROWSER PREVIEW |
+| Classic giữ nguyên 1.8.4 | NODE TESTED + diff | Hàm dựng Đang phát giống hệt 1.8.4 (so sánh mã); CSS khác 1.8.4 ở 3 quy tắc (bỏ phông CJK, hộp tìm ảnh bìa mới) |
+| Typography/Gallery với tên bài/album/nghệ sĩ dài, thiếu metadata, thiếu ảnh bìa, tên có dấu | BROWSER PREVIEW | Đáy ≤ 1016 px, tiêu đề tự co 104→40 px không cắt; chữ chạy cho dòng quá dài |
+| Độ tương phản (WCAG) | BROWSER PREVIEW + KNOWN LIMITATION | Chữ phụ `--dim` 5,8:1; Gallery: chữ phụ trên vệt sáng đĩa ~4:1; chưa đo trên OLED thật |
+| Bìa album dạng lưới (DLNA URL + ảnh nhúng), thư mục dạng lưới có bìa | TV VERIFIED (từ 1.6.1/1.8.x) | Chưa đọc `folder.jpg` |
+| Tìm ảnh bìa trực tuyến (MusicBrainz/CAA, Deezer, iTunes) với từ khóa tự điền, độ phân giải và nguồn từng ảnh | TV VERIFIED một phần | Người dùng đã chọn ảnh cho thư mục trên TV thật (nên tìm/chọn chạy được); độ phân giải hiển thị là **cỡ danh định** (CAA 500, Deezer 1000/500, iTunes 600), không phải số đo; tỷ lệ tìm thấy nhạc Việt chưa đo |
+| Ảnh bìa đặt theo thư mục/album hiện ở ô danh sách bên ngoài (sửa lỗi 1.9.0) | NODE TESTED + BROWSER PREVIEW | Gói đã cài lên TV; **chưa có xác nhận riêng của người dùng** |
+| **Bản 1.9.1 (đã cài lên TV, chưa có xác nhận từng mục):** ô bỏ qua bài đã ẩn; cảnh báo lưu thất bại; thông báo phạm vi khi bỏ ảnh | NODE TESTED | `test/covers.test.js` |
+| Hoàn tác ảnh bìa | KNOWN LIMITATION | Chỉ "Bỏ ảnh bìa đã chọn" (không khôi phục giá trị trước) |
+| Giao diện Tiếng Việt / English | TV VERIFIED | Từ 1.9.0 đã bỏ tiếng Trung/Hàn (người từng chọn zh/ko tự về Tiếng Việt — chưa kiểm trên thiết bị có dữ liệu zh/ko); bàn phím ảo chỉ Latin/số |
+| Chống lưu ảnh OLED | TV VERIFIED một phần | Làm tối nửa màn hình chưa kiểm được |
+| Lời bài hát (.lrc/.txt, nhúng, đồng bộ) | NODE TESTED | Người dùng không có tệp để thử |
+| Codec/định dạng: MP3, FLAC, WAV, DSF | TV VERIFIED | |
+| M4A, ALAC, AAC, OGG, Opus, DFF | NODE TESTED | Chỉ tệp mẫu Node |
+| Cài đặt theo nhóm, nhật ký lỗi (đã che bí mật), kiểm tra cập nhật, kiểm mạng, Giới thiệu | TV VERIFIED | Chưa cấu hình kho GitHub cho kiểm cập nhật |
 
-## Lưu trữ, độ tin cậy
+## Lưu trữ, độ tin cậy, bảo mật
 | Tính năng | Trạng thái | Ghi chú |
 |---|---|---|
-| Chỉ mục trong IndexedDB (≈64 MB), chuyển dữ liệu có kiểm lại, tự quay về localStorage | Test | Đo IndexedDB thật ở trình duyệt Mac: 30.000 bài/8,5 MB; **chưa đo trên TV** |
-| Sao lưu / khôi phục qua điện thoại (QR), không chứa bí mật | Test | 1.6.0; chưa thử bằng điện thoại thật |
-| Cài đè giữ dữ liệu (mã gói `GrapePlay1`, khóa `g2p.*`) | **TV** | |
+| Chỉ mục trong IndexedDB (≈64 MB), chuyển dữ liệu có kiểm lại, tự quay về localStorage | NODE TESTED | Đo IndexedDB ở trình duyệt Mac: 30.000 bài/8,5 MB; **chưa đo trên TV**. Mô phỏng 20.000 bài trong Node: lưu ≈33 ms, tải ≈43 ms (ước ×8 trên TV) |
+| Sao lưu / khôi phục qua điện thoại (QR), không chứa bí mật | NODE TESTED | Chưa thử bằng điện thoại thật |
+| Cài đè giữ dữ liệu (mã gói `GrapePlay1`, khóa `g2p.*`) | TV VERIFIED | |
+| Kiểm toán bảo mật (loopback, token, đường dẫn, bí mật trong log/API, danh sách cho phép ảnh) | NODE TESTED (PoC Node 26) | Xem `SECURITY.md`; **chưa chạy trên Node 12/TV thật** |
+| 1.9.1: chặn chuyển hướng tới loopback/link-local, kiểm Host, thân JSON không phải đối tượng, cổng ảnh bìa | NODE TESTED | `test/security.test.js`; đã cài lên TV nhưng chưa có kiểm thử trên TV cho các đường này |
+| Gói phát hành 1.9.0 (tag, SHA-256, nội dung gói khớp tag, không chứng chỉ/email/DUID) | NODE TESTED (kiểm tra tệp) | Xem `RELEASE_AUDIT_1.9.0.md` |
 
 ## Cố ý không làm
 EQ, ReplayGain, tuyên bố bit-perfect, chuyển mã, "AI" (cần khóa API và gửi dữ liệu ra ngoài), phát qua Android box/PC/NAS trung gian, SMB, nhập tiếng Trung/Hàn/dấu tiếng Việt bằng bàn phím ảo.
 
 ## Việc còn mở
-1. Thử Google Drive/OneDrive bằng tài khoản thật (cần người dùng; xem `CLOUD_SETUP.md`).
-2. Thử WebDAV với NAS thật; M4A/ALAC/OGG/Opus/DFF và lời bài hát khi có tệp.
-3. Xác nhận trên TV: ảnh bìa album/thư mục (1.6.1), IndexedDB và sao lưu/khôi phục (1.6.0), thử lại 701 (1.4.1).
-4. Kiểm giao diện Typography-first trên TV thật (chữ HOA có dấu, tương phản chữ mờ trên OLED, độ đậm phông SamsungOne).
-5. Lấy thông báo chính xác của lỗi "Hàng đợi → phát từ bài này" nếu tái hiện.
-6. Quét DLNA >9.000 bài thật nếu có máy chủ đủ lớn.
-Chưa có commit/tag/phát hành nào được thực hiện.
+1. Thử trên TV (bản 1.9.1 đã cài): chuyển loa khi đang phát, bài lỗi giữa hàng đợi, đổi kiểu giao diện khi đang phát, ảnh bìa thư mục/album ở danh sách ngoài.
+2. Đo lỗi "bấm Home nhạc khựng" bằng nhật ký dịch vụ (không cài gói mới trước khi đo).
+3. Chạy bộ test trên **Node 12** thật (hoặc dựng môi trường Node 12) — hiện chỉ kiểm cú pháp ES2019 bằng acorn.
+4. Thử Google Drive/OneDrive bằng tài khoản thật; WebDAV với NAS thật; M4A/ALAC/OGG/Opus/DFF và lời bài hát khi có tệp.
+5. Quét DLNA > 9.000 bài thật nếu có máy chủ đủ lớn; đo IndexedDB/hiệu năng thư viện lớn trên TV.
+6. Các mục P2 chưa sửa (xem `RELEASE_AUDIT_1.9.0.md`): Content-Type bắt buộc cho POST, giới hạn kết nối LAN, chi phí `has()` ở thư viện rất lớn.

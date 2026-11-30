@@ -9,7 +9,7 @@ TV tự làm tất cả: tìm loa UPnP/DLNA, điều khiển bằng SOAP, **tự
 - Kiến trúc: `ARCHITECTURE.md` · Báo cáo khả thi: `PHASE1_FEASIBILITY_REPORT.md` · Kiểm thử: `TEST_REPORT.md`
 - Số đo chi tiết từng giai đoạn: `PHASE4_STATUS.md`, `PHASE5_STATUS.md`, `PHASE6_STATUS.md`, `PHASE8_STATUS.md` · Lộ trình: `ROADMAP.md`
 
-Mã nguồn: `app/` (giao diện + `service/`), `src/core/` (lõi dùng chung), `test/` (229 test), `scripts/build-release.sh`, gói: `release/`. Các thư mục `poc/`, `playtest/`, `server/`, `ipprobe/`, `svcpoc/` là bản thử nghiệm kỹ thuật theo thời gian, **không** nằm trong gói phát hành.
+Mã nguồn: `app/` (giao diện + `service/`), `src/core/` (lõi dùng chung), `test/` (277 test), `scripts/build-release.sh`, gói: `release/`. Các thư mục `poc/`, `playtest/`, `server/`, `ipprobe/`, `svcpoc/` là bản thử nghiệm kỹ thuật theo thời gian, **không** nằm trong gói phát hành.
 
 **Trạng thái trung thực:** đã nghe được trên JBL L75ms (MP3, FLAC 16/44.1, 24/44.1, 24/192, DSD64) do người dùng xác nhận; chưa thử Yamaha WXC-50.
 

@@ -62,3 +62,6 @@ test('gallery skin: built on ui-typo.css, purple accent, inset-only focus marker
   const ga = rd('ui-gallery.css'); assert.match(ga, /\.nav\{border-radius:999px/); assert.match(ga, /\.np-gallery \.rc\{/);
   const np = rd('nowplaying.js'), m = rd('main.js'); assert.match(np, /class: 'np np-' \+ SK/); assert.match(np, /ui\.trackMenu\(x, list\)/); assert.match(np, /c\.lib\.recents\(\)/); assert.ok(!/spkbox|studio/.test(m + np), 'no Studio leftovers in the JS');
 });
+test('AUDIT: no CSS "inset" shorthand property in the typography/gallery skins (Chromium 85 on the TV lacks it; box-shadow inset is a different thing)', () => {
+  for (const f of ['ui-typo.css', 'ui-gallery.css']) assert.ok(!/[^-a-z]inset:/.test(rd(f)), f);
+});

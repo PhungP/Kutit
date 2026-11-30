@@ -3,6 +3,7 @@
 // Secrets (client secret, refresh/access tokens) live only in memory here and are never logged or returned by the status calls.
 const https = require('https'), http = require('http'), crypto = require('crypto'), os = require('os');
 const C = require('../core/cloud.js');
+const NG = require('../core/netguard.js');
 const PAGE = require('./cloudpage.js');
 
 const PAIR_TTL = 15 * 60 * 1000, MAX_PAIRS = 4, MAX_TEXT = 4 * 1024 * 1024, MAX_BYTES = 8 * 1024 * 1024;
@@ -42,12 +43,12 @@ function createCloud(o) {
   // authenticated one-shot request for the scanner; follows <=3 redirects and drops the Bearer on a host change
   async function fetchFor(id, r) {
     const a = accounts.get(id); if (!a) throw new Error('cloud: tài khoản chưa đăng ký'); let url = String(r.url || ''); if (!hostAllowed(a.provider, url)) throw new Error('cloud: địa chỉ không được phép');
-    const wantBytes = !!r.bytes; let tok = await token(id), withAuth = true, first = new URL(url).host;
+    const wantBytes = !!r.bytes; let tok = await token(id), withAuth = true, first = new URL(url).origin;
     for (let hop = 0; hop < 4; hop++) {
       const h = {}; if (r.headers && r.headers.Range) h.Range = String(r.headers.Range).slice(0, 64); if (withAuth) h.Authorization = 'Bearer ' + tok;
       let res = await net.request({ url: url, method: r.method === 'HEAD' ? 'HEAD' : 'GET', headers: h, timeoutMs: Math.min(30000, Number(r.timeoutMs) || 20000), maxBytes: wantBytes ? MAX_BYTES : MAX_TEXT });
       if (res.status === 401 && withAuth && hop === 0) { a.access = ''; tok = await token(id); res = await net.request({ url: url, method: 'GET', headers: Object.assign({}, h, { Authorization: 'Bearer ' + tok }), timeoutMs: 20000, maxBytes: wantBytes ? MAX_BYTES : MAX_TEXT }); }
-      if ([301, 302, 303, 307, 308].indexOf(res.status) >= 0 && res.headers.location) { const nu = new URL(res.headers.location, url); if (nu.protocol !== 'https:' && nu.protocol !== 'http:') throw new Error('cloud: chuyển hướng không hợp lệ'); if (nu.host !== first) withAuth = false; url = nu.toString(); continue; }
+      if ([301, 302, 303, 307, 308].indexOf(res.status) >= 0 && res.headers.location) { const nu = new URL(res.headers.location, url); if (nu.protocol !== 'https:' && nu.protocol !== 'http:') throw new Error('cloud: chuyển hướng không hợp lệ'); if ((o.redirectGuard || NG.redirectBlocked)(url, nu.toString())) throw new Error('cloud: chuyển hướng bị từ chối'); if (nu.origin !== first) withAuth = false; url = nu.toString(); continue; }
       return wantBytes ? { status: res.status, b64: res.body.toString('base64') } : { status: res.status, body: res.body.toString('utf8') };
     }
     throw new Error('cloud: quá nhiều chuyển hướng');
@@ -109,7 +110,7 @@ function createCloud(o) {
     if (!m[2] && req.method === 'GET') { const lang = PAGE.langOf(u.searchParams.get('lang') || p.lang); const b = Buffer.from(PAGE.html(p.provider, lang, publicState(p))); res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Length': b.length, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' }); return res.end(b); }
     if (m[2] === 'status' && req.method === 'GET') return json(res, 200, publicState(p));
     if (req.method !== 'POST' || (m[2] !== 'start' && m[2] !== 'finish')) return json(res, 405, { error: 'method' });
-    return readBody(req, async function (err, b) { if (err) return json(res, 400, { error: err.message }); const r = m[2] === 'start' ? await pairStart(m[1], b) : await pairFinish(m[1], b); return json(res, r.code, r.state || { error: r.error }); });
+    return readBody(req, async function (err, b) { if (err) return json(res, 400, { error: err.message }); try { const r = m[2] === 'start' ? await pairStart(m[1], b) : await pairFinish(m[1], b); return json(res, r.code, r.state || { error: r.error }); } catch (e) { L('setup error: ' + (e && e.message)); return json(res, 500, { error: 'internal' }); } });
   }
   function api(req, res, u) {
     const p = u.pathname;

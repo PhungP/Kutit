@@ -4,6 +4,7 @@
 // Written without syntax newer than Node 12 (no ?. / ??).
 const http = require('http'), https = require('https'), fs = require('fs'), path = require('path'), crypto = require('crypto'), os = require('os');
 const { parseRange } = require('../core/range.js');
+const NG = require('../core/netguard.js');
 const { createSession } = require('./session.js');
 const ssdpNode = require('./ssdpnode.js');
 const { createCloud } = require('./cloudsvc.js');
@@ -65,7 +66,7 @@ function createService(opts) {
     return { file: real, size: st.size };
   }
   function json(res, code, obj) { const b = Buffer.from(JSON.stringify(obj)); res.writeHead(code, { 'Content-Type': 'application/json', 'Content-Length': b.length, 'Cache-Control': 'no-store' }); res.end(b); }
-  function readBody(req, cb, max) { const limit = max || 8192; let n = 0; const ch = []; req.on('data', function (c) { n += c.length; if (n > limit) { cb(new Error('too large')); req.destroy(); } else ch.push(c); }); req.on('end', function () { try { cb(null, JSON.parse(Buffer.concat(ch).toString('utf8') || '{}')); } catch (e) { cb(new Error('bad json')); } }); }
+  function readBody(req, cb, max) { const limit = max || 8192; let n = 0; const ch = []; req.on('data', function (c) { n += c.length; if (n > limit) { cb(new Error('too large')); req.destroy(); } else ch.push(c); }); req.on('end', function () { let v; try { v = JSON.parse(Buffer.concat(ch).toString('utf8') || '{}'); } catch (e) { return cb(new Error('bad json')); } cb(null, v !== null && typeof v === 'object' && !Array.isArray(v) ? v : {}); }); }
   const hb = setInterval(function () { const n = o.now(), gap = n - beat; beat = n; if (gap > diag.lagMax) diag.lagMax = gap; if (gap > 2000) L('HEARTBEAT GAP ' + gap + ' ms (event loop was not running)'); }, 500); if (hb.unref) hb.unref();
   const art = createArt({ json: json, readBody: readBody, now: o.now, log: L, net: o.artNet, sleep: o.artSleep, appVersion: o.appVersion });
   // ---- performance recorder (read through GET /api/diag, loopback only): the service samples itself every 30 s (about 3 h kept); the UI posts its JS heap / DOM size
@@ -90,7 +91,7 @@ function createService(opts) {
     return json(res, 404, { error: 'unknown api' });
   }
   const backup = createBackup({ json: json, readBody: readBody, now: o.now });
-  const cloud = createCloud({ json: json, readBody: readBody, log: L, now: o.now, net: o.cloudNet, hostAllowed: o.cloudHosts });
+  const cloud = createCloud({ json: json, readBody: readBody, log: L, now: o.now, net: o.cloudNet, hostAllowed: o.cloudHosts, redirectGuard: o.redirectGuard });
   function sweep() { const t = o.now(); for (const e of Array.from(tokens.entries())) if (e[1].exp < t) tokens.delete(e[0]); while (tokens.size > o.maxTokens) tokens.delete(tokens.keys().next().value); }
 
   function modInfo() { const m = {}; ['dgram', 'os', 'crypto', 'net'].forEach(function (n) { try { m[n] = typeof require(n); } catch (e) { m[n] = 'ERR ' + e.message; } }); try { const ifs = os.networkInterfaces(); m.ifaces = Object.keys(ifs).map(function (n) { return n + ':' + ifs[n].filter(function (i) { return i.family === 'IPv4'; }).map(function (i) { return i.address; }).join(','); }); } catch (e) { m.ifaces = 'ERR ' + e.message; } m.node = process.version; return m; }
@@ -155,6 +156,7 @@ function createService(opts) {
 
   function api(req, res, u, ip) {
     if (!o.isLoopback(ip)) { L('api denied for non-loopback peer'); return json(res, 403, { error: 'loopback only' }); }
+    if (req.headers.host && !/^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/i.test(req.headers.host)) { L('api denied: unexpected Host header'); return json(res, 403, { error: 'bad host' }); }   // DNS rebinding: a web page reaching 127.0.0.1 under another name
     if (u.pathname.indexOf('/api/session') === 0) return sessionApi(req, res, u);
     if (u.pathname.indexOf('/api/cloud/') === 0) return cloud.api(req, res, u);
     if (u.pathname.indexOf('/api/backup/') === 0) return backup.api(req, res, u);
@@ -221,7 +223,7 @@ function createService(opts) {
     const h = { 'User-Agent': 'KutitPlay' }; if (t.remote.auth && !t._noAuth) h.Authorization = t.remote.auth; if (req.headers.range && req.method === 'GET') h.Range = req.headers.range; else if (t.hvr && req.method === 'HEAD') h.Range = 'bytes=0-0';   /* cloud download links often refuse HEAD: ask for one byte and read the size from Content-Range */
     const lib = up.protocol === 'https:' ? https : http; let done = false;
     const ur = lib.request({ protocol: up.protocol, hostname: up.hostname, port: up.port, path: up.pathname + up.search, method: (t.hvr && req.method === 'HEAD') ? 'GET' : req.method, headers: h, timeout: 20000, rejectUnauthorized: !o.insecureTls }, function (u) {
-      if ([301, 302, 303, 307, 308].indexOf(u.statusCode) >= 0 && u.headers.location && hops < 3) { u.resume(); try { const nu = new URL(u.headers.location, up); const same = nu.host === up.host; return proxyRemote(req, res, { remote: { url: nu.toString(), auth: same ? t.remote.auth : '' }, mime: t.mime, pn: t.pn, ext: t.ext, hvr: t.hvr }, hops + 1); } catch (e) { return json(res, 502, { error: 'bad redirect' }); } }
+      if ([301, 302, 303, 307, 308].indexOf(u.statusCode) >= 0 && u.headers.location && hops < 3) { u.resume(); try { const nu = new URL(u.headers.location, up); const bad = (o.redirectGuard || NG.redirectBlocked)(up.toString(), nu.toString()); if (bad) { L('proxy: redirect refused (' + bad + ')'); return json(res, 502, { error: 'redirect refused' }); } const same = nu.origin === up.origin; return proxyRemote(req, res, { remote: { url: nu.toString(), auth: same ? t.remote.auth : '' }, mime: t.mime, pn: t.pn, ext: t.ext, hvr: t.hvr }, hops + 1); } catch (e) { return json(res, 502, { error: 'bad redirect' }); } }
       const code = u.statusCode === 200 || u.statusCode === 206 || u.statusCode === 416 ? u.statusCode : u.statusCode === 404 ? 404 : u.statusCode === 401 || u.statusCode === 403 ? 403 : 502;
       if (code !== 200 && code !== 206) { u.resume(); L('proxy upstream HTTP ' + u.statusCode); res.writeHead(code, { 'Content-Length': 0 }); return res.end(); }
       if (t.hvr && req.method === 'HEAD') { const cr = /\/(\d+)\s*$/.exec(String(u.headers['content-range'] || '')), total = cr ? cr[1] : u.headers['content-length']; u.resume(); const hh = { 'Content-Type': t.mime, 'Accept-Ranges': 'bytes', 'transferMode.dlna.org': 'Streaming', 'contentFeatures.dlna.org': (t.pn ? 'DLNA.ORG_PN=' + t.pn + ';' : '') + 'DLNA.ORG_OP=01;DLNA.ORG_CI=0;DLNA.ORG_FLAGS=01700000000000000000000000000000' }; if (total) hh['Content-Length'] = total; res.writeHead(200, hh); L('proxy HEAD (via range) size=' + (total || '?') + ' -> 200'); return res.end(); }

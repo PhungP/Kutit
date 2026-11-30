@@ -195,7 +195,7 @@
       } catch (e) {}
     }
     // URL of the embedded cover art served by the local service (null when the track has none or the service is not up)
-    hasCover(t) { const cv = this.covers; if (!cv) return false; for (const k in cv.map) { const o = cv.get(t); return !!o && o !== 'none'; } return false; }   // a cover the user picked applies to this track (cheap exit when none was ever picked)
+    coverState(t) { const cv = this.covers; if (!cv) return undefined; for (const k in cv.map) { const o = cv.get(t); return o === null || o === undefined ? undefined : o !== 'none'; } return undefined; }   // true: a cover the user picked applies; false: hidden ('none'); undefined: use the file's own picture (cheap exit when none was ever picked)
     coverUrl(t) { const ov = this.covers && this.covers.get(t); if (ov) return ov === 'none' ? null : ov; if (t && t.art) return t.art;
       if (t && /^cloud:/.test(t.src || '') && t.pic && t.pic.length && t.ref && this.svc && this._cloudReg && this._cloudReg.ids.has(String(t.src).slice(6))) return 'http://127.0.0.1:' + this.svc.port + '/api/cover?cloud=' + encodeURIComponent(String(t.src).slice(6)) + '&ref=' + encodeURIComponent(t.ref) + '&start=' + t.pic.start + '&len=' + t.pic.length; const p = t && t.pic, svc = this.svc; if (!p || !svc || !p.length) return null; return 'http://127.0.0.1:' + svc.port + '/api/cover?vol=' + encodeURIComponent(String(t.src).slice(4)) + '&rel=' + encodeURIComponent(t.path) + '&start=' + p.start + '&len=' + p.length; }
     _sessTrack(t) { if (this._remoteTrack) { const r = this._remoteTrack(t); if (r) return r; } return { id: t.id, vol: String(t.src).slice(4), rel: t.path, ext: t.fmt, mime: av.mimeFor('x.' + t.fmt), pn: t.fmt === 'mp3' ? 'MP3' : '', title: t.title, artist: t.artist, album: t.album, dur: t.dur }; }
@@ -227,7 +227,7 @@
       if (st.status === 'disconnected') { if (pb.state !== 'Disconnected') { pb.dispatch({ type: 'disconnect' }); try { this.reg.setAvailable(this.s.selectedUdn, false); } catch (e) {} } return; }
       if (['Disconnected', 'Error'].includes(pb.state)) { pb.dispatch({ type: 'reset' }); pb.dispatch({ type: 'connect', renderer: this.s.selectedUdn }); pb.dispatch({ type: 'connected' }); try { this.reg.setAvailable(this.s.selectedUdn, true); } catch (e) {} }
       if (['preparing', 'buffering', 'recovering', 'playing', 'paused'].includes(st.status) && ['Idle', 'Stopped'].includes(pb.state)) pb.dispatch({ type: 'play-request' });
-      const m = { playing: 'PLAYING', paused: 'PAUSED_PLAYBACK', stopped: 'STOPPED', buffering: 'TRANSITIONING' }[st.status]; if (m) pb.dispatch({ type: 'report', transport: m });
+      const m = { playing: 'PLAYING', paused: 'PAUSED_PLAYBACK', stopped: 'STOPPED', buffering: 'TRANSITIONING', idle: 'STOPPED' }[st.status]; if (m) pb.dispatch({ type: 'report', transport: m });
     }
     async _sessionCmd(cmd, value) { try { const j = await this._svcPost('/api/session/cmd', { cmd, value }); if (j.state) this._sessionApply(j.state); return j.ok; } catch (e) { this.toast('Lệnh không thực hiện được: ' + e.message, 5000); return false; } }
     async togglePlay() {

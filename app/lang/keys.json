@@ -733,7 +733,6 @@
   "Tìm ảnh bìa trực tuyến",
   "Bỏ ảnh bìa đã chọn (dùng ảnh gốc)",
   "Ẩn ảnh bìa của bài này",
-  "Đã bỏ ảnh bìa đã chọn",
   "Ổ USB đã rút (bài còn trong thư viện)",
   "USB đã rút · {0}",
   "Ổ USB đã rút · {0}",
@@ -777,7 +776,12 @@
   "Gần đây",
   "Độ phân giải: {0} x {1} px",
   "Gốc: như bản 1.8.4. Typography: chữ lớn, thanh trái có biểu tượng, focus là ô chữ nhật. Gallery: nền đĩa than, bìa bên phải, hàng \"Gần đây\". Chỉ nạp kiểu đang chọn.",
-  "Chọn ảnh (độ phân giải = cỡ ảnh sẽ tải về). Ảnh thuộc về chủ sở hữu; app chỉ nhớ địa chỉ ảnh."
+  "Chọn ảnh (độ phân giải = cỡ ảnh sẽ tải về). Ảnh thuộc về chủ sở hữu; app chỉ nhớ địa chỉ ảnh.",
+  "Đã đặt ảnh bìa nhưng chưa lưu được (bộ nhớ đầy): ảnh sẽ mất khi mở lại app",
+  "Đã ẩn ảnh bìa nhưng chưa lưu được (bộ nhớ đầy): sẽ hiện lại khi mở lại app",
+  "Đã bỏ ảnh bìa đã chọn cho cả album",
+  "Đã bỏ ảnh bìa đã chọn cho cả thư mục",
+  "Đã bỏ ảnh bìa đã chọn cho bài này"
  ],
  "examples": {
   "✔ {0}": "✔ Loa báo ĐANG PHÁT (vị trí 3 s)",

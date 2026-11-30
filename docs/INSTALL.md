@@ -20,7 +20,7 @@ Apps → bấm `1 2 3 4 5` trên remote → Developer mode **On**, nhập **IP c
 ```bash
 export PATH="$HOME/tizen-studio/tools:$HOME/tizen-studio/tools/ide/bin:$PATH"
 cd /Users/Shared/Projects/SSPlayer
-./scripts/build-release.sh SSPlayer            # chạy 105 test, đóng gói sạch, in SHA-256
+./scripts/build-release.sh SSPlayer            # chạy toàn bộ test, đóng gói sạch, in SHA-256
 sdb connect <IP_TV>
 cp release/GRAPE2Play-1.0.0.wgt /tmp/G2P.wgt   # tên tệp không được có dấu cách
 tizen install -n G2P.wgt -s <IP_TV>:26101 -- /tmp

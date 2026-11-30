@@ -1,5 +1,5 @@
 'use strict';
-// Backup download and restore upload through the user's phone (QR code): the TV service holds the file for a few minutes behind a random one-use-path token, LAN peers only.
+// Backup download and restore upload through the user's phone (QR code): the TV service holds the file for a few minutes behind a random token path (the download can be repeated until it expires; restore accepts one upload), LAN peers only.
 // Node 12 syntax. Nothing here parses or trusts the backup content; the app validates it on the TV and asks for confirmation before applying.
 const crypto = require('crypto'), os = require('os'); const PAGE = require('./cloudpage.js');
 const TTL = 10 * 60 * 1000, MAX_ITEMS = 4, MAX_BODY = 3 * 1024 * 1024 + 4096;
