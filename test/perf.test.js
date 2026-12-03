@@ -11,7 +11,7 @@ test('service recorder: samples itself, accepts UI heap/DOM reports and startup 
   const rq = (method, path, body) => new Promise((res, rej) => { const r = http.request({ port, path, method, headers: { 'Content-Type': 'application/json' } }, x => { let s = ''; x.on('data', c => s += c); x.on('end', () => res({ code: x.statusCode, o: JSON.parse(s) })); }); r.on('error', rej); r.end(body ? JSON.stringify(body) : undefined); });
   await rq('POST', '/api/diag/ui', { heapUsed: 31457280, heapTotal: 41943040, heapLimit: 536870912, nodes: 1234, tracks: 6453 }); await rq('POST', '/api/diag/ui', { startup: { dclMs: 700, firstRenderMs: 'abc', initDoneMs: -5 } }); await rq('POST', '/api/diag/ui', { heapUsed: 'nope', nodes: -1 });
   await new Promise(r => setTimeout(r, 120)); const d = (await rq('GET', '/api/diag')).o;
-  assert.equal(d.version, 7); assert.ok(d.samples.length >= 3 && d.samples.every(x => x.rssMB > 0 && x.heapMB > 0 && x.cpuUserMs >= 0)); assert.equal(d.ui[0].heapMB, 30); assert.equal(d.ui[0].nodes, 1234); assert.equal(d.ui[1].heapMB, 0, 'garbage becomes 0, never NaN'); assert.deepEqual([d.startup.dclMs, d.startup.firstRenderMs, d.startup.initDoneMs], [700, 0, 0]); assert.ok(d.totalMB > 0);
+  assert.equal(d.version, 8); assert.ok(d.samples.length >= 3 && d.samples.every(x => x.rssMB > 0 && x.heapMB > 0 && x.cpuUserMs >= 0)); assert.equal(d.ui[0].heapMB, 30); assert.equal(d.ui[0].nodes, 1234); assert.equal(d.ui[1].heapMB, 0, 'garbage becomes 0, never NaN'); assert.deepEqual([d.startup.dclMs, d.startup.firstRenderMs, d.startup.initDoneMs], [700, 0, 0]); assert.ok(d.totalMB > 0);
   svc.close();
 });
 
@@ -22,7 +22,7 @@ test('regression (1.7.3 killed the service on the TV): diagnostics that throw (e
     const svc = createService({ diagMs: 20, isLan: () => true, isLoopback: () => true, mediaRoot: '/nonexistent' }); await svc.listen([0], '127.0.0.1'); const port = svc.server.address().port;
     await new Promise(r => setTimeout(r, 100));       // several sampler ticks must not throw out of the timer either
     const d = await new Promise((res, rej) => { http.get({ port, path: '/api/diag' }, x => { let s = ''; x.on('data', c => s += c); x.on('end', () => res(JSON.parse(s))); }).on('error', rej); });
-    svc.close(); assert.equal(d.version, 7); assert.ok(d.samples.length >= 2); assert.equal(typeof d.samples[0].rssMB, 'number'); assert.equal(d.totalMB, 0); assert.equal(d.cpus, 0);
+    svc.close(); assert.equal(d.version, 8); assert.ok(d.samples.length >= 2); assert.equal(typeof d.samples[0].rssMB, 'number'); assert.equal(d.totalMB, 0); assert.equal(d.cpus, 0);
   } finally { process.memoryUsage = orig.mem; process.cpuUsage = orig.cpu; os.loadavg = orig.la; os.freemem = orig.fm; os.totalmem = orig.tm; os.cpus = orig.cpus; }
 });
 

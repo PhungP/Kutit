@@ -12,7 +12,11 @@ function createSession(deps) {
   let stopUntil = 0, stopsSent = 0, client = null, timer = null, busy = Promise.resolve(), fails = 0, nextRecoveryAt = 0, lastRediscover = 0, pendingSeek = 0, seekTries = 0, mediaRef = null, tickBusy = false, gen = 0;
   const ev = function (m) { S.events.push({ t: d.now(), m: m }); if (S.events.length > 100) S.events.shift(); S.seq++; };
   const locked = function (fn) { const r = busy.then(fn, fn); busy = r.then(function () {}, function () {}); return r; };      // one command/tick at a time
-  const mkClient = function () { client = av.client({ services: S.renderer.services }, d.http, { retries: 1, timeoutMs: 6000 }); };
+  const mkClient = function () {
+    if (client && client.close) { try { client.close(); } catch (e) {} }   // a Cast client holds a TLS socket: never leave one behind
+    if (S.renderer.kind === 'cast') client = (d.castClient || require('./castplayer.js').create)({ host: S.renderer.ip, port: S.renderer.port, log: function (m) { ev(m); } });   // Google Cast speaker: same interface as the UPnP client
+    else client = av.client({ services: S.renderer.services }, d.http, { retries: 1, timeoutMs: 6000 });
+  };
   const why = function (r) { return r && r.kind === 'fault' ? 'speaker fault ' + r.fault.code + ' ' + r.fault.description : r && r.kind === 'network' ? 'speaker unreachable' : r && r.kind === 'http' ? 'HTTP ' + r.status : String((r && (r.error || r.kind)) || 'error'); };
   const endOfTrack = function () { return S.duration > 0 && S.lastGoodPos >= S.duration - 4; };
   // cheap fingerprint of queue contents + order; the UI re-reads the queue when it changes (edits, shuffle toggle, reshuffle on repeat-all wrap)
@@ -35,7 +39,7 @@ function createSession(deps) {
     let m; try { m = await d.urlFor(t, S.renderer); } catch (e) { S.status = 'error'; S.error = 'cannot serve file: ' + e.message; ev(S.error); S.desired = 'stopped'; return false; }
     dropMedia(); mediaRef = m;
     const didl = av.didl({ id: String(t.id).slice(0, 24), title: t.title || '', artist: t.artist || '', album: t.album || '', mime: t.mime, url: m.url, pn: t.pn });
-    const r1 = await withBusyRetry('SetAVTransportURI', function () { return client.setUri(m.url, didl); });
+    const r1 = await withBusyRetry('SetAVTransportURI', function () { return client.setUri(m.url, didl, { mime: t.mime, title: t.title, artist: t.artist, album: t.album }); });
     if (!r1.ok) return failPlay('SetAVTransportURI failed: ' + why(r1));
     const r2 = await withBusyRetry('Play', function () { return client.play(); }); if (!r2.ok) return failPlay('Play failed: ' + why(r2));
     ev('play ' + (t.title || t.id) + (startPos > 5 ? ' from ' + Math.round(startPos) + 's' : '')); return true;
@@ -56,7 +60,7 @@ function createSession(deps) {
     const t = await client.transportInfo();
     if (!t.ok) {
       fails++; if (fails >= d.failLimit && S.status !== 'disconnected') { S.status = 'disconnected'; ev('speaker unreachable'); }
-      if (S.status === 'disconnected' && d.rediscover && d.now() - lastRediscover >= d.rediscoverEveryMs) { lastRediscover = d.now(); try { const nr = await d.rediscover(S.renderer); if (nr) { S.renderer = Object.assign({}, S.renderer, nr); mkClient(); ev('speaker found again at ' + S.renderer.ip); } } catch (e) {} }
+      if (S.status === 'disconnected' && d.rediscover && S.renderer.kind !== 'cast' && d.now() - lastRediscover >= d.rediscoverEveryMs) { lastRediscover = d.now(); try { const nr = await d.rediscover(S.renderer); if (nr) { S.renderer = Object.assign({}, S.renderer, nr); mkClient(); ev('speaker found again at ' + S.renderer.ip); } } catch (e) {} }
       S.updated = d.now(); return;
     }
     const wasDown = S.status === 'disconnected'; fails = 0; S.speaker = t.state; if (wasDown) { ev('speaker reachable again'); S.status = 'stopped'; nextRecoveryAt = 0; }
@@ -88,7 +92,7 @@ function createSession(deps) {
   const api = {
     state: S, queue: q, tick: guardedTick,
     start: function (o) { return locked(async function () {
-      if (client && S.renderer && o.renderer && S.renderer.udn && o.renderer.udn && S.renderer.udn !== o.renderer.udn) { const old = client; try { await Promise.race([old.stop(), new Promise(function (r) { setTimeout(r, 2500); })]); ev('stopped the previous speaker'); } catch (e) {} }
+      if (client && S.renderer && o.renderer && S.renderer.udn && o.renderer.udn && S.renderer.udn !== o.renderer.udn) { const old = client; try { await Promise.race([old.stop(), new Promise(function (r) { setTimeout(r, 2500); })]); ev('stopped the previous speaker'); if (old.quit) await Promise.race([old.quit(), new Promise(function (r) { setTimeout(r, 1500); })]); } catch (e) {} }
       S.renderer = o.renderer; mkClient(); q.setShuffle(false); q.set(o.tracks, o.tracks[o.index || 0].id); q.setRepeat(o.repeat || 'off'); if (o.shuffle) { q.setShuffle(true); q.set(o.tracks, o.tracks[o.index || 0].id); }
       S.recoveries = 0; S.error = ''; fails = 0; nextRecoveryAt = 0; gen++; const ok = await playCurrent(o.startPos || 0); startTimer(); return ok; }); },
     pause: function () { return locked(async function () { if (!client) return false; S.desired = 'paused'; const r = await client.pause(); if (!r.ok) ev('pause failed: ' + why(r)); return r.ok; }); },
@@ -114,7 +118,7 @@ function createSession(deps) {
     events: function () { return S.events.map(function (e) { return { t: e.t, m: e.m }; }); },
     queueInfo: function () { const cur = q.current(); return { ids: q.items.map(function (t) { return t.id; }), order: q.order.slice(), cur: cur ? cur.id : null, repeat: q.repeat, shuffle: q.shuffle }; },
     snapshot: function () { const t = S.track; return { qsig: qsig(), status: S.status, desired: S.desired, speaker: S.speaker, position: S.position, duration: S.duration, volume: S.volume, mute: S.mute, index: S.index, count: q.length, repeat: q.repeat, shuffle: q.shuffle, recoveries: S.recoveries, error: S.error, seq: S.seq, renderer: S.renderer ? { udn: S.renderer.udn, ip: S.renderer.ip, services: S.renderer.services } : null, track: t ? { id: t.id, title: t.title, artist: t.artist, album: t.album, dur: t.dur, fmt: t.ext } : null, events: S.events.slice(-12).map(function (e) { return e.m; }) }; },
-    dispose: function () { if (timer) clearInterval(timer); timer = null; dropMedia(); client = null; S.status = 'idle'; },
+    dispose: function () { if (timer) clearInterval(timer); timer = null; dropMedia(); if (client && client.close) { try { client.close(); } catch (e) {} } client = null; S.status = 'idle'; },
   };
   return api;
 }

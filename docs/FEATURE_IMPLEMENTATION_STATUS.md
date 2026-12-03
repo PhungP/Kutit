@@ -1,4 +1,4 @@
-# Trạng thái tính năng — KutitPlay 1.9.1 (Samsung S95B, Tizen 6.5) — đồng bộ sau kiểm toán 01/12/2026
+# Trạng thái tính năng — KutitPlay 2.0.0 (Samsung S95B, Tizen 6.5) — đồng bộ ngày 04/12/2026
 
 **Nhãn trạng thái (đọc kỹ, không suy diễn):**
 - **TV VERIFIED** — người dùng xác nhận trên TV thật (S95B + JBL L75ms).
@@ -20,6 +20,7 @@ Ràng buộc giữ nguyên: TV tự làm giao diện, thư viện, quét USB, SS
 | **Bản 1.9.1 (đã cài lên TV, chưa có xác nhận từng mục):** dừng loa cũ khi chuyển loa; giữ trạng thái `error`; phục hồi khi kẹt PAUSED sau Play; UI về Stopped khi dịch vụ khởi động lại; thử lại lệnh tua 701; tua người dùng thắng tua khôi phục | NODE TESTED (fake renderer) | 6 test hồi quy `test/audit-playback.test.js`; **NOT VERIFIED trên TV/JBL** (đã cài, chờ người dùng thử) |
 | Thời lượng loa báo sai/không báo gây phát lại; yêu cầu phát chậm > 12 s; xáo+lặp tất cả phát lại đúng bài vừa xong | KNOWN LIMITATION (nghi ngờ, chưa chứng minh trên thiết bị) | Xem `KNOWN_LIMITATIONS.md` |
 | Phát khi USB bị rút giữa chừng, tệp rất lớn, khởi động lại dịch vụ thật | NOT VERIFIED | Chỉ có test giả lập |
+| Google Cast: quét (mDNS) và phát (CASTV2): chọn như loa thường; phát/tạm dừng/tua/âm lượng/chuyển bài từ USB; từ chối DSD; tệp gốc không chuyển mã | TV VERIFIED (người dùng xác nhận 04/12/2026: chọn loa, phát nhạc USB, điều khiển, thử FLAC hi-res, từ chối DSD) + thử thật trên JBL L75ms từ Mac và từ dịch vụ TV qua API + NODE TESTED (thiết bị Cast giả) | **NOT VERIFIED:** đổi qua lại UPnP↔Cast khi đang phát trên TV, khi ứng dụng khác chiếm loa Cast, FLAC hi-res có bị hạ mẫu không (người dùng báo OK, không rõ chi tiết); KNOWN LIMITATION: không phát DSD, JBL đôi khi hủy lần mở ứng dụng đầu (đã thử lại), chỉ ứng dụng nhận nhạc mặc định |
 
 ## Nguồn nhạc
 | Nguồn | Trạng thái | Ghi chú |
@@ -66,7 +67,8 @@ EQ, ReplayGain, tuyên bố bit-perfect, chuyển mã, "AI" (cần khóa API và
 
 ## Việc còn mở
 1. Thử trên TV (bản 1.9.1 đã cài): chuyển loa khi đang phát, bài lỗi giữa hàng đợi, đổi kiểu giao diện khi đang phát, ảnh bìa thư mục/album ở danh sách ngoài.
-2. Đo lỗi "bấm Home nhạc khựng" bằng nhật ký dịch vụ (không cài gói mới trước khi đo).
+2. Thử trên TV: đổi qua lại loa UPnP và loa Cast khi đang phát; ứng dụng khác (Google Home/Spotify) chiếm loa Cast; kiểm FLAC hi-res có bị hạ mẫu không: có phát không, tạm dừng/tua/âm lượng/chuyển bài có đúng không, FLAC hi-res có phát không.
+2b. Đo lỗi "bấm Home nhạc khựng" bằng nhật ký dịch vụ (không cài gói mới trước khi đo).
 3. Chạy bộ test trên **Node 12** thật (hoặc dựng môi trường Node 12) — hiện chỉ kiểm cú pháp ES2019 bằng acorn.
 4. Thử Google Drive/OneDrive bằng tài khoản thật; WebDAV với NAS thật; M4A/ALAC/OGG/Opus/DFF và lời bài hát khi có tệp.
 5. Quét DLNA > 9.000 bài thật nếu có máy chủ đủ lớn; đo IndexedDB/hiệu năng thư viện lớn trên TV.

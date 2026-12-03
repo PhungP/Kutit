@@ -11,14 +11,26 @@
   function speakers(c, ui) {
     const P = self.G2P.profiles, list = c.orderedSpeakers();
     return h('div', {}, h('h1', { text: 'Loa' }),
-      h('div', { class: 'ctl' }, c.s.scanning ? btn('scan', 'Hủy quét', () => c.cancelScan(), { first: true }) : btn('scan', 'Quét lại', () => c.discover(), { first: true }), btn('addip', 'Thêm loa theo IP', () => ui.addIpDialog()), h('span', { class: 'dim', text: c.s.scanNote })),
+      h('div', { class: 'ctl' }, c.s.scanning ? btn('scan', 'Hủy quét', () => c.cancelScan(), { first: true }) : btn('scan', 'Quét lại', () => { c.discover(); c.castScan(); }, { first: true }), btn('addip', 'Thêm loa theo IP', () => ui.addIpDialog()), h('span', { class: 'dim', text: c.s.scanNote })),
       h('div', { class: 'row', style: 'margin-bottom:14px' }, h('span', { text: c.selected ? 'Đang dùng: ' + c.displayName(c.selected) : 'Chưa chọn loa' }), h('span', { class: 'dim', text: c.selected ? c.stateText() : 'Chọn một loa bên dưới để phát' })),
       h('div', { class: 'list' }, list.length ? list.map(d => {
         const sel = d.udn === c.s.selectedUdn, st = P.statusOf(d), fav = c.reg.isFavorite(d.udn), def = c.reg.defaultUdn === d.udn, prof = P.match(d);
         return h('div', { class: 'f card', 'data-key': 'spk:' + d.udn, onclick: () => ui.speakerMenu(d.udn) },
           h('div', {}, h('div', { class: 'name', text: (sel ? '● ' : '') + c.displayName(d) + (fav ? '  ★' : '') }), h('div', { class: 'sub', text: [d.manufacturer, d.model].filter(Boolean).join(' · ') + (def ? ' · loa mặc định' : '') + (prof && prof.status === 'untested' ? ' · chưa thử' : '') })),
           h('div', { style: 'text-align:right' }, h('span', { class: 'badge ' + st.tone, text: st.text }), sel ? h('div', { class: 'sub', text: c.stateText() }) : null));
-      }) : h('div', { class: 'dim', text: c.s.scanning ? '' : 'Chưa có loa nào. Hãy bật loa (cùng mạng với TV) rồi bấm Quét lại, hoặc Thêm loa theo IP.' })));
+      }) : h('div', { class: 'dim', text: c.s.scanning ? '' : 'Chưa có loa nào. Hãy bật loa (cùng mạng với TV) rồi bấm Quét lại, hoặc Thêm loa theo IP.' })),
+      castSection(c, ui, list));
+  }
+  // Google Cast speakers (found by multicast DNS, kept in the registry): selectable like any speaker. Compact: three rows at most (fewer when there are several UPnP speakers, so the screen stays inside
+  // the safe area); the rest is one OK away in a dialog. OK on a row opens the usual speaker menu (choose, favourite, default, rename, details, forget).
+  function castSection(c, ui, upnp) {
+    const tr = self.G2P.i18n.tr, cast = c.s.cast || { scanning: false, list: [], note: '' }, kind = { audio: 'Loa', group: 'Nhóm loa', video: 'Video', unknown: 'Khác' }, mine = new Set(upnp.map(d => d.ip).filter(Boolean));
+    const rank = { audio: 0, group: 1, video: 2, unknown: 3 }, found = c.reg.list().filter(d => d.kind === 'cast').sort((a, b) => (b.available ? 1 : 0) - (a.available ? 1 : 0) || (rank[a.castKind] === undefined ? 3 : rank[a.castKind]) - (rank[b.castKind] === undefined ? 3 : rank[b.castKind]) || String(a.userName || a.friendlyName).localeCompare(String(b.userName || b.friendlyName)));   /* reachable first, then speakers, groups, video devices */
+    const rows = upnp.length <= 1 ? 3 : upnp.length === 2 ? 1 : 0, all = () => ui.castMenu(found);
+    return h('div', {}, h('h2', { class: 'mt', text: 'Google Cast' }),
+      h('div', { class: 'ctl' }, btn('castscan', 'Quét Google Cast', () => c.castScan()), h('span', { class: 'dim', text: cast.note })),
+      found.length ? h('div', { class: 'list' }, ...found.slice(0, rows).map(d => { const sel = d.udn === c.s.selectedUdn; return h('div', { class: 'f row', 'data-key': 'cast:' + d.udn, onclick: () => ui.speakerMenu(d.udn) }, h('span', {}, h('div', { text: (sel ? '● ' : '') + c.displayName(d) }), h('div', { class: 'sub dim', style: 'font-size:22px', text: [d.model, d.ip].filter(Boolean).join(' · ') + (mine.has(d.ip) ? ' · ' + tr('Đã có trong danh sách loa') : '') })), h('span', { class: 'dim', style: 'font-size:22px', text: d.available ? (sel ? c.stateText() : kind[d.castKind] || kind.unknown) : 'Không thấy' })); }),
+        found.length > rows ? h('div', { class: 'f row', 'data-key': 'castmore', onclick: all }, h('span', { text: rows ? '… và ' + (found.length - rows) + ' thiết bị khác' : 'Xem danh sách thiết bị Google Cast' }), h('span', {})) : null) : null);
   }
   function settings(c, ui) { return self.G2P.settingsui.render(c, ui); }
   // ---- Home: continue listening + a few recent/favourite tracks. Cheap: reads only already-indexed data, no scan, no artwork load.

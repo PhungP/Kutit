@@ -38,9 +38,18 @@
     // After a scan: devices not seen MISS_LIMIT times in a row become unavailable (never deleted automatically).
     recordScan(seenUdns) {
       const seen = new Set(seenUdns);
-      for (const d of Object.values(this.devices)) { if (seen.has(d.udn)) { d.misses = 0; d.available = true; } else { d.misses = (d.misses || 0) + 1; if (d.misses >= MISS_LIMIT) d.available = false; } }
+      for (const d of Object.values(this.devices)) { if (d.kind === 'cast') continue; if (seen.has(d.udn)) { d.misses = 0; d.available = true; } else { d.misses = (d.misses || 0) + 1; if (d.misses >= MISS_LIMIT) d.available = false; } }
       this.save();
     }
+    // Google Cast speakers (found by multicast DNS in the service): same registry, kind 'cast', udn 'cast:<id>'. services stays empty: they are driven by the service's Cast player, not by UPnP.
+    // Cast devices are only ever added/removed here; recordScan (the UPnP scan) leaves them alone.
+    upsertCast(c) {
+      const id = String((c && c.id) || '').replace(/[^0-9A-Za-z._-]/g, '').slice(0, 64), ip = String((c && c.ip) || ''); if (!id || !/^\d{1,3}(\.\d{1,3}){3}$/.test(ip)) return null; const udn = 'cast:' + id;
+      if (!this.devices[udn] && Object.values(this.devices).filter(x => x.kind === 'cast').length >= 30) return null;   // bounded: a hostile LAN cannot grow the list without limit
+      const d = this.devices[udn] || this._new(udn), port = Math.floor(Number(c.port)); Object.assign(d, { kind: 'cast', friendlyName: String(c.name || '').slice(0, 64), manufacturer: 'Google Cast', model: String(c.model || '').slice(0, 48), deviceType: 'urn:kutit:device:CastReceiver:1', ip, castPort: port > 0 && port < 65536 ? port : 8009, castKind: ['audio', 'group', 'video'].indexOf(c.kind) >= 0 ? c.kind : 'unknown', services: [], lastSeen: this.now(), misses: 0, available: true });
+      this._verify(d, 'discovery', { source: 'mdns' }); this.devices[udn] = d; this.save(); return d;
+    }
+    recordCastScan(seenUdns) { const seen = new Set(seenUdns); for (const d of Object.values(this.devices)) { if (d.kind !== 'cast') continue; if (seen.has(d.udn)) { d.misses = 0; d.available = true; } else { d.misses = (d.misses || 0) + 1; if (d.misses >= MISS_LIMIT) d.available = false; } } this.save(); }
     // Verification levels are independent, evidence-carrying. 'playback' is user-confirmed only.
     setVerified(udn, level, evidence = {}) {
       const d = this._must(udn); this._verify(d, level, evidence); this.save(); return d.verification[level];

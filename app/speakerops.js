@@ -32,6 +32,13 @@
     setDefaultSpeaker(udn) { this.reg.setDefault(udn); this.toast(udn ? 'Đã đặt làm loa mặc định' : 'Đã bỏ loa mặc định'); this._emit(); },
     // Add a speaker by IP when discovery cannot see it (unicast SSDP to that address).
     async addSpeakerByIp(ip) { ip = String(ip || '').trim(); if (!IPV4.test(ip)) { this.toast('Địa chỉ IP không hợp lệ (ví dụ 192.168.1.50)'); return false; } await this.discover([ip]); const d = this.reg.list().find(x => x.ip === ip); this.toast(d ? 'Đã tìm thấy: ' + this.displayName(d) : 'Không thấy loa nào ở ' + ip, 6000); return !!d; },
+    // Google Cast speakers (service v8, multicast DNS): found here, kept in the registry (kind 'cast') and played through the service's Cast player. UPnP speakers are unchanged.
+    async castScan() {
+      const st = this.s.cast = this.s.cast || { scanning: false, list: [], note: '' }; if (st.scanning) return; st.scanning = true; st.note = 'Đang quét Google Cast…'; this._emit();
+      try { const j = await this._cloudCall('/api/cast/scan?ms=4000', undefined, 8); st.list = (j && Array.isArray(j.devices) ? j.devices : []).slice(0, 40); for (const d of st.list) this.reg.upsertCast(d); this.reg.recordCastScan(st.list.map(d => 'cast:' + String(d.id || '').replace(/[^0-9A-Za-z._-]/g, '').slice(0, 64))); st.note = st.list.length ? st.list.length + ' thiết bị Google Cast' : 'Không thấy thiết bị Google Cast nào.'; }
+      catch (e) { st.note = 'Quét Google Cast lỗi: ' + (e && e.message || e); }
+      st.scanning = false; this._emit();
+    },
     // Ordering for the speaker list: current, favourites, reachable, then the rest (name order inside each group)
     orderedSpeakers() { const sel = this.s.selectedUdn; const rank = d => (d.udn === sel ? 0 : this.reg.isFavorite(d.udn) ? 1 : d.available ? 2 : 3); return this.speakers.slice().sort((a, b) => rank(a) - rank(b)); },
   });

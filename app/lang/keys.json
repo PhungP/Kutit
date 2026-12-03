@@ -781,7 +781,27 @@
   "Đã ẩn ảnh bìa nhưng chưa lưu được (bộ nhớ đầy): sẽ hiện lại khi mở lại app",
   "Đã bỏ ảnh bìa đã chọn cho cả album",
   "Đã bỏ ảnh bìa đã chọn cho cả thư mục",
-  "Đã bỏ ảnh bìa đã chọn cho bài này"
+  "Đã bỏ ảnh bìa đã chọn cho bài này",
+  "Google Cast",
+  "Quét Google Cast",
+  "Đang quét Google Cast…",
+  "{0} thiết bị Google Cast",
+  "Không thấy thiết bị Google Cast nào.",
+  "Quét Google Cast lỗi: {0}",
+  "Thiết bị Google Cast",
+  "Nhóm loa",
+  "Video",
+  "Khác",
+  "Đã có trong danh sách loa",
+  "… và {0} thiết bị khác",
+  "Xem danh sách thiết bị Google Cast",
+  "Chọn một thiết bị để mở menu của nó. Nhạc từ USB, DLNA, WebDAV hoặc đám mây được gửi dưới dạng tệp gốc (không chuyển mã). Không phát được DSD; FLAC độ phân giải cao tùy thiết bị.",
+  "Loa Google Cast không phát được DSD. Hãy chọn loa UPnP/DLNA cho nhạc DSD.",
+  "Loa Google Cast chỉ phát được nhạc từ USB, DLNA, WebDAV hoặc đám mây.",
+  "Loa Google Cast cần dịch vụ nền của ứng dụng đang chạy. Hãy thoát hẳn ứng dụng rồi mở lại.",
+  "Phát qua giao thức Cast (ứng dụng nhận nhạc mặc định của Cast): thiết bị tự tải TỆP GỐC từ TV qua mạng, ứng dụng không chuyển mã.",
+  "Định dạng: MP3, AAC/M4A, FLAC, WAV, OGG/Opus. Không phát được DSD. FLAC độ phân giải cao có thể bị thiết bị hạ mẫu hoặc từ chối tùy máy (chưa kiểm tra).",
+  "Không có chế độ bit-perfect; âm lượng là âm lượng của thiết bị Cast."
  ],
  "examples": {
   "✔ {0}": "✔ Loa báo ĐANG PHÁT (vị trí 3 s)",
@@ -1025,6 +1045,9 @@
   "{0} bài · {1}": "12 bài · quét 2 phút trước",
   "RAM dịch vụ (ước lượng từ heap V8, TV không cho đọc RSS): {0} MB (đỉnh {1} MB), heap {2} MB (đỉnh {3} MB)": "RAM dịch vụ (ước lượng từ heap V8, TV không cho đọc RSS): 40 MB (đỉnh 42 MB), heap 20 MB (đỉnh 25 MB)",
   "RAM dịch vụ (không đọc được): {0} MB (đỉnh {1} MB), heap {2} MB (đỉnh {3} MB)": "RAM dịch vụ (không đọc được): 0 MB (đỉnh 0 MB), heap 0 MB (đỉnh 0 MB)",
-  "Độ phân giải: {0} x {1} px": "Độ phân giải: 1000 x 1000 px"
+  "Độ phân giải: {0} x {1} px": "Độ phân giải: 1000 x 1000 px",
+  "{0} thiết bị Google Cast": "3 thiết bị Google Cast",
+  "Quét Google Cast lỗi: {0}": "Quét Google Cast lỗi: Dịch vụ nền chưa chạy",
+  "… và {0} thiết bị khác": "… và 4 thiết bị khác"
  }
 }
