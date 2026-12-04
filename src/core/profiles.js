@@ -17,6 +17,7 @@
   function statusOf(d) {
     if (!d.available) return { state: 'offline', text: 'Không thấy', tone: 'bad' };
     if (d.lastError && d.lastError.at >= (d.lastOk || 0)) return { state: 'error', text: 'Lỗi gần đây', tone: 'bad' };
+    if (d.kind === 'local') return { state: 'local', text: 'Loa của TV', tone: 'ok' };
     if (d.kind === 'cast') return { state: 'cast', text: 'Google Cast', tone: 'ok' };
     const v = d.verification || {};
     if (v.playback) return { state: 'verified', text: 'Đã nghe thử', tone: 'ok' };
@@ -33,6 +34,7 @@
     const st = statusOf(d), steps = [];
     if (st.state === 'offline') steps.push('Bật loa và kiểm tra loa cùng mạng với TV.', 'Bấm "Quét lại" ở màn Loa (có thể mất vài giây).', 'Nếu vẫn không thấy: dùng "Thêm loa theo IP" hoặc tắt/bật loa rồi quét lại.');
     else if (st.state === 'error') steps.push('Lỗi gần nhất: ' + d.lastError.msg, 'Chọn "Kết nối lại" rồi thử phát.', 'Nếu lặp lại: tắt/bật loa, hoặc "Quên loa này" và quét lại.');
+    else if (d.kind === 'local') steps.push('Nhạc phát bằng chính loa của TV, do ứng dụng KutitPlay đang mở trên màn hình phát.', 'Nhạc dừng khi bạn thoát ứng dụng (Home); quay lại ứng dụng thì bài tự phát tiếp.', 'Âm lượng TV chỉnh bằng remote; nút âm lượng trong ứng dụng chỉ chỉnh mức của ứng dụng.');
     else if (d.kind === 'cast') steps.push('Loa Google Cast được điều khiển bằng giao thức Cast qua dịch vụ nền của ứng dụng; tệp gốc được gửi qua mạng, không chuyển mã.', 'Nếu phát lỗi: kiểm tra loa không đang bận với ứng dụng khác, rồi chọn lại loa.');
     else if (!(d.services || []).some(s => /AVTransport/.test(s.type))) steps.push('Loa không báo dịch vụ AVTransport nên không phát được từ ứng dụng này.');
     else if (!(d.verification || {}).soap) steps.push('Chưa thử điều khiển: chọn "Xử lý sự cố" để kiểm tra từng bước.');
@@ -47,7 +49,14 @@
     if (d.lastError) L.push('', (d.lastOk && d.lastOk >= d.lastError.at ? 'Lỗi cũ, đã phát lại bình thường sau đó' : 'Lỗi gần nhất') + ' (' + ago(d.lastError.at, now) + '): ' + d.lastError.msg);
     return L.join('\n');
   }
+  function localDetailLines(d, now) {
+    const L = [], st = statusOf(d); L.push('Trạng thái: ' + st.text, 'Loại: loa của chính TV này', 'Phát bằng: trình phát âm thanh của ứng dụng (không chuyển mã, không qua mạng ngoài TV)');
+    L.push('', 'Định dạng: tùy TV (thường MP3, AAC/M4A, FLAC, WAV, OGG). Không phát được DSD.', 'Nhạc chỉ phát khi ứng dụng đang mở trên màn hình; bấm Home thì nhạc dừng, quay lại ứng dụng sẽ tự phát tiếp.', 'Âm lượng: nút âm lượng trong ứng dụng chỉ chỉnh mức của ứng dụng; âm lượng tổng của TV chỉnh bằng remote.');
+    if (d.lastError) L.push('', (d.lastOk && d.lastOk >= d.lastError.at ? 'Lỗi cũ, đã phát lại bình thường sau đó' : 'Lỗi gần nhất') + ' (' + ago(d.lastError.at, now) + '): ' + d.lastError.msg);
+    return L.join('\n');
+  }
   function detailLines(d, now = Date.now()) {
+    if (d.kind === 'local') return localDetailLines(d, now);
     if (d.kind === 'cast') return castDetailLines(d, now);
     const L = [], p = match(d), st = statusOf(d), add = (k, v) => { if (v !== '' && v !== undefined && v !== null) L.push(k + ': ' + v); };
     add('Trạng thái', st.text); add('Hãng', d.manufacturer); add('Model', d.model); add('Tên thiết bị', d.friendlyName); add('Địa chỉ IP', d.ip); add('Thấy lần cuối', when(d.lastSeen, now));

@@ -11,8 +11,9 @@ const { createCloud } = require('./cloudsvc.js');
 const { createBackup } = require('./backupsvc.js');
 const { createArt } = require('./artsvc.js');
 const castscan = require('./castscan.js');
+const localhub = require('./localhub.js');
 
-const VERSION = 8;
+const VERSION = 9;
 const REASONS = { 200: 'OK', 206: 'Partial Content', 400: 'Bad Request', 403: 'Forbidden', 404: 'Not Found', 405: 'Method Not Allowed', 410: 'Gone', 413: 'Payload Too Large', 416: 'Range Not Satisfiable', 500: 'Internal Server Error' };
 
 function ipv4Of(ip) { const m = /^(?:::ffff:)?(\d+\.\d+\.\d+\.\d+)$/.exec(ip || ''); return m ? m[1] : ''; }
@@ -69,6 +70,7 @@ function createService(opts) {
   function json(res, code, obj) { const b = Buffer.from(JSON.stringify(obj)); res.writeHead(code, { 'Content-Type': 'application/json', 'Content-Length': b.length, 'Cache-Control': 'no-store' }); res.end(b); }
   function readBody(req, cb, max) { const limit = max || 8192; let n = 0; const ch = []; req.on('data', function (c) { n += c.length; if (n > limit) { cb(new Error('too large')); req.destroy(); } else ch.push(c); }); req.on('end', function () { let v; try { v = JSON.parse(Buffer.concat(ch).toString('utf8') || '{}'); } catch (e) { return cb(new Error('bad json')); } cb(null, v !== null && typeof v === 'object' && !Array.isArray(v) ? v : {}); }); }
   const hb = setInterval(function () { const n = o.now(), gap = n - beat; beat = n; if (gap > diag.lagMax) diag.lagMax = gap; if (gap > 2000) L('HEARTBEAT GAP ' + gap + ' ms (event loop was not running)'); }, 500); if (hb.unref) hb.unref();
+  const hub = o.localHub || localhub.create({ now: o.now });
   const art = createArt({ json: json, readBody: readBody, now: o.now, log: L, net: o.artNet, sleep: o.artSleep, appVersion: o.appVersion });
   // ---- performance recorder (read through GET /api/diag, loopback only): the service samples itself every 30 s (about 3 h kept); the UI posts its JS heap / DOM size
   const diag = { ring: [], ui: [], startup: null, lagMax: 0 }; const MB = function (n) { return Math.round(n / 1048576 * 10) / 10; };
@@ -106,8 +108,8 @@ function createService(opts) {
   }
   function session() {
     if (retired) throw new Error('retired');
-    if (!sess) sess = createSession({ castClient: o.castClient, http: o.httpCall || httpCall, now: o.now, pollMs: o.sessionPollMs || 1500,
-      urlFor: function (t, renderer) { if (t.direct) return Promise.resolve({ url: t.direct, token: null }); const m = mintToken(t); const host = o.tvIp ? o.tvIp(renderer.ip) : lanIpFor(renderer.ip); return Promise.resolve({ url: 'http://' + host + ':' + (o.publicPort || boundPort) + m.path, token: m.token }); },
+    if (!sess) sess = createSession({ castClient: o.castClient, localHub: hub, localClient: o.localClient, http: o.httpCall || httpCall, now: o.now, pollMs: o.sessionPollMs || 1500,
+      urlFor: function (t, renderer) { if (t.direct) return Promise.resolve({ url: t.direct, token: null }); const m = mintToken(t); const host = renderer.kind === 'local' ? '127.0.0.1' : o.tvIp ? o.tvIp(renderer.ip) : lanIpFor(renderer.ip);   /* TV speaker: the UI's own <audio> fetches from this very process */ return Promise.resolve({ url: 'http://' + host + ':' + (o.publicPort || boundPort) + m.path, token: m.token }); },
       release: function (ref) { if (ref && ref.token) tokens.delete(ref.token); },
       rediscover: function (r) { return (o.rediscover || ssdpNode.rediscover)(r, o.httpCall || httpCall); } });
     return sess;
@@ -130,13 +132,14 @@ function createService(opts) {
       try {
         const s = session();
         if (u.pathname === '/api/session/play') {
-          const ren = b.renderer || {}, isCast = ren.kind === 'cast'; if (!ren.udn || !ren.ip || (!isCast && !Array.isArray(ren.services)) || !Array.isArray(b.tracks) || !b.tracks.length || b.tracks.length > 2000) return json(res, 400, { error: 'bad session request' });
+          const ren = b.renderer || {}, isCast = ren.kind === 'cast', isLocal = ren.kind === 'local'; if (isLocal) { ren.udn = 'local:tv'; ren.ip = '127.0.0.1'; ren.services = []; }
+          if (!ren.udn || !ren.ip || (!isCast && !isLocal && !Array.isArray(ren.services)) || !Array.isArray(b.tracks) || !b.tracks.length || b.tracks.length > 2000) return json(res, 400, { error: 'bad session request' });
           if (!/^\d+\.\d+\.\d+\.\d+$/.test(String(ren.ip))) return json(res, 400, { error: 'bad renderer ip' });
           if (isCast && NG.blockedHost(String(ren.ip))) return json(res, 400, { error: 'bad renderer ip' });   // a Cast speaker is a LAN device: never loopback / link-local
           const castPort = isCast ? Math.floor(Number(ren.port) || 8009) : 0; if (isCast && !(castPort >= 1 && castPort <= 65535)) return json(res, 400, { error: 'bad renderer port' });
           const tracks = b.tracks.map(cleanTrack); const idx = Math.max(0, Math.min(tracks.length - 1, Number(b.index) || 0));
           const services = (Array.isArray(ren.services) ? ren.services : []).filter(function (x) { return x && /^urn:schemas-upnp-org:service:(AVTransport|RenderingControl):\d+$/.test(String(x.type)) && /^http:\/\/\d+\.\d+\.\d+\.\d+(:\d+)?\//.test(String(x.controlUrl)); }).map(function (x) { return { type: String(x.type), controlUrl: String(x.controlUrl) }; });
-          const ok = await s.start({ renderer: isCast ? { udn: String(ren.udn).slice(0, 100), ip: String(ren.ip), kind: 'cast', port: castPort, services: [] } : { udn: String(ren.udn), ip: String(ren.ip), services: services }, tracks: tracks, index: idx, startPos: Number(b.startPos) || 0, repeat: ['off', 'all', 'one'].indexOf(b.repeat) >= 0 ? b.repeat : 'off', shuffle: !!b.shuffle });
+          const ok = await s.start({ renderer: isLocal ? { udn: 'local:tv', ip: '127.0.0.1', kind: 'local', services: [] } : isCast ? { udn: String(ren.udn).slice(0, 100), ip: String(ren.ip), kind: 'cast', port: castPort, services: [] } : { udn: String(ren.udn), ip: String(ren.ip), services: services }, tracks: tracks, index: idx, startPos: Number(b.startPos) || 0, repeat: ['off', 'all', 'one'].indexOf(b.repeat) >= 0 ? b.repeat : 'off', shuffle: !!b.shuffle });
           L('session start (' + tracks.length + ' tracks) ok=' + ok); return json(res, 200, { ok: ok, state: s.snapshot() });
         }
         if (u.pathname === '/api/session/queue') {
@@ -164,6 +167,11 @@ function createService(opts) {
     if (!castRun) { const ms = Math.max(500, Math.min(8000, Number(u.searchParams.get('ms')) || 4000)); castRun = Promise.resolve().then(function () { return (o.castScan || castscan.scan)({ timeoutMs: ms }); }).then(function (r) { L('cast scan: ' + ((r && r.devices && r.devices.length) || 0) + ' device(s), ' + ((r && r.packets) || 0) + ' packet(s)'); castRun = null; return r; }, function (e) { castRun = null; throw e; }); }
     return castRun.then(function (r) { json(res, 200, { devices: (r && r.devices) || [], interfaces: (r && r.interfaces) || 0, packets: (r && r.packets) || 0, errors: (r && r.errors) || [] }); }, function (e) { L('cast scan failed'); json(res, 500, { error: 'scan failed' }); });
   }
+  // TV speaker ("Loa TV", service v9): the UI's <audio> element polls POST /api/local/sync { boot, epoch, ack, loadSeq, state, position, duration, volume, muted, error } -> { epoch, cmds:[...] }
+  function localApi(req, res, u) {
+    if (u.pathname !== '/api/local/sync' || req.method !== 'POST') return json(res, 404, { error: 'not found' });
+    return readBody(req, function (err, b) { if (err) return json(res, err.message === 'too large' ? 413 : 400, { error: err.message }); json(res, 200, hub.sync(b)); }, 2048);
+  }
   function api(req, res, u, ip) {
     if (!o.isLoopback(ip)) { L('api denied for non-loopback peer'); return json(res, 403, { error: 'loopback only' }); }
     if (req.headers.host && !/^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/i.test(req.headers.host)) { L('api denied: unexpected Host header'); return json(res, 403, { error: 'bad host' }); }   // DNS rebinding: a web page reaching 127.0.0.1 under another name
@@ -172,6 +180,7 @@ function createService(opts) {
     if (u.pathname.indexOf('/api/backup/') === 0) return backup.api(req, res, u);
     if (u.pathname.indexOf('/api/art/') === 0) return art.api(req, res, u);
     if (u.pathname === '/api/cast/scan') return castApi(req, res, u);
+    if (u.pathname.indexOf('/api/local/') === 0) return localApi(req, res, u);
     if (u.pathname.indexOf('/api/diag') === 0) return diagApi(req, res, u);
     // A newer instance retires older ones: after an update the previous service process can survive for minutes and would otherwise keep controlling the speaker.
     if (u.pathname === '/api/retire' && req.method === 'POST') { retired = true; if (sess) { sess.dispose(); sess = null; } L('retired by a newer instance'); return json(res, 200, { retired: true, instance: INSTANCE }); }

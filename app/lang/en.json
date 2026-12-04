@@ -800,5 +800,18 @@
  "Loa Google Cast cần dịch vụ nền của ứng dụng đang chạy. Hãy thoát hẳn ứng dụng rồi mở lại.": "Google Cast speakers need the app's background service. Quit the app completely and open it again.",
  "Phát qua giao thức Cast (ứng dụng nhận nhạc mặc định của Cast): thiết bị tự tải TỆP GỐC từ TV qua mạng, ứng dụng không chuyển mã.": "Played over the Cast protocol (Cast's default media receiver): the device fetches the ORIGINAL file from the TV over the network; the app does not transcode.",
  "Định dạng: MP3, AAC/M4A, FLAC, WAV, OGG/Opus. Không phát được DSD. FLAC độ phân giải cao có thể bị thiết bị hạ mẫu hoặc từ chối tùy máy (chưa kiểm tra).": "Formats: MP3, AAC/M4A, FLAC, WAV, OGG/Opus. DSD cannot be played. Hi-res FLAC may be downsampled or refused depending on the device (not tested).",
- "Không có chế độ bit-perfect; âm lượng là âm lượng của thiết bị Cast.": "There is no bit-perfect mode; the volume is the Cast device's own volume."
+ "Không có chế độ bit-perfect; âm lượng là âm lượng của thiết bị Cast.": "There is no bit-perfect mode; the volume is the Cast device's own volume.",
+ "Loa của TV": "TV speakers",
+ "Phát bằng loa của TV": "Plays on the TV speakers",
+ "Loa TV không phát được DSD. Hãy chọn loa UPnP/DLNA cho nhạc DSD.": "The TV speakers cannot play DSD. Choose a UPnP/DLNA speaker for DSD music.",
+ "Loa TV chỉ phát được nhạc từ USB, DLNA, WebDAV hoặc đám mây.": "The TV speakers can only play music from USB, DLNA, WebDAV or the cloud.",
+ "Loa TV cần dịch vụ nền của ứng dụng đang chạy. Hãy thoát hẳn ứng dụng rồi mở lại.": "The TV speakers need the app's background service. Quit the app completely and open it again.",
+ "Nhạc phát bằng chính loa của TV, do ứng dụng KutitPlay đang mở trên màn hình phát.": "Music plays on the TV's own speakers, from the KutitPlay app open on screen.",
+ "Nhạc dừng khi bạn thoát ứng dụng (Home); quay lại ứng dụng thì bài tự phát tiếp.": "Music stops when you leave the app (Home); when you come back the track resumes.",
+ "Âm lượng TV chỉnh bằng remote; nút âm lượng trong ứng dụng chỉ chỉnh mức của ứng dụng.": "Set the TV volume with the remote; the volume buttons in the app only change the app's own level.",
+ "Loại: loa của chính TV này": "Type: this TV's own speakers",
+ "Phát bằng: trình phát âm thanh của ứng dụng (không chuyển mã, không qua mạng ngoài TV)": "Played by: the app's audio player (no transcoding, nothing leaves the TV)",
+ "Định dạng: tùy TV (thường MP3, AAC/M4A, FLAC, WAV, OGG). Không phát được DSD.": "Formats: depends on the TV (usually MP3, AAC/M4A, FLAC, WAV, OGG). DSD cannot be played.",
+ "Nhạc chỉ phát khi ứng dụng đang mở trên màn hình; bấm Home thì nhạc dừng, quay lại ứng dụng sẽ tự phát tiếp.": "Music plays only while the app is open on screen; pressing Home stops it, and it resumes when you return to the app.",
+ "Âm lượng: nút âm lượng trong ứng dụng chỉ chỉnh mức của ứng dụng; âm lượng tổng của TV chỉnh bằng remote.": "Volume: the app's volume buttons only change the app's own level; set the TV's master volume with the remote."
 }

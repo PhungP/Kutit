@@ -28,7 +28,7 @@
 
     init() {
       this.log = self.G2P.applog.createLog({ store: localStorage }); this.settings = new self.G2P.settings.Settings(localStorage); this.log.info('app', 'Khởi động ứng dụng'); if (this.loadVersion) this.loadVersion();
-      this.reg = new RG.Registry(localStorage); this.netSources = new self.G2P.sources.Sources(localStorage); this.lib = new LB.Library(this.store || localStorage); this.pls = new LB.Playlists(localStorage); this.covers = new self.G2P.covers.Covers(localStorage); this.applyHidden(); try { const cl = this.netSources.list_.some(x => x.type === 'cloud'); if (Array.from(this.lib.tracks.values()).some(t => t.pic) || cl) this.ensureService().then(() => (cl ? this._cloudEnsure().then(() => this._emit()) : null)).catch(() => {}); } catch (e) {}   /* embedded USB covers come from the background service: start/find it now so the album grid has pictures before the first play */ setInterval(() => this._sweepFiles(), 2000); try { this.s.selectedUdn = localStorage.getItem('g2p.selected') || null; } catch (e) {}
+      this.reg = new RG.Registry(localStorage); this.reg.upsertLocal(); this.netSources = new self.G2P.sources.Sources(localStorage); this.lib = new LB.Library(this.store || localStorage); this.pls = new LB.Playlists(localStorage); this.covers = new self.G2P.covers.Covers(localStorage); this.applyHidden(); try { const cl = this.netSources.list_.some(x => x.type === 'cloud'); if (Array.from(this.lib.tracks.values()).some(t => t.pic) || cl) this.ensureService().then(() => (cl ? this._cloudEnsure().then(() => this._emit()) : null)).catch(() => {}); } catch (e) {}   /* embedded USB covers come from the background service: start/find it now so the album grid has pictures before the first play */ setInterval(() => this._sweepFiles(), 2000); try { this.s.selectedUdn = localStorage.getItem('g2p.selected') || null; } catch (e) {}
       if (this.reg.defaultUdn && this.reg.get(this.reg.defaultUdn)) this.s.selectedUdn = this.reg.defaultUdn;   // user-chosen default speaker wins over the last-used one
       if (this.s.selectedUdn && !this.reg.get(this.s.selectedUdn)) this.s.selectedUdn = null;
       this._restoreQueue(); setInterval(() => this._saveQueue(), 5000);
@@ -54,7 +54,7 @@
     async discover(extraIps = []) {
       if (this.s.scanning) return; this.s.scanning = true; this.s.scanNote = 'Đang tìm loa…'; this._emit();
       try {
-        const known = this.reg.list().filter(d => d.kind !== 'cast').map(d => d.ip).filter(Boolean).concat(extraIps);
+        const known = this.reg.list().filter(d => d.kind !== 'cast' && d.kind !== 'local').map(d => d.ip).filter(Boolean).concat(extraIps);
         const run = async (mcast, unicast, ms) => { const m = await this._rpc({ type: 'search', targets: ssdp.TARGETS, mcast, unicast, timeoutMs: ms }); const t = this.ssdpBuf.get(m.id) || []; this.ssdpBuf.delete(m.id); return t.map(ssdp.parseResponse).filter(Boolean); };
         const a = await run(true, known, 5000); if (this.s.scanning === false) return;
         const all = ssdp.dedupe(a); for (const r of all) this.reg.seenViaSsdp(r); this.reg.recordScan(all.map(r => r.udn));
@@ -112,14 +112,14 @@
     async playTrack(track, fromQueue) {
       const d = this.selected; if (!d) { this.toast('Hãy chọn loa trước'); return { ok: false, need: 'speaker' }; }
       if (!d.available) this.toast('Loa có thể đang tắt: đang thử kết nối…');
-      const cast = d.kind === 'cast';   // Google Cast: always played through the background service (Cast player), never from the app
+      const local = d.kind === 'local', cast = d.kind === 'cast' || local;   // Google Cast and the TV's own speakers: always played through the background service, never from the app
       if (!cast) { if (!this.client) this._mkClient(); if (!this.client || !this.client.hasAVTransport) { this.toast('Loa không hỗ trợ AVTransport'); return { ok: false }; } }
-      else if (/^(dsf|dff)$/i.test(String(track.fmt || track.ext || ''))) { this.toast('Loa Google Cast không phát được DSD. Hãy chọn loa UPnP/DLNA cho nhạc DSD.', 8000); return { ok: false, error: 'format' }; }
-      if (cast && !this._svcCap(track)) { this.toast('Loa Google Cast chỉ phát được nhạc từ USB, DLNA, WebDAV hoặc đám mây.', 8000); return { ok: false, error: 'source' }; }
+      else if (/^(dsf|dff)$/i.test(String(track.fmt || track.ext || ''))) { this.toast(local ? 'Loa TV không phát được DSD. Hãy chọn loa UPnP/DLNA cho nhạc DSD.' : 'Loa Google Cast không phát được DSD. Hãy chọn loa UPnP/DLNA cho nhạc DSD.', 8000); return { ok: false, error: 'format' }; }
+      if (cast && !this._svcCap(track)) { this.toast(local ? 'Loa TV chỉ phát được nhạc từ USB, DLNA, WebDAV hoặc đám mây.' : 'Loa Google Cast chỉ phát được nhạc từ USB, DLNA, WebDAV hoặc đám mây.', 8000); return { ok: false, error: 'source' }; }
       if (!fromQueue) this.q.set(this.queueSource || this.library(), track.id); if (this.lib && this.lib.get(track.id)) { this.lib.played(track.id); this.lib.saveUser(); }
       if (this._isLocalFile(track)) { try { const o = await this._openFor(track.id); await o.f.read(0, 16); this.offline.delete(track.src); } catch (e) { this.openFiles.delete(track.id); this.offline.add(track.src); this.applyHidden(); this.toast('Không đọc được tệp: nguồn "' + track.src + '" không còn (đã rút USB?)', 8000); this._emit(); return { ok: false, error: 'source offline' }; } }
       if (this._svcCap(track)) { try { const svc = await this.ensureService(); if (svc) { this.pb.dispatch({ type: 'play-request' }); const rp = this.resumePos && this.s.track && this.s.track.id === track.id ? this.resumePos : 0; this.resumePos = 0; return await this._sessionPlay(track, rp); } } catch (e) { if (!/service not available/.test(e.message)) { this.pb.dispatch({ type: 'error', message: String(e.message) }); this.toast('Không phát được: ' + e.message, 8000); return { ok: false, error: e.message }; } } }
-      if (cast) { this.toast('Loa Google Cast cần dịch vụ nền của ứng dụng đang chạy. Hãy thoát hẳn ứng dụng rồi mở lại.', 8000); return { ok: false, error: 'service' }; }
+      if (cast) { this.toast(local ? 'Loa TV cần dịch vụ nền của ứng dụng đang chạy. Hãy thoát hẳn ứng dụng rồi mở lại.' : 'Loa Google Cast cần dịch vụ nền của ứng dụng đang chạy. Hãy thoát hẳn ứng dụng rồi mở lại.', 8000); return { ok: false, error: 'service' }; }
       if (this.mode === 'session') { try { await this._svcPost('/api/session/cmd', { cmd: 'stop' }); } catch (e) {} this.mode = null; clearInterval(this.stimer); }
       try {
         this.pb.dispatch({ type: 'play-request' });
@@ -164,7 +164,7 @@
     // A power-cycled speaker can come back on a NEW control port (measured: JBL 43725 -> 39357). Identity is the UDN, so re-run SSDP (multicast + unicast to the
     // known IP), refresh description/services in the registry and rebuild the SOAP client.
     async _rediscoverSpeaker() {
-      const d = this.selected; if (!d || d.kind === 'cast') return false;   // UPnP only: a Cast speaker is found again by the Google Cast scan
+      const d = this.selected; if (!d || d.kind === 'cast' || d.kind === 'local') return false;   // UPnP only: a Cast speaker is found again by the Google Cast scan
       try { const m = await this._rpc({ type: 'search', targets: ssdp.TARGETS.slice(0, 2), mcast: true, unicast: d.ip ? [d.ip] : [], timeoutMs: 3000 }); const texts = this.ssdpBuf.get(m.id) || []; this.ssdpBuf.delete(m.id);
         const r = texts.map(ssdp.parseResponse).filter(Boolean).find(x => x.udn === d.udn); if (!r) return false;
         const res = await http({ url: r.location, timeoutMs: 4000 }); if (res.status !== 200) return false; this.reg.seenViaSsdp(r); this.reg.updateFromDescription(upnp.parseDeviceDescription(res.body, r.location)); this._mkClient(); return true; }
@@ -183,6 +183,8 @@
 
     // ---- background playback session (runs in the service): the UI is a thin client that sends commands and mirrors the speaker's reported state
     _svcCap(t) { return t && (String(t.src || '').indexOf('vol:') === 0 || /^(dlna|dav|cloud):/.test(String(t.src || ''))) && t.file === undefined; }
+    // TV speakers ("Loa TV"): one loopback sync with the background service; the <audio> driver (app/localplayer.js) calls this every few hundred ms. null = the service did not answer.
+    async _localSync(report) { const svc = this.svc; if (!svc) return null; try { const r = await http({ url: 'http://127.0.0.1:' + svc.port + '/api/local/sync', method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(report || {}), timeoutMs: 2500 }); if (r.status !== 200) return null; return JSON.parse(r.body); } catch (e) { return null; } }
     async _svcPost(path, obj) { const svc = await this.ensureService(); if (!svc) throw new Error('service not available'); if (obj && Array.isArray(obj.tracks) && obj.tracks.some(t => t && t.remote && /^cloud:/.test(String(t.remote.auth)))) await this._cloudEnsure(); const r = await http({ url: 'http://127.0.0.1:' + svc.port + path, method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(obj || {}), timeoutMs: 12000 }); let j = null; try { j = JSON.parse(r.body); } catch (e) {} if (r.status !== 200) throw new Error((j && j.error) || 'HTTP ' + r.status); return j; }
     // Saved queue survives app restarts: ids + order are rewritten only when they change; position/modes every few seconds (small key).
     _saveQueue() {
@@ -205,7 +207,7 @@
     _sessTrack(t) { if (this._remoteTrack) { const r = this._remoteTrack(t); if (r) return r; } return { id: t.id, vol: String(t.src).slice(4), rel: t.path, ext: t.fmt, mime: av.mimeFor('x.' + t.fmt), pn: t.fmt === 'mp3' ? 'MP3' : '', title: t.title, artist: t.artist, album: t.album, dur: t.dur }; }
     async _sessionPlay(track, startPos) {
       const d = this.selected; const list = (this.queueSource || [track]).filter(t => this._svcCap(t)); const idx = Math.max(0, list.findIndex(t => t.id === track.id)); const l2 = this._fitQueue(idx === 0 && list[0] && list[0].id !== track.id ? [track, ...list] : list, track);   // a 6000-track list is far too big for one request: send a window that starts at the chosen track
-      const st = await this._svcPost('/api/session/play', { renderer: d.kind === 'cast' ? { udn: d.udn, ip: d.ip, kind: 'cast', port: d.castPort || 8009, services: [] } : { udn: d.udn, ip: d.ip, services: d.services.map(s => ({ type: s.type, controlUrl: s.controlUrl })) }, tracks: l2.map(t => this._sessTrack(t)), index: Math.max(0, l2.findIndex(t => t.id === track.id)), startPos: startPos || 0, repeat: this.q.repeat, shuffle: this.q.shuffle });
+      const st = await this._svcPost('/api/session/play', { renderer: d.kind === 'local' ? { udn: 'local:tv', ip: '127.0.0.1', kind: 'local', services: [] } : d.kind === 'cast' ? { udn: d.udn, ip: d.ip, kind: 'cast', port: d.castPort || 8009, services: [] } : { udn: d.udn, ip: d.ip, services: d.services.map(s => ({ type: s.type, controlUrl: s.controlUrl })) }, tracks: l2.map(t => this._sessTrack(t)), index: Math.max(0, l2.findIndex(t => t.id === track.id)), startPos: startPos || 0, repeat: this.q.repeat, shuffle: this.q.shuffle });
       this.mode = 'session'; this.sessList = l2; this.s.server = 'service:' + (this.svc && this.svc.port); this.s.track = track; this.s.position = startPos || 0; this.s.duration = track.dur || 0;
       if (!st.ok) { this.pb.dispatch({ type: 'error', message: (st.state && st.state.error) || 'không phát được' }); this.toast('Không phát được: ' + ((st.state && st.state.error) || 'loa từ chối'), 8000); this._emit(); return { ok: false, error: st.state && st.state.error }; }
       this._syncPb(st.state); this._startSessionPoll(); return { ok: true };
@@ -301,7 +303,7 @@
       return log;
     }
     confirmHeard(udn) { this.reg.setVerified(udn, 'playback', { source: 'user-confirmed' }); this._emit(); }
-    resetData() { try { localStorage.removeItem('g2p.registry.v1'); localStorage.removeItem('g2p.selected'); } catch (e) {} this.reg = new RG.Registry(localStorage); this.s.selectedUdn = null; this.client = null; this.pb.dispatch({ type: 'reset' }); this._emit(); }
+    resetData() { try { localStorage.removeItem('g2p.registry.v1'); localStorage.removeItem('g2p.selected'); } catch (e) {} this.reg = new RG.Registry(localStorage); this.reg.upsertLocal(); this.s.selectedUdn = null; this.client = null; this.pb.dispatch({ type: 'reset' }); this._emit(); }
   }
   const C = { Controller, ST_VN, PRESET_NAMES, CFG, http };
   (self.G2P = self.G2P || {}).controller = C;

@@ -9,12 +9,13 @@ function createSession(deps) {
   const d = Object.assign({ now: Date.now, pollMs: 1500, backoffMs: [1000, 2000, 4000, 8000, 15000], maxRecoveries: 5, failLimit: 3, rediscoverEveryMs: 10000, seekSettleMs: 300, stopGraceMs: 8000, busyBackoffMs: [500, 1000, 1500, 2000] }, deps);
   const q = new Queue();
   const S = { status: 'idle', desired: 'stopped', renderer: null, track: null, index: -1, position: 0, duration: 0, lastGoodPos: 0, speaker: 'STOPPED', volume: null, mute: null, recoveries: 0, error: '', events: [], seq: 0, updated: 0 };
-  let stopUntil = 0, stopsSent = 0, client = null, timer = null, busy = Promise.resolve(), fails = 0, nextRecoveryAt = 0, lastRediscover = 0, pendingSeek = 0, seekTries = 0, mediaRef = null, tickBusy = false, gen = 0;
+  let backGraceUntil = 0, stopUntil = 0, stopsSent = 0, client = null, timer = null, busy = Promise.resolve(), fails = 0, nextRecoveryAt = 0, lastRediscover = 0, pendingSeek = 0, seekTries = 0, mediaRef = null, tickBusy = false, gen = 0;
   const ev = function (m) { S.events.push({ t: d.now(), m: m }); if (S.events.length > 100) S.events.shift(); S.seq++; };
   const locked = function (fn) { const r = busy.then(fn, fn); busy = r.then(function () {}, function () {}); return r; };      // one command/tick at a time
   const mkClient = function () {
     if (client && client.close) { try { client.close(); } catch (e) {} }   // a Cast client holds a TLS socket: never leave one behind
     if (S.renderer.kind === 'cast') client = (d.castClient || require('./castplayer.js').create)({ host: S.renderer.ip, port: S.renderer.port, log: function (m) { ev(m); } });   // Google Cast speaker: same interface as the UPnP client
+    else if (S.renderer.kind === 'local') client = (d.localClient || require('./localplayer.js').create)({ hub: d.localHub, now: d.now, log: function (m) { ev(m); } });   // the TV's own speakers: the UI app plays on its <audio> element
     else client = av.client({ services: S.renderer.services }, d.http, { retries: 1, timeoutMs: 6000 });
   };
   const why = function (r) { return r && r.kind === 'fault' ? 'speaker fault ' + r.fault.code + ' ' + r.fault.description : r && r.kind === 'network' ? 'speaker unreachable' : r && r.kind === 'http' ? 'HTTP ' + r.status : String((r && (r.error || r.kind)) || 'error'); };
@@ -60,10 +61,10 @@ function createSession(deps) {
     const t = await client.transportInfo();
     if (!t.ok) {
       fails++; if (fails >= d.failLimit && S.status !== 'disconnected') { S.status = 'disconnected'; ev('speaker unreachable'); }
-      if (S.status === 'disconnected' && d.rediscover && S.renderer.kind !== 'cast' && d.now() - lastRediscover >= d.rediscoverEveryMs) { lastRediscover = d.now(); try { const nr = await d.rediscover(S.renderer); if (nr) { S.renderer = Object.assign({}, S.renderer, nr); mkClient(); ev('speaker found again at ' + S.renderer.ip); } } catch (e) {} }
+      if (S.status === 'disconnected' && d.rediscover && S.renderer.kind !== 'cast' && S.renderer.kind !== 'local' && d.now() - lastRediscover >= d.rediscoverEveryMs) { lastRediscover = d.now(); try { const nr = await d.rediscover(S.renderer); if (nr) { S.renderer = Object.assign({}, S.renderer, nr); mkClient(); ev('speaker found again at ' + S.renderer.ip); } } catch (e) {} }
       S.updated = d.now(); return;
     }
-    const wasDown = S.status === 'disconnected'; fails = 0; S.speaker = t.state; if (wasDown) { ev('speaker reachable again'); S.status = 'stopped'; nextRecoveryAt = 0; }
+    const wasDown = S.status === 'disconnected'; fails = 0; S.speaker = t.state; if (wasDown) { ev('speaker reachable again'); S.status = 'stopped'; nextRecoveryAt = 0; if (S.renderer.kind === 'local') backGraceUntil = d.now() + (d.backGraceMs === undefined ? 6000 : d.backGraceMs); }   // the TV app returned: it resumes its own <audio>, do not take its brief paused state for a user pause
     const p = await client.positionInfo(); if (p.ok) { if (p.duration) S.duration = p.duration; if (t.state === 'PLAYING' || t.state === 'PAUSED_PLAYBACK') S.position = p.position || 0; }
     S.updated = d.now();
     if (t.state === 'PLAYING') {
@@ -79,6 +80,7 @@ function createSession(deps) {
       else if (S.desired === 'playing') {
         if ((S.position || 0) < 2 && S.lastGoodPos > 5) await recover('stream dropped, speaker paused at 0');          // the JBL signature after it resets the connection
         else if ((S.status === 'preparing' || S.status === 'recovering') && d.now() - S.startedAt >= 15000) await recover('speaker stayed paused after Play');
+        else if (d.now() < backGraceUntil) { /* the returning app is resuming */ }
         else if (S.status !== 'preparing' && S.status !== 'recovering') { S.desired = 'paused'; S.status = 'paused'; ev('paused on the speaker'); }
       }
     } else if (t.state === 'STOPPED' || t.state === 'NO_MEDIA_PRESENT') {

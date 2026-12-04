@@ -38,7 +38,7 @@
     // After a scan: devices not seen MISS_LIMIT times in a row become unavailable (never deleted automatically).
     recordScan(seenUdns) {
       const seen = new Set(seenUdns);
-      for (const d of Object.values(this.devices)) { if (d.kind === 'cast') continue; if (seen.has(d.udn)) { d.misses = 0; d.available = true; } else { d.misses = (d.misses || 0) + 1; if (d.misses >= MISS_LIMIT) d.available = false; } }
+      for (const d of Object.values(this.devices)) { if (d.kind === 'cast' || d.kind === 'local') continue; if (seen.has(d.udn)) { d.misses = 0; d.available = true; } else { d.misses = (d.misses || 0) + 1; if (d.misses >= MISS_LIMIT) d.available = false; } }
       this.save();
     }
     // Google Cast speakers (found by multicast DNS in the service): same registry, kind 'cast', udn 'cast:<id>'. services stays empty: they are driven by the service's Cast player, not by UPnP.
@@ -48,6 +48,12 @@
       if (!this.devices[udn] && Object.values(this.devices).filter(x => x.kind === 'cast').length >= 30) return null;   // bounded: a hostile LAN cannot grow the list without limit
       const d = this.devices[udn] || this._new(udn), port = Math.floor(Number(c.port)); Object.assign(d, { kind: 'cast', friendlyName: String(c.name || '').slice(0, 64), manufacturer: 'Google Cast', model: String(c.model || '').slice(0, 48), deviceType: 'urn:kutit:device:CastReceiver:1', ip, castPort: port > 0 && port < 65536 ? port : 8009, castKind: ['audio', 'group', 'video'].indexOf(c.kind) >= 0 ? c.kind : 'unknown', services: [], lastSeen: this.now(), misses: 0, available: true });
       this._verify(d, 'discovery', { source: 'mdns' }); this.devices[udn] = d; this.save(); return d;
+    }
+    // The TV's own speakers ("Loa TV", kind 'local', udn 'local:tv'): always present and available, played by the app's <audio> element through the service. Never scanned, never forgotten.
+    upsertLocal() {
+      const d = this.devices['local:tv'] || this._new('local:tv');
+      Object.assign(d, { kind: 'local', friendlyName: 'Loa TV', manufacturer: 'Samsung', model: 'TV', deviceType: 'urn:kutit:device:LocalPlayer:1', ip: '127.0.0.1', services: [], lastSeen: this.now(), misses: 0, available: true });
+      this.devices['local:tv'] = d; this.save(); return d;
     }
     recordCastScan(seenUdns) { const seen = new Set(seenUdns); for (const d of Object.values(this.devices)) { if (d.kind !== 'cast') continue; if (seen.has(d.udn)) { d.misses = 0; d.available = true; } else { d.misses = (d.misses || 0) + 1; if (d.misses >= MISS_LIMIT) d.available = false; } } this.save(); }
     // Verification levels are independent, evidence-carrying. 'playback' is user-confirmed only.
@@ -60,7 +66,7 @@
     summary(udn) { const d = this._must(udn); return LEVELS.map(l => ({ level: l, ok: !!d.verification[l], at: d.verification[l] ? d.verification[l].at : null })); }
     rename(udn, name) { const d = this._must(udn); d.userName = String(name || '').trim().slice(0, 64) || undefined; this.save(); }
     setPref(udn, k, v) { const d = this._must(udn); d.prefs[k] = v; this.save(); }
-    forget(udn) { const had = !!this.devices[udn]; delete this.devices[udn]; if (this.defaultUdn === udn) this.defaultUdn = null; this.save(); return had; }
+    forget(udn) { if (udn === 'local:tv') return false; const had = !!this.devices[udn]; delete this.devices[udn]; if (this.defaultUdn === udn) this.defaultUdn = null; this.save(); return had; }
     setSink(udn, mimes) { const d = this.devices[udn]; if (!d) return false; d.sink = { at: this.now(), mimes: (mimes || []).slice(0, 80).map(String) }; this.save(); return true; }
     setFavorite(udn, on) { const d = this._must(udn); if (on) d.prefs.favorite = true; else delete d.prefs.favorite; this.save(); }
     isFavorite(udn) { const d = this.devices[udn]; return !!(d && d.prefs && d.prefs.favorite); }

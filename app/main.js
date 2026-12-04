@@ -1,7 +1,7 @@
 // App shell: rail navigation, dialogs, key handling (D-pad, OK, Back, media keys).
 (function () {
   const { h, Focus } = self.G2P.ui; const { Controller, PRESET_NAMES, CFG } = self.G2P.controller; const SC = self.G2P.screens; const LU = self.G2P.libui;
-  const c = new Controller(); const ui = { screen: 'spk', dialog: null, prevKey: null };
+  const c = new Controller(); const ui = { screen: 'spk', dialog: null, prevKey: null }; if (self.G2P.localplayer) self.G2P.localplayer.install(c);
   const { T, BRAND } = self.G2P.i18n; const NAV = ['home', 'lib', 'lists', 'src', 'spk', 'set'].map(k => [k, T('nav.' + k)]); const SCREENS = { home: 'home', np: 'nowPlaying', lib: 'library', lists: 'playlists', src: 'sources', spk: 'speakers', set: 'settings' };
   const root = document.getElementById('app'); let railEl, mainEl;
   ui.mem = {};                                   // last focused main-area key per screen, so leaving and coming back lands where you were
@@ -24,12 +24,12 @@
   ui.speakerMenu = udn => { const d = c.reg.get(udn); if (!d) return; openDlg(); const sel = udn === c.s.selectedUdn, fav = c.reg.isFavorite(udn), def = c.reg.defaultUdn === udn, P = self.G2P.profiles, st = P.statusOf(d);
     ui.dialog = { title: c.displayName(d), body: [d.manufacturer, d.model].filter(Boolean).join(' · ') + '\n' + st.text + (sel ? ' · đang dùng' : '') + (def ? ' · loa mặc định' : ''), buttons: [
       sel ? { label: 'Ngắt kết nối', fn: () => c.disconnect() } : { label: 'Chọn loa này', fn: () => c.select(udn) },
-      ...(d.kind === 'cast' ? [] : [{ label: 'Kết nối lại', fn: () => c.reconnect(udn) }]),
+      ...(d.kind === 'cast' || d.kind === 'local' ? [] : [{ label: 'Kết nối lại', fn: () => c.reconnect(udn) }]),
       { label: fav ? 'Bỏ yêu thích' : 'Thêm vào yêu thích', fn: () => c.setFavorite(udn, !fav) },
       { label: def ? 'Bỏ loa mặc định' : 'Đặt làm loa mặc định', fn: () => c.setDefaultSpeaker(def ? null : udn) },
       { label: 'Đổi tên', fn: () => ui.renameMenu(udn), keep: true }, { label: 'Chi tiết', fn: () => ui.speakerDetails(udn), keep: true },
-      ...(d.kind === 'cast' ? [] : [{ label: 'Xử lý sự cố', fn: () => ui.testMenu(udn), keep: true }]),
-      { label: 'Quên loa này', fn: () => ui.confirm('Quên loa này?', 'Loa sẽ bị xóa khỏi danh sách (quét lại sẽ tìm thấy nếu còn bật).', () => c.forget(udn)), keep: true }, { label: 'Đóng', fn: () => {} }] }; render('dlg:0'); };
+      ...(d.kind === 'cast' || d.kind === 'local' ? [] : [{ label: 'Xử lý sự cố', fn: () => ui.testMenu(udn), keep: true }]),
+      ...(d.kind === 'local' ? [] : [{ label: 'Quên loa này', fn: () => ui.confirm('Quên loa này?', 'Loa sẽ bị xóa khỏi danh sách (quét lại sẽ tìm thấy nếu còn bật).', () => c.forget(udn)), keep: true }]), { label: 'Đóng', fn: () => {} }] }; render('dlg:0'); };
   // ---- network sources (DLNA / WebDAV)
   ui.addNetSourceMenu = () => { openDlg(); ui.dialog = { title: 'Thêm nguồn mạng', body: 'Máy chủ DLNA/UPnP (Plex, MiniDLNA, Synology, Jellyfin…) hoặc thư mục WebDAV, hoặc ổ đĩa đám mây (đăng nhập bằng điện thoại, quét mã QR). SMB chưa được hỗ trợ.', buttons: [{ label: 'Máy chủ DLNA trong mạng', fn: () => ui.addDlnaFlow() }, { label: 'Thư mục WebDAV', fn: () => ui.addWebdavFlow() }, { label: 'Google Drive (mã QR)', fn: () => ui.cloudFlow('gdrive') }, { label: 'OneDrive (mã QR)', fn: () => ui.cloudFlow('onedrive') }, { label: 'Hủy', fn: () => {} }] }; render('dlg:0'); };
   ui.addDlnaFlow = async () => { c.toast('Đang tìm máy chủ DLNA…', 8000); const list = await c.discoverMediaServers(); openDlg(); ui.dialog = { title: 'Máy chủ DLNA', body: list.length ? 'Chọn máy chủ để thêm. Nhạc phát thẳng từ máy chủ tới loa.' : 'Không thấy máy chủ nào. Kiểm tra máy chủ đang bật, cùng mạng và đã bật DLNA/UPnP.', buttons: [...list.map(x => ({ label: (x.added ? '✔ ' : '') + x.name, fn: () => { const id = c.addDlnaServer(x); if (id) c.scanNetSource(id); } })), { label: 'Đóng', fn: () => {} }] }; render('dlg:0'); };
@@ -107,7 +107,7 @@
   };
   ui.speakerDetails = udn => { const d = c.reg.get(udn); if (!d) return; openDlg(); ui.dialog = { title: 'Chi tiết: ' + c.displayName(d), body: self.G2P.profiles.detailLines(d), pre: true, buttons: [{ label: 'Đóng', fn: () => {} }] }; render('dlg:0'); };
   ui.addIpDialog = () => ui.kbDialog('Địa chỉ IP của loa (ví dụ 192.168.1.50)', '', ip => { c.addSpeakerByIp(ip); });
-  ui.defaultSpeakerMenu = () => { openDlg(); const ls = c.speakers.concat(c.reg.list().filter(d => d.kind === 'cast')); ui.dialog = { title: 'Loa mặc định', body: ls.length ? 'Loa này được chọn sẵn mỗi lần mở ứng dụng.' : 'Chưa có loa nào. Quét loa ở mục Loa.', buttons: [...ls.map(d => ({ label: (c.reg.defaultUdn === d.udn ? '● ' : '') + c.displayName(d), fn: () => c.setDefaultSpeaker(d.udn) })), { label: 'Dùng loa dùng gần nhất', fn: () => c.setDefaultSpeaker(null) }, { label: 'Đóng', fn: () => {} }] }; render('dlg:0'); };
+  ui.defaultSpeakerMenu = () => { openDlg(); const ls = c.speakers.concat(c.reg.list().filter(d => d.kind === 'cast' || d.kind === 'local')); ui.dialog = { title: 'Loa mặc định', body: ls.length ? 'Loa này được chọn sẵn mỗi lần mở ứng dụng.' : 'Chưa có loa nào. Quét loa ở mục Loa.', buttons: [...ls.map(d => ({ label: (c.reg.defaultUdn === d.udn ? '● ' : '') + c.displayName(d), fn: () => c.setDefaultSpeaker(d.udn) })), { label: 'Dùng loa dùng gần nhất', fn: () => c.setDefaultSpeaker(null) }, { label: 'Đóng', fn: () => {} }] }; render('dlg:0'); };
   ui.renameMenu = udn => { openDlg(); ui.dialog = { title: 'Đổi tên loa', body: 'Nhập tên mới bằng bàn phím trên màn hình (chưa gõ được dấu tiếng Việt), hoặc chọn tên có sẵn.', buttons: [{ label: 'Nhập tên mới…', fn: () => { const d = c.reg.get(udn); ui.kbDialog('Tên loa', d ? c.displayName(d) : '', n => { if (n) c.rename(udn, n); else c.toast('Tên trống: giữ nguyên'); }); }, keep: true }, ...PRESET_NAMES.map(n => ({ label: n, fn: () => c.rename(udn, n) })), { label: 'Dùng tên gốc', fn: () => c.rename(udn, '') }, { label: 'Hủy', fn: () => {} }] }; render('dlg:0'); };
   ui.testMenu = async udn => {
     const show = (btns) => { openDlg(); ui.dialog = { title: 'Kiểm tra thiết bị', body: (c.s.testLog || []).join('\n'), pre: true, buttons: btns }; render('dlg:0'); };

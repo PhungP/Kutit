@@ -60,6 +60,11 @@ Link nhạc chỉ cần token + cùng mạng /24: ai trong LAN biết token đ�
 - **Giao diện:** Gallery: chữ phụ (`--dim`) trên vệt sáng của đĩa than có tương phản ước ~4:1 (< 4,5:1 cho chữ nhỏ); chữ trắng trên nút tím đang chọn 4,35:1 (đạt ngưỡng chữ lớn); Classic vẫn dùng `inset:0` (Chromium 85 chưa hỗ trợ, hiện không ảnh hưởng vì ảnh đã đặt rộng/cao 100%).
 - **Kiểm thử:** toàn bộ test chạy trên **Node 26**, dịch vụ trên TV chạy **Node 12.16.3**; cú pháp được kiểm bằng acorn (ES2019) nhưng chưa chạy trên Node 12 thật.
 
+## Loa TV (2.1.0)
+- **Nhạc dừng khi bấm Home / thoát ứng dụng**: phần phát nằm trong giao diện (`<audio>`), Samsung đóng băng giao diện khi ẩn. Quay lại ứng dụng: phiên phát thấy giao diện trở lại và phát tiếp từ vị trí cũ (có thể vài giây).
+- Âm lượng trong ứng dụng chỉ là mức của ứng dụng; âm lượng tổng của TV chỉnh bằng remote.
+- Không phát được DSD; các định dạng khác tùy trình phát của TV. Đã được người dùng thử trên TV (2.1.0).
+
 ## Google Cast (sau 1.9.1)
 - **Phát tới Cast dùng giao thức Cast thật nhưng chỉ ứng dụng nhận nhạc mặc định (`CC1AD845`):** không có ứng dụng riêng, không gapless, không hiển thị bìa/tiêu đề lên màn hình của thiết bị ngoài siêu dữ liệu cơ bản (tên bài, nghệ sĩ, album).
 - **Không phát được DSD** (từ chối trước, chọn loa UPnP/DLNA). **FLAC độ phân giải cao** có thể bị thiết bị hạ mẫu hoặc từ chối tùy máy — chưa kiểm (chỉ thử WAV 44,1 kHz/16 bit trên JBL L75ms). Không có bit-perfect; âm lượng là của thiết bị Cast.

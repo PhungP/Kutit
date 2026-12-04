@@ -801,7 +801,20 @@
   "Loa Google Cast cần dịch vụ nền của ứng dụng đang chạy. Hãy thoát hẳn ứng dụng rồi mở lại.",
   "Phát qua giao thức Cast (ứng dụng nhận nhạc mặc định của Cast): thiết bị tự tải TỆP GỐC từ TV qua mạng, ứng dụng không chuyển mã.",
   "Định dạng: MP3, AAC/M4A, FLAC, WAV, OGG/Opus. Không phát được DSD. FLAC độ phân giải cao có thể bị thiết bị hạ mẫu hoặc từ chối tùy máy (chưa kiểm tra).",
-  "Không có chế độ bit-perfect; âm lượng là âm lượng của thiết bị Cast."
+  "Không có chế độ bit-perfect; âm lượng là âm lượng của thiết bị Cast.",
+  "Loa của TV",
+  "Phát bằng loa của TV",
+  "Loa TV không phát được DSD. Hãy chọn loa UPnP/DLNA cho nhạc DSD.",
+  "Loa TV chỉ phát được nhạc từ USB, DLNA, WebDAV hoặc đám mây.",
+  "Loa TV cần dịch vụ nền của ứng dụng đang chạy. Hãy thoát hẳn ứng dụng rồi mở lại.",
+  "Nhạc phát bằng chính loa của TV, do ứng dụng KutitPlay đang mở trên màn hình phát.",
+  "Nhạc dừng khi bạn thoát ứng dụng (Home); quay lại ứng dụng thì bài tự phát tiếp.",
+  "Âm lượng TV chỉnh bằng remote; nút âm lượng trong ứng dụng chỉ chỉnh mức của ứng dụng.",
+  "Loại: loa của chính TV này",
+  "Phát bằng: trình phát âm thanh của ứng dụng (không chuyển mã, không qua mạng ngoài TV)",
+  "Định dạng: tùy TV (thường MP3, AAC/M4A, FLAC, WAV, OGG). Không phát được DSD.",
+  "Nhạc chỉ phát khi ứng dụng đang mở trên màn hình; bấm Home thì nhạc dừng, quay lại ứng dụng sẽ tự phát tiếp.",
+  "Âm lượng: nút âm lượng trong ứng dụng chỉ chỉnh mức của ứng dụng; âm lượng tổng của TV chỉnh bằng remote."
  ],
  "examples": {
   "✔ {0}": "✔ Loa báo ĐANG PHÁT (vị trí 3 s)",
