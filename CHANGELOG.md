@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.3 — biểu tượng cho thư mục gốc của thư viện (test 368; đã thử trên trình duyệt, chờ thử trên TV)
+- Tab Thư viện → Thư mục, ở cả dạng Lưới (ô bìa lớn) và Danh sách (biểu tượng nhỏ bên trái): **OneDrive** và **Google Drive** dùng logo gốc (SVG lấy từ Wikimedia Commons, nhúng sẵn trong app, không tải từ mạng); **DLNA** biểu tượng máy chủ; **WebDAV** biểu tượng quả cầu; **USB** biểu tượng USB; **bộ nhớ TV** biểu tượng màn hình TV.
+- Logo OneDrive/Google Drive là nhãn hiệu của Microsoft/Google, chỉ dùng để nhận biết nguồn thuộc dịch vụ nào.
+
 ## 2.1.2 — nhóm P3 của kiểm toán (test 368, cả Node 26 và Node 12.16.3 thật; đã thử trên TV 07/12/2026)
 - **Dịch vụ:** (S-1) URL nguồn WebDAV/đám mây trỏ về chính máy này (loopback, link-local…) bị từ chối ngay khi nạp bài, trả 400 thay vì 500; (S-3) `proxyRemote` không còn để lỗi thành unhandled rejection; (S-4) danh sách ổ đọc từ đĩa được nhớ 1 giây thay vì liệt kê hai lần mỗi yêu cầu `/m`; (S-5) danh sách WebDAV bỏ tên `.`, `..` hoặc chứa `/`, `\`; (SEC-4) tối đa 256 kết nối đồng thời; (SEC-6) trang điện thoại (sao lưu, đám mây) gửi `Content-Security-Policy` (chỉ mã nội tuyến, không tải gì từ ngoài, không nhúng khung).
 - **Loa TV (P3-6):** hộp thư bỏ lệnh quá 6 giây chưa được giao diện lấy, nên giao diện vừa tỉnh dậy không phát lại lệnh cũ.
