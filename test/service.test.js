@@ -7,7 +7,7 @@ async function setup(extra) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'g2p-svc-')); const media = path.join(dir, 'media'); const usb = path.join(media, 'USBDriveB1'); fs.mkdirSync(path.join(usb, 'music', 'sub'), { recursive: true });
   fs.writeFileSync(path.join(usb, '.device_info_VOL-123'), ''); const data = crypto.randomBytes(3 * 1024 * 1024 + 17); fs.writeFileSync(path.join(usb, 'music', 'a.flac'), data); fs.writeFileSync(path.join(usb, 'music', 'sub', 'Người Tình ç.flac'), data.subarray(0, 100000)); fs.writeFileSync(path.join(usb, 'music', 'empty.flac'), '');
   fs.writeFileSync(path.join(dir, 'secret.txt'), 'TOP SECRET'); try { fs.symlinkSync(dir, path.join(usb, 'escape')); } catch (e) {}
-  const svc = createService(Object.assign({ mediaRoot: media, devSha: true, isLan: () => true }, extra || {})); const port = await svc.listen([0], '127.0.0.1');
+  const svc = createService(Object.assign({ mountsTtlMs: 0, remoteGuard: () => '', mediaRoot: media, devSha: true, isLan: () => true }, extra || {})); const port = await svc.listen([0], '127.0.0.1');
   return { dir, media, usb, data, svc, port, close() { svc.close(); fs.rmSync(dir, { recursive: true, force: true }); } };
 }
 async function serve(s, rel, vol = 'VOL-123', ext = 'flac') { const r = await post(s.port, '/api/serve', { vol, rel, mime: 'audio/flac', ext }); return Object.assign({ r }, r.status === 200 ? JSON.parse(r.body) : {}); }
@@ -47,7 +47,7 @@ test('path traversal, absolute paths, NUL, symlink escape and wrong volume are a
 });
 test('unmarked drives: single one is usable, several are ambiguous', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'g2p-svc2-')); const media = path.join(dir, 'media'); fs.mkdirSync(path.join(media, 'D1'), { recursive: true }); fs.writeFileSync(path.join(media, 'D1', 'x.mp3'), 'abc');
-  const svc = createService({ mediaRoot: media, isLan: () => true }); const port = await svc.listen([0], '127.0.0.1'); try { assert.equal((await post(port, '/api/serve', { vol: '', rel: 'x.mp3', ext: 'mp3' })).status, 200);
+  const svc = createService({ mountsTtlMs: 0, remoteGuard: () => '', mediaRoot: media, isLan: () => true }); const port = await svc.listen([0], '127.0.0.1'); try { assert.equal((await post(port, '/api/serve', { vol: '', rel: 'x.mp3', ext: 'mp3' })).status, 200);
     fs.mkdirSync(path.join(media, 'D2')); fs.writeFileSync(path.join(media, 'D2', 'x.mp3'), 'def'); assert.equal((await post(port, '/api/serve', { vol: '', rel: 'x.mp3', ext: 'mp3' })).status, 404); } finally { svc.close(); fs.rmSync(dir, { recursive: true, force: true }); }
 });
 test('network policy: control API is loopback-only, media is LAN-only; limits on bodies', async () => {
@@ -68,7 +68,7 @@ test('slow reader: memory stays flat (no whole-file buffering) and an aborted cl
     await new Promise(r => setTimeout(r, 300)); const st = JSON.parse((await req(s.port, 'GET', '/api/status')).body); assert.equal(st.active, 0, 'stream must be closed after the client aborted'); } finally { s.close(); }
 });
 test('port fallback: a busy port is skipped', async () => {
-  const blocker = net.createServer().listen(0, '127.0.0.1'); await new Promise(r => blocker.on('listening', r)); const busy = blocker.address().port; const svc = createService({ mediaRoot: os.tmpdir() }); try { const p = await svc.listen([busy, 0], '127.0.0.1'); assert.notEqual(p, busy); } finally { svc.close(); blocker.close(); }
+  const blocker = net.createServer().listen(0, '127.0.0.1'); await new Promise(r => blocker.on('listening', r)); const busy = blocker.address().port; const svc = createService({ mountsTtlMs: 0, remoteGuard: () => '', mediaRoot: os.tmpdir() }); try { const p = await svc.listen([busy, 0], '127.0.0.1'); assert.notEqual(p, busy); } finally { svc.close(); blocker.close(); }
 });
 test('Node 12 guard: service and core files use no optional chaining / nullish coalescing', () => {
   for (const f of [...fs.readdirSync(__dirname + '/../src/core').map(x => 'src/core/' + x), 'app/service/mediaserver.js', 'app/service/service.js']) { const src = fs.readFileSync(__dirname + '/../' + f, 'utf8').replace(/\/\/.*$/gm, '').replace(/'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`|\/(?![*/])(?:[^/\\\n]|\\.)+\/[gimsuy]*/g, '""'); assert.ok(!/\?\.[^0-9]|\?\?/.test(src), f + ' uses ?. or ??'); }

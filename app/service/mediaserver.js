@@ -50,7 +50,11 @@ function createService(opts) {
   const L = function (m) { logbuf.push(new Date(o.now()).toISOString().slice(11, 23) + ' ' + m); if (logbuf.length > 300) logbuf.shift(); };
 
   // volumes: every directory under mediaRoot; identity = the '.device_info_<uuid>' marker at the volume root (the mount NAME is not stable: USBDriveA1 -> USBDriveB1)
-  function mounts() {
+  let mountsAt = -1e9, mountsVal = [];
+  function mounts() {   // cached for 1 s: every /m request used to list the whole media root twice (audit S-4)
+    const n = o.now(); if (n - mountsAt < (o.mountsTtlMs === undefined ? 1000 : o.mountsTtlMs) && n >= mountsAt) return mountsVal; mountsAt = n; mountsVal = mountsScan(); return mountsVal;
+  }
+  function mountsScan() {
     let names = []; try { names = fs.readdirSync(o.mediaRoot); } catch (e) { return []; }
     return names.filter(function (n) { return n.charAt(0) !== '.'; }).map(function (n) {
       const dir = path.join(o.mediaRoot, n); let entries = []; try { if (!fs.statSync(dir).isDirectory()) return null; entries = fs.readdirSync(dir); } catch (e) { return null; }
@@ -117,11 +121,12 @@ function createService(opts) {
   }
   // ---- network sources. `direct`: the speaker pulls the URL itself (DLNA server). `remote`: we fetch from an authenticated server (WebDAV) and stream it on, because the speaker cannot log in.
   const isHttpUrl = function (u) { return /^https?:\/\/[^\s\/@]+(:\d+)?(\/[^\s]*)?$/i.test(String(u || '')); };
+  const remoteBlocked = function (u) { try { return NG.blockedHost(new URL(u).hostname); } catch (e) { return true; } };   // a stored WebDAV/cloud URL may not point at this machine (audit S-1)
   function mintRemote(t) {
-    if (!isHttpUrl(t.remote.url)) throw new Error('bad remote url'); sweep(); const token = crypto.randomBytes(12).toString('hex'); const ext = String(t.ext || '').replace(/[^a-z0-9]/gi, '').slice(0, 8).toLowerCase() || 'bin';
+    if (!isHttpUrl(t.remote.url) || (o.remoteGuard || remoteBlocked)(t.remote.url)) throw new Error('bad remote url'); sweep(); const token = crypto.randomBytes(12).toString('hex'); const ext = String(t.ext || '').replace(/[^a-z0-9]/gi, '').slice(0, 8).toLowerCase() || 'bin';
     tokens.set(token, { remote: { url: t.remote.url, auth: String(t.remote.auth || '') }, mime: String(t.mime || 'application/octet-stream').slice(0, 64), pn: '', ext: ext, exp: o.now() + o.tokenTtlMs }); return { token: token, path: '/m/' + token + '.' + ext };
   }
-  function cleanTrack(t) { const c = cleanLocal(t); if (typeof t.direct === 'string' && t.direct) { if (!isHttpUrl(t.direct)) throw new Error('bad direct url'); c.direct = t.direct; } else if (t.remote && typeof t.remote === 'object') { if (!isHttpUrl(t.remote.url)) throw new Error('bad remote url'); c.remote = { url: String(t.remote.url), auth: String(t.remote.auth || '').slice(0, 600) }; } return c; }
+  function cleanTrack(t) { const c = cleanLocal(t); if (typeof t.direct === 'string' && t.direct) { if (!isHttpUrl(t.direct)) throw new Error('bad direct url'); c.direct = t.direct; } else if (t.remote && typeof t.remote === 'object') { if (!isHttpUrl(t.remote.url) || (o.remoteGuard || remoteBlocked)(t.remote.url)) throw new Error('bad remote url'); c.remote = { url: String(t.remote.url), auth: String(t.remote.auth || '').slice(0, 600) }; } return c; }
   function cleanLocal(t) { return { id: String(t.id), vol: String(t.vol || ''), rel: String(t.rel || ''), ext: String(t.ext || ''), mime: String(t.mime || ''), pn: String(t.pn || ''), title: String(t.title || ''), artist: String(t.artist || ''), album: String(t.album || ''), dur: Number(t.dur) || 0 }; }
   function sessionApi(req, res, u) {
     if (u.pathname === '/api/session' && req.method === 'GET') return json(res, 200, session().snapshot());
@@ -158,7 +163,7 @@ function createService(opts) {
           else if (c === 'repeat') r = s.setRepeat(String(b.value)); else if (c === 'shuffle') r = s.setShuffle(!!b.value); else return json(res, 400, { error: 'unknown command' });
           return json(res, 200, { ok: !!r, state: s.snapshot() });
         }
-      } catch (e) { L('session api error: ' + e.message); return json(res, 500, { error: String(e.message) }); }
+      } catch (e) { L('session api error: ' + e.message); return json(res, /^bad /.test(String(e.message)) ? 400 : 500, { error: String(e.message) }); }
       return json(res, 404, { error: 'unknown api' });
     }, (u.pathname === '/api/session/play' || u.pathname === '/api/session/queue') ? 1536 * 1024 : 8192);   // play and queue-edit requests carry track lists (up to 2000 tracks)
   }
@@ -243,7 +248,7 @@ function createService(opts) {
     hops = hops || 0; let up; try { up = new URL(t.remote.url); } catch (e) { return json(res, 502, { error: 'bad upstream' }); }
     if (cloud.isAccountAuth(t.remote.auth)) {                      // cloud file: mint a fresh Bearer token for the one allowed provider host, then stream as usual
       if (!cloud.hostAllowed(String(t.remote.auth).slice(6) && (cloud.accounts.get(String(t.remote.auth).slice(6)) || {}).provider, t.remote.url)) { L('cloud proxy: host not allowed'); return json(res, 403, { error: 'host not allowed' }); }
-      return cloud.authFor(t.remote.auth).then(function (a) { proxyRemote(req, res, { remote: { url: t.remote.url, auth: a }, mime: t.mime, pn: t.pn, ext: t.ext, hvr: true }, hops); }, function (e) { L('cloud proxy: sign-in failed'); json(res, 403, { error: 'cloud sign-in failed' }); });
+      return cloud.authFor(t.remote.auth).then(function (a) { proxyRemote(req, res, { remote: { url: t.remote.url, auth: a }, mime: t.mime, pn: t.pn, ext: t.ext, hvr: true }, hops); }, function (e) { L('cloud proxy: sign-in failed'); json(res, 403, { error: 'cloud sign-in failed' }); }).catch(function () { if (!res.headersSent) json(res, 502, { error: 'upstream' }); else res.destroy(); });   // never an unhandled rejection (audit S-3)
     }
     const h = { 'User-Agent': 'KutitPlay' }; if (t.remote.auth && !t._noAuth) h.Authorization = t.remote.auth; if (req.headers.range && req.method === 'GET') h.Range = req.headers.range; else if (t.hvr && req.method === 'HEAD') h.Range = 'bytes=0-0';   /* cloud download links often refuse HEAD: ask for one byte and read the size from Content-Range */
     const lib = up.protocol === 'https:' ? https : http; let done = false;
@@ -270,7 +275,7 @@ function createService(opts) {
     if (u.pathname.indexOf('/setup/') === 0) { if (!o.isLan(ip) && !o.isLoopback(ip)) return json(res, 403, { error: 'LAN only' }); return cloud.setup(req, res, u); }
     return json(res, 404, { error: 'not found' });
   }
-  const server = http.createServer(handler); server.on('connection', function (s) { s.setTimeout(o.idleMs, function () { s.destroy(); }); }); server.keepAliveTimeout = 5000; server.headersTimeout = 10000;
+  const server = http.createServer(handler); server.on('connection', function (s) { s.setTimeout(o.idleMs, function () { s.destroy(); }); }); server.maxConnections = o.maxConnections || 256; server.keepAliveTimeout = 5000; server.headersTimeout = 10000;
   function listen(ports, host) { return new Promise(function (resolve, reject) { let i = 0; const next = function () { if (i >= ports.length) return reject(new Error('no free port')); const p = ports[i++]; const onErr = function (e) { server.removeListener('listening', onOk); if (e.code === 'EADDRINUSE' || e.code === 'EACCES') next(); else reject(e); }; const onOk = function () { server.removeListener('error', onErr); boundPort = server.address().port; resolve(boundPort); }; server.once('error', onErr); server.once('listening', onOk); server.listen(p, host || '0.0.0.0'); }; next(); }); }
   return { instance: INSTANCE, isRetired: function () { return retired; }, server: server, handler: handler, listen: listen, close: function () { clearInterval(hb); if (sess) sess.dispose(); try { server.close(); } catch (e) {} }, tokens: tokens, mounts: mounts, resolveFile: resolveFile, log: logbuf, VERSION: VERSION };
 }

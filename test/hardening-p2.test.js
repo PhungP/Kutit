@@ -48,3 +48,33 @@ test('S-2: backup validate refuses sources that are not plain http(s) DLNA/WebDA
   assert.equal(B.validate(mk([{ id: 'a', type: 'webdav', url: 'https://dav.example.com/x' }, { id: 'b', type: 'dlna', location: 'http://192.168.1.2:80/d.xml', controlUrl: 'http://192.168.1.2/c' }])).ok, true);
   for (const bad of [{ id: 'a', type: 'webdav', url: 'file:///etc/passwd' }, { id: 'a', type: 'webdav', url: 'javascript:1' }, { id: 'a', type: 'cloud' }, { id: 'a', type: 'webdav', url: 'http://h/', pass: 'x' }, { type: 'dlna' }, null, { id: 'a', type: 'dlna', controlUrl: 'ftp://x/' }]) assert.equal(B.validate(mk([bad])).ok, false, JSON.stringify(bad));
 });
+test('P3-6: the hub drops commands the UI did not collect within the age limit', async () => {
+  const hub = require('../app/service/localhub.js'); let t = 1000; const h = hub.create({ now: () => t, cmdMaxAgeMs: 6000 });
+  const p = h.send({ type: 'resume' }, 60000); t += 7000; assert.deepEqual(h.sync({ state: 'PAUSED_PLAYBACK' }).cmds, []); const r = await p; assert.equal(r.ok, false);
+  const q = h.send({ type: 'pause' }, 60000); t += 100; assert.equal(h.sync({}).cmds.length, 1); h.sync({ epoch: h.sync({}).epoch, ack: 99 }); assert.equal((await q).ok, true);
+});
+test('S-5: WebDAV listing ignores "." / ".." / names with separators; S-1: remote URL to loopback is refused', async () => {
+  const W = require('../src/core/webdav.js'); const xml = h => '<?xml version="1.0"?><d:multistatus xmlns:d="DAV:">' + h.map(x => '<d:response><d:href>' + x + '</d:href><d:propstat><d:prop><d:resourcetype/><d:getcontentlength>5</d:getcontentlength></d:prop></d:propstat></d:response>').join('') + '</d:multistatus>';
+  const es = W.parseMultistatus(xml(['/d/', '/d/ok.mp3', '/d/..', '/d/a%2Fb.mp3', '/d/%2E%2E']), 'http://h/d/'); assert.deepEqual(es.map(e => e.name), ['ok.mp3']);
+  const svc = createService({ isLan: () => true, sessionPollMs: 40 }); const port = await svc.listen([0], '127.0.0.1');
+  const post = o => new Promise(res => { const b = JSON.stringify(o), r = http.request({ host: '127.0.0.1', port, method: 'POST', path: '/api/session/play', headers: { 'Content-Length': Buffer.byteLength(b) } }, x => { x.resume(); x.on('end', () => res(x.statusCode)); }); r.on('error', () => res(0)); r.end(b); });
+  try { assert.equal(await post({ renderer: { udn: 'local:tv', ip: '127.0.0.1', kind: 'local' }, tracks: [{ id: 'a', title: 't', mime: 'audio/mpeg', ext: 'mp3', remote: { url: 'http://127.0.0.1:9/x.mp3', auth: '' } }], index: 0 }), 400, 'loopback remote URL refused'); } finally { await svc.close(); }
+});
+// S3 / S5: the session with a scripted Cast client
+const { createSession } = require('../app/service/session.js'); const { nodeHttp, until } = require('./helpers.js');
+function scripted(script) {
+  const calls = []; let phase = 'play';
+  const cl = { calls, set phase(p) { phase = p; }, close() {}, setUri: async () => { calls.push('setUri'); return { ok: true }; }, play: async () => ({ ok: true }), pause: async () => ({ ok: true }), stop: async () => ({ ok: true }), seek: async () => ({ ok: true }), getVolume: async () => ({ ok: true, volume: 50 }), getMute: async () => ({ ok: true, mute: false }), setVolume: async () => ({ ok: true }), setMute: async () => ({ ok: true }),
+    transportInfo: async () => Object.assign({ ok: true, status: 'OK' }, script[phase]), positionInfo: async () => ({ ok: true, position: phase === 'play' ? 100 : 0, duration: 108 }) };
+  return cl;
+}
+const mkS = cl => createSession({ http: nodeHttp, pollMs: 30, backoffMs: [20, 40], busyBackoffMs: [15], maxRecoveries: 4, seekSettleMs: 0, castClient: () => cl, urlFor: async t => ({ url: 'http://192.168.1.5:8890/m/' + t.id + '.flac', token: null }) });
+const TRK = [1, 2].map(i => ({ id: 'q' + i, title: 'T' + i, artist: 'A', album: 'B', dur: 108, ext: 'flac', mime: 'audio/flac', pn: '' })), CREN = { udn: 'cast:x', ip: '127.0.0.1', port: 8009, kind: 'cast', services: [] };
+test('S3: a Cast IDLE/FINISHED (or a stop within 2% of the end) advances to the next track instead of "stopped early"', async () => {
+  const cl = scripted({ play: { state: 'PLAYING' }, end: { state: 'STOPPED', finished: true } }), s = mkS(cl);
+  try { await s.start({ renderer: CREN, tracks: TRK, index: 0 }); await until(() => s.snapshot().status === 'playing', 3000); cl.phase = 'end'; await until(() => cl.calls.length >= 2, 3000, 'advanced'); assert.equal(s.snapshot().recoveries, 0); } finally { s.dispose(); }
+});
+test('S5: when another app takes a Cast speaker the session stops and does not launch itself back', async () => {
+  const cl = scripted({ play: { state: 'PLAYING' }, other: { state: 'NO_MEDIA_PRESENT', foreign: true } }), s = mkS(cl);
+  try { await s.start({ renderer: CREN, tracks: TRK, index: 0 }); await until(() => s.snapshot().status === 'playing', 3000); cl.phase = 'other'; await until(() => s.snapshot().status === 'stopped', 3000, 'stopped'); const n = cl.calls.length; await new Promise(r => setTimeout(r, 400)); assert.equal(cl.calls.length, n, 'no relaunch'); assert.equal(s.snapshot().desired, 'stopped'); } finally { s.dispose(); }
+});

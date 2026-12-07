@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.1.2 — nhóm P3 của kiểm toán (test 368, cả Node 26 và Node 12.16.3 thật; đã thử trên TV 07/12/2026)
+- **Dịch vụ:** (S-1) URL nguồn WebDAV/đám mây trỏ về chính máy này (loopback, link-local…) bị từ chối ngay khi nạp bài, trả 400 thay vì 500; (S-3) `proxyRemote` không còn để lỗi thành unhandled rejection; (S-4) danh sách ổ đọc từ đĩa được nhớ 1 giây thay vì liệt kê hai lần mỗi yêu cầu `/m`; (S-5) danh sách WebDAV bỏ tên `.`, `..` hoặc chứa `/`, `\`; (SEC-4) tối đa 256 kết nối đồng thời; (SEC-6) trang điện thoại (sao lưu, đám mây) gửi `Content-Security-Policy` (chỉ mã nội tuyến, không tải gì từ ngoài, không nhúng khung).
+- **Loa TV (P3-6):** hộp thư bỏ lệnh quá 6 giây chưa được giao diện lấy, nên giao diện vừa tỉnh dậy không phát lại lệnh cũ.
+- **Công cụ:** `scripts/node12-shim.js` + `scripts/run-tests-node12.js` chạy toàn bộ test bằng bộ chạy tối giản (không cần `node:test`), để chạy được trên Node 12.16 thật (đã chạy **366/366 trên Node v12.16.3 thật** và trên Node 26; không tìm thấy lỗi sản phẩm nào, chỉ khác biệt môi trường trong mã test).
+- **Phiên phát Cast:** (S3) hết bài được nhận ra bằng `idleReason FINISHED` của Cast và ngưỡng 2% độ dài (tối thiểu 4 s), nên tick trễ hoặc độ dài thẻ lệch vài giây không còn bị coi là "loa dừng sớm" rồi phục hồi; (S5) khi ứng dụng khác chiếm loa Cast, phiên dừng và không tự khởi chạy lại đá ứng dụng kia ra (màn chờ Backdrop không tính là ứng dụng lạ).
+- **Giao diện TV:** thêm `Content-Security-Policy` (thẻ meta trong `index.html`): chỉ mã/CSS cùng gốc hoặc nội tuyến, không `eval`, không `<object>`, không form, `base-uri 'none'`; ảnh/âm thanh/kết nối vẫn cho http(s) vì nguồn nhạc và bìa nằm trên LAN. Kiểm trong trình duyệt: không có vi phạm; cần thử trên TV.
+- Còn mở: S4 (lệnh Dừng không tới được TV khi giao diện đóng băng, hiếm; chỉ ghi nhận).
+
 ## 2.1.1 — ổn định hóa sau kiểm toán 2.1.0 (nhóm P1 + P2; test Node 364; đã thử trên TV 07/12/2026: người dùng xác nhận phát từ USB, chọn loa khác dừng loa cũ, Loa TV qua Home; `tv-smoke.sh` trên Node v12.16.3 thật: dịch vụ v9, POST thiếu header bị 403, quét Cast thấy 2 thiết bị; test vẫn chưa chạy trên Node 12)
 Chi tiết phát hiện: `docs/AUDIT_2.1.0.md`. Không thêm tính năng.
 - **Bảo mật K-1:** mọi `POST /api/*` cần header `X-Kutit: 1` (header tùy biến buộc trình duyệt gửi preflight mà dịch vụ không bao giờ trả lời), nên trang web mở trên TV không còn vô hiệu hóa dịch vụ (`/api/retire`) hay giả lệnh. Giao diện (`controller.js` http), dịch vụ mới tự gọi `retire` (`service.js`) và test đã được cập nhật; GET không đổi.

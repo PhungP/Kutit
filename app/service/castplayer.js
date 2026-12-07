@@ -40,7 +40,7 @@ function create(o) {
     if (m.namespace === C.NS.heartbeat) { if (p.type === 'PING') send(C.pong()); return; }
     if (m.namespace === C.NS.connection) { if (p.type === 'CLOSE' && S.joined && m.source === S.joined) { S.joined = null; S.appTransport = null; S.media = null; } return; }
     if (m.namespace === C.NS.receiver) {
-      if (p.type === 'RECEIVER_STATUS') { const r = C.parseReceiverStatus(p); if (r) { S.volume = r.volume; S.appTransport = r.app && r.app.appId === C.DEFAULT_MEDIA_RECEIVER ? r.app : null; if (!S.appTransport) { S.joined = null; S.media = null; } else if (S.joined && S.joined !== S.appTransport.transportId) { S.joined = null; S.media = null; } } }
+      if (p.type === 'RECEIVER_STATUS') { const r = C.parseReceiverStatus(p); if (r) { S.volume = r.volume; S.appTransport = r.app && r.app.appId === C.DEFAULT_MEDIA_RECEIVER ? r.app : null; S.foreign = !!(r.app && r.app.appId && r.app.appId !== C.DEFAULT_MEDIA_RECEIVER && r.app.appId !== 'E8C28D3C'); if (!S.appTransport) { S.joined = null; S.media = null; } else if (S.joined && S.joined !== S.appTransport.transportId) { S.joined = null; S.media = null; } } }
       if (p.type === 'LAUNCH_ERROR' || p.type === 'INVALID_REQUEST') { settle(p.requestId, { error: p.type + (p.reason ? ' (' + String(p.reason).slice(0, 40) + ')' : '') }); return; }   // measured on a JBL speaker: the Default Media Receiver sometimes fails to start (CANCELLED after ~5 s) and works on the next try
       settle(p.requestId, p); return;
     }
@@ -114,10 +114,10 @@ function create(o) {
     // state names are the UPnP ones session.js already understands
     transportInfo: async function () {
       const e = await ensure(); if (e) return e;
-      if (!S.joined) { const j = await join(false); if (j.netError) return net(j.netError); if (!j.app) return { ok: true, state: 'NO_MEDIA_PRESENT', status: 'OK' }; }
+      if (!S.joined) { const j = await join(false); if (j.netError) return net(j.netError); if (!j.app) return { ok: true, state: 'NO_MEDIA_PRESENT', status: 'OK', foreign: !!S.foreign }; }
       const r = await request(function (id) { return C.mediaStatus(id, S.joined); }); if (r.netError) return net(r.netError);
       const m = S.media; if (!m) return { ok: true, state: S.pending ? 'TRANSITIONING' : 'NO_MEDIA_PRESENT', status: 'OK' };
-      return { ok: true, state: m.state === 'PLAYING' ? 'PLAYING' : m.state === 'PAUSED' ? 'PAUSED_PLAYBACK' : m.state === 'BUFFERING' ? 'TRANSITIONING' : 'STOPPED', status: m.idleReason === 'ERROR' ? 'ERROR_OCCURRED' : 'OK' };
+      return { ok: true, finished: m.state === 'IDLE' && m.idleReason === 'FINISHED', state: m.state === 'PLAYING' ? 'PLAYING' : m.state === 'PAUSED' ? 'PAUSED_PLAYBACK' : m.state === 'BUFFERING' ? 'TRANSITIONING' : 'STOPPED', status: m.idleReason === 'ERROR' ? 'ERROR_OCCURRED' : 'OK' };
     },
     positionInfo: async function () {
       const m = S.media; if (!m) return { ok: true, duration: 0, position: 0, uri: '' };

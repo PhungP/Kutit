@@ -19,7 +19,7 @@
       const size = parseInt(xml.text(prop, 'getcontentlength'), 10), t = Date.parse(xml.text(prop, 'getlastmodified'));
       out.push({ name: lastSeg(href), isDir, size: Number.isFinite(size) ? size : 0, mtime: Number.isFinite(t) ? Math.floor(t / 1000) : 0, href });
     }
-    return out.filter(e => e.name);
+    return out.filter(e => e.name && e.name !== '.' && e.name !== '..' && !/[\/\\\0]/.test(e.name));   // a hostile server cannot make us walk out of the share (audit S-5)
   }
   // fs adapter for scanner.scan(). baseUrl is the share root (http/https only).
   function makeFs({ baseUrl, user, pass, io }) {

@@ -5,7 +5,7 @@
 const TYPES = ['load', 'resume', 'pause', 'stop', 'seek', 'volume', 'mute'];
 
 function create(o) {
-  const opt = o || {}, now = opt.now || Date.now, staleMs = opt.staleMs || 4000, ackMs = opt.ackMs || 12000;
+  const opt = o || {}, now = opt.now || Date.now, staleMs = opt.staleMs || 4000, ackMs = opt.ackMs || 12000, cmdMaxAgeMs = opt.cmdMaxAgeMs || 6000;
   let seq = 0, last = null, seen = 0, boot = '';
   const epoch = Math.random().toString(36).slice(2, 10) + now().toString(36);   // a restarted service numbers commands from 1 again: the UI forgets what it applied when this changes
   const mailbox = [];   // { cmd, resolve, timer }
@@ -24,6 +24,7 @@ function create(o) {
       boot = String(s.boot || '').slice(0, 24);
       const ack = s.epoch === epoch ? Math.floor(clampNum(s.ack, 0, 1e12)) : 0;   // an acknowledgement from before a service restart counts for nothing
       mailbox.slice().forEach(function (m) { if (m.cmd.seq <= ack) finish(m, { ok: true, seq: m.cmd.seq }); });
+      mailbox.slice().forEach(function (m) { if (now() - m.at > cmdMaxAgeMs) finish(m, net('stale command dropped')); });   // a UI that was frozen must not replay old commands when it wakes (audit P3-6)
       return { cmds: mailbox.map(function (m) { return m.cmd; }), epoch: epoch };
     },
     // queue a command; a load or stop replaces everything still waiting (a UI that was away must not replay stale commands)
@@ -32,7 +33,7 @@ function create(o) {
       if (cmd.type === 'load' || cmd.type === 'stop') mailbox.slice().forEach(function (m) { finish(m, net('superseded')); });
       const c = Object.assign({}, cmd, { seq: ++seq });
       return new Promise(function (resolve) {
-        const m = { cmd: c, resolve: resolve, timer: null }; m.timer = setTimeout(function () { finish(m, net('no answer from the TV speaker app')); }, timeoutMs || ackMs); if (m.timer.unref) m.timer.unref(); mailbox.push(m);
+        const m = { cmd: c, resolve: resolve, timer: null, at: now() }; m.timer = setTimeout(function () { finish(m, net('no answer from the TV speaker app')); }, timeoutMs || ackMs); if (m.timer.unref) m.timer.unref(); mailbox.push(m);
       });
     },
     get state() { return last; },

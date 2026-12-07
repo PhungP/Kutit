@@ -132,4 +132,4 @@ Không có lỗi chặn (P0/P1) và các tính năng chính đã được ngư�
 
 
 ## Cập nhật 07/12/2026 — đã xử lý (chưa commit)
-Đã sửa trong mã và có test: K-1, K-3, K-4, K-5, K-6, K-7, S1, S2, S-2, P2-1…P2-5, P3-7, P3-8, ALAC/WMA với Loa TV/Cast, công cụ Node 12. Còn mở: S-3…S-5, S3–S5, P3-6, SEC-4/6, CSP. Chi tiết: `CHANGELOG.md`.
+Đã sửa trong mã và có test: K-1, K-3, K-4, K-5, K-6, K-7, S1, S2, S-2, P2-1…P2-5, P3-7, P3-8, ALAC/WMA với Loa TV/Cast, công cụ Node 12. Đợt sau đã sửa thêm: S-1, S-3, S-4, S-5, P3-6, SEC-4, SEC-6. Sau đó: S3, S5 (có test), CSP giao diện TV. Còn mở: S4 (hiếm, chỉ ghi nhận). Chi tiết: `CHANGELOG.md`.

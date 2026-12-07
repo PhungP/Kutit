@@ -17,7 +17,7 @@ async function nas(files) {
 }
 async function setup() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'g2p-rem-')); const data = crypto.randomBytes(300000); const n = await nas({ 'a b.flac': data }); const logs = [];
-  const svc = createService({ mediaRoot: path.join(dir, 'media'), isLan: () => true, tvIp: () => '127.0.0.1', sessionPollMs: 40, redirectGuard: () => '' }); fs.mkdirSync(path.join(dir, 'media'), { recursive: true }); const port = await svc.listen([0], '127.0.0.1'); const R = await fakeRenderer();
+  const svc = createService({ mountsTtlMs: 0, remoteGuard: () => '', mediaRoot: path.join(dir, 'media'), isLan: () => true, tvIp: () => '127.0.0.1', sessionPollMs: 40, redirectGuard: () => '' }); fs.mkdirSync(path.join(dir, 'media'), { recursive: true }); const port = await svc.listen([0], '127.0.0.1'); const R = await fakeRenderer();
   const play = tracks => call(port, 'POST', '/api/session/play', { renderer: R.renderer(), tracks, index: 0 });
   return { dir, data, n, svc, port, R, play, state: () => call(port, 'GET', '/api/session').then(r => r.json), async close() { svc.close(); await R.close(); n.close(); fs.rmSync(dir, { recursive: true, force: true }); } };
 }

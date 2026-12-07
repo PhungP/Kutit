@@ -22,7 +22,7 @@ function createSession(deps) {
     else client = av.client({ services: S.renderer.services }, d.http, { retries: 1, timeoutMs: 6000 });
   };
   const why = function (r) { return r && r.kind === 'fault' ? 'speaker fault ' + r.fault.code + ' ' + r.fault.description : r && r.kind === 'network' ? 'speaker unreachable' : r && r.kind === 'http' ? 'HTTP ' + r.status : String((r && (r.error || r.kind)) || 'error'); };
-  const endOfTrack = function () { return S.duration > 0 && S.lastGoodPos >= S.duration - 4; };
+  const endOfTrack = function () { return S.duration > 0 && S.lastGoodPos >= S.duration - Math.max(4, S.duration * 0.02); /* a late tick or a tag length off by a few seconds must not turn the end of a track into a "speaker stopped early" recovery (audit S3) */ };
   // cheap fingerprint of queue contents + order; the UI re-reads the queue when it changes (edits, shuffle toggle, reshuffle on repeat-all wrap)
   const qsig = function () { let h = 5381; for (let i = 0; i < q.order.length; i++) h = ((h * 33) ^ q.order[i]) >>> 0; for (let i = 0; i < q.items.length; i++) { const id = q.items[i].id; for (let j = 0; j < id.length; j++) h = ((h * 33) ^ id.charCodeAt(j)) >>> 0; } return q.items.length + ':' + h.toString(36); };
   const dropMedia = function () { if (mediaRef && d.release) { try { d.release(mediaRef); } catch (e) {} } mediaRef = null; };
@@ -89,7 +89,7 @@ function createSession(deps) {
         else if (S.status !== 'preparing' && S.status !== 'recovering') { S.desired = 'paused'; S.status = 'paused'; ev('paused on the speaker'); }
       }
     } else if (t.state === 'STOPPED' || t.state === 'NO_MEDIA_PRESENT') {
-      if (S.desired === 'playing') { if ((S.status === 'preparing' || S.status === 'recovering') && d.now() - S.startedAt < 15000) { /* just asked to play (or a recovery is still starting) */ } else if (endOfTrack()) await advance(); else await recover('speaker stopped early'); }
+      if (S.desired === 'playing') { if ((S.status === 'preparing' || S.status === 'recovering') && d.now() - S.startedAt < 15000) { /* just asked to play (or a recovery is still starting) */ } else if (endOfTrack() || t.finished) await advance(); else if (t.foreign) { S.desired = 'stopped'; S.status = 'stopped'; ev('another app took the speaker: not taking it back'); } else await recover('speaker stopped early'); }
       else if (S.status !== 'idle' && S.status !== 'error') S.status = 'stopped';
     }
   }

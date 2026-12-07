@@ -1,4 +1,5 @@
 'use strict';
+const CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'";   // phone pages (audit SEC-6): inline code only, nothing external, no framing
 // Cloud accounts for the TV service (Node 12; no ?. / ??): token refresh, authenticated fetch for the UI's scanner, and the phone pairing page.
 // Secrets (client secret, refresh/access tokens) live only in memory here and are never logged or returned by the status calls.
 const https = require('https'), http = require('http'), crypto = require('crypto'), os = require('os');
@@ -106,8 +107,8 @@ function createCloud(o) {
   // ---- HTTP: phone page (LAN) and control API (loopback; the caller already checked)
   function setup(req, res, u) {
     const m = /^\/setup\/([0-9a-f]{24})(?:\/(status|start|finish))?$/.exec(u.pathname); if (!m) return json(res, 404, { error: 'not found' }); const p = pairOf(m[1]);
-    if (!p) { if (!m[2]) { res.writeHead(410, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }); return res.end(PAGE.expired(PAGE.langOf(u.searchParams.get('lang')))); } return json(res, 410, { error: 'expired' }); }
-    if (!m[2] && req.method === 'GET') { const lang = PAGE.langOf(u.searchParams.get('lang') || p.lang); const b = Buffer.from(PAGE.html(p.provider, lang, publicState(p))); res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Length': b.length, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' }); return res.end(b); }
+    if (!p) { if (!m[2]) { res.writeHead(410, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': CSP, 'Cache-Control': 'no-store' }); return res.end(PAGE.expired(PAGE.langOf(u.searchParams.get('lang')))); } return json(res, 410, { error: 'expired' }); }
+    if (!m[2] && req.method === 'GET') { const lang = PAGE.langOf(u.searchParams.get('lang') || p.lang); const b = Buffer.from(PAGE.html(p.provider, lang, publicState(p))); res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': CSP, 'Content-Length': b.length, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' }); return res.end(b); }
     if (m[2] === 'status' && req.method === 'GET') return json(res, 200, publicState(p));
     if (req.method !== 'POST' || (m[2] !== 'start' && m[2] !== 'finish')) return json(res, 405, { error: 'method' });
     return readBody(req, async function (err, b) { if (err) return json(res, 400, { error: err.message }); try { const r = m[2] === 'start' ? await pairStart(m[1], b) : await pairFinish(m[1], b); return json(res, r.code, r.state || { error: r.error }); } catch (e) { L('setup error: ' + (e && e.message)); return json(res, 500, { error: 'internal' }); } });

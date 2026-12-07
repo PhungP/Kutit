@@ -1,4 +1,5 @@
 'use strict';
+const CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'";   // phone pages (audit SEC-6): inline code only, nothing external, no framing
 // Backup download and restore upload through the user's phone (QR code): the TV service holds the file for a few minutes behind a random token path (the download can be repeated until it expires; restore accepts one upload), LAN peers only.
 // Node 12 syntax. Nothing here parses or trusts the backup content; the app validates it on the TV and asks for confirmation before applying.
 const crypto = require('crypto'), os = require('os'); const PAGE = require('./cloudpage.js');
@@ -31,9 +32,9 @@ function createBackup(o) {
   }
   function lan(req, res, u) {
     const m = /^\/(backup|restore)\/([0-9a-f]{24})$/.exec(u.pathname); if (!m) return json(res, 404, { error: 'not found' }); sweep(); const it = items.get(m[2]);
-    if (!it || it.kind !== (m[1] === 'backup' ? 'backup' : 'restore')) { if (req.method === 'GET' && m[1] === 'restore') { res.writeHead(410, { 'Content-Type': 'text/html; charset=utf-8' }); return res.end(PAGE.expired(PAGE.langOf(u.searchParams.get('lang')))); } return json(res, 410, { error: 'expired' }); }
+    if (!it || it.kind !== (m[1] === 'backup' ? 'backup' : 'restore')) { if (req.method === 'GET' && m[1] === 'restore') { res.writeHead(410, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': CSP }); return res.end(PAGE.expired(PAGE.langOf(u.searchParams.get('lang')))); } return json(res, 410, { error: 'expired' }); }
     if (m[1] === 'backup' && req.method === 'GET') { const b = Buffer.from(it.data); res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': b.length, 'Content-Disposition': 'attachment; filename="' + it.name + '"', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); return res.end(b); }
-    if (m[1] === 'restore' && req.method === 'GET') { const b = Buffer.from(restorePage(PAGE.langOf(u.searchParams.get('lang') || it.lang))); res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Length': b.length, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' }); return res.end(b); }
+    if (m[1] === 'restore' && req.method === 'GET') { const b = Buffer.from(restorePage(PAGE.langOf(u.searchParams.get('lang') || it.lang))); res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': CSP, 'Content-Length': b.length, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' }); return res.end(b); }
     if (m[1] === 'restore' && req.method === 'POST') return readBody(req, function (err, b) { if (err) return json(res, err.message === 'too large' ? 413 : 400, { error: err.message }); if (it.data !== null) return json(res, 409, { error: 'already received' }); if (typeof b.json !== 'string' || b.json.length > 3 * 1024 * 1024) return json(res, 400, { error: 'bad file' }); it.data = b.json; return json(res, 200, { ok: true }); }, MAX_BODY);
     return json(res, 405, { error: 'method' });
   }
