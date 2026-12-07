@@ -100,3 +100,9 @@ test('the platform pauses the element behind our back (Home, then back): the dri
   audio.paused = true; t += 2000; await d.once(); assert.strictEqual(audio.paused, false, 'resumed');
   const p = c.pause(); await pump(d, 3); await p; t += 2000; await d.once(); assert.strictEqual(audio.paused, true, 'a real pause stays paused');
 });
+
+test('P2-5: a sync still in flight when the driver is stopped (speaker deselected) must not start the element afterwards', async () => {
+  const audio = fakeAudio(); let release; const gate = new Promise(r => { release = r; });
+  const d = drv.create({ audio, sync: async () => { await gate; return { epoch: 'e', cmds: [{ seq: 1, type: 'load', url: 'http://x/a.mp3' }] }; }, pollMs: 5 });
+  const p = d.once(); d.start(); d.stop(); release(); await p; await new Promise(r => setTimeout(r, 20)); assert.strictEqual(audio.src, ''); assert.strictEqual(audio.paused, true);
+});

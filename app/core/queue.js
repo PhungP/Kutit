@@ -25,7 +25,7 @@
       if (!this.items.length) return null;
       if (auto && this.repeat === 'one') return this.current();
       if (this.pos + 1 < this.order.length) { this.pos++; return this.current(); }
-      if (this.repeat === 'all') { if (this.shuffle) this._rebuild(); else this.pos = 0; return this.current(); }
+      if (this.repeat === 'all') { if (this.shuffle) { const last = this.current(); this._rebuild(); if (last && this.order.length > 1 && this.items[this.order[0]] === last) { [this.order[0], this.order[1]] = [this.order[1], this.order[0]]; } } else this.pos = 0; return this.current(); }   // a reshuffle must not replay the track that just ended (audit P3-8)
       return null;   // end of queue
     }
     // position > 3 s restarts the current track (common behaviour); otherwise go to the previous one.
@@ -59,7 +59,8 @@
       if (curItem >= 0) this.pos = this.order.indexOf(curItem); else if (this.order.length) this.pos = 0; return n;
     }
     // append tracks at the end of the play order; returns how many were new
-    append(tracks) { let n = 0; for (const t of tracks) if (t && t.id !== undefined && this.add(t)) n++; if (n && this.pos < 0 && this.order.length) this.pos = 0; return n; }
+    // bounded (audit K-4): one id Set per call instead of a scan per track, and at most MAX_ITEMS tracks in the queue
+    append(tracks) { const ids = new Set(this.items.map(t => t.id)); let n = 0; for (const t of tracks) { if (!t || t.id === undefined || ids.has(t.id)) continue; if (this.items.length >= Q.MAX_ITEMS) break; ids.add(t.id); this.items.push(t); this.order.push(this.items.length - 1); n++; } if (n && this.pos < 0 && this.order.length) this.pos = 0; return n; }
     // move a track to position `to` of the play order (0-based); the current track stays current
     move(id, to) {
       const k = this.items.findIndex(t => t.id === id); if (k < 0) return false; const curItem = this.pos >= 0 ? this.order[this.pos] : -1, from = this.order.indexOf(k);
@@ -76,6 +77,6 @@
       return true;
     }
   }
-  const Q = { Queue };
+  const Q = { Queue, MAX_ITEMS: 20000 };
   if (typeof module !== 'undefined' && module.exports) module.exports = Q; else (self.G2P = self.G2P || {}).queue = Q;
 })();

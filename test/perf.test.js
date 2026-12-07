@@ -1,4 +1,4 @@
-const test = require('node:test'), assert = require('node:assert/strict'), http = require('node:http'); const P = require('../src/core/perf.js'), { createService } = require('../app/service/mediaserver.js');
+require('./kutit-header.js');const test = require('node:test'), assert = require('node:assert/strict'), http = require('node:http'); const P = require('../src/core/perf.js'), { createService } = require('../app/service/mediaserver.js');
 test('summarize: memory now/peak, CPU share over the window, drift per hour (only for >=10 min windows), UI heap/DOM, startup', () => {
   const s = []; for (let i = 0; i <= 120; i++) s.push({ t: 1e9 + i * 30000, rssMB: 60 + i * 0.05, heapMB: 20, extMB: 3, cpuUserMs: i * 300, cpuSysMs: i * 100, load1: 0.4, freeMB: 900 });
   const u = [{ t: 1e9, heapMB: 30, heapTotalMB: 40, heapLimitMB: 512, nodes: 900, tracks: 6453 }, { t: 1e9 + 3600000, heapMB: 33, heapTotalMB: 40, heapLimitMB: 512, nodes: 1000, tracks: 6453 }];

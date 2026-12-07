@@ -1,4 +1,4 @@
-const test = require('node:test'), assert = require('node:assert/strict'); const fs = require('node:fs'), path = require('node:path'), os = require('node:os'), http = require('node:http'), crypto = require('node:crypto'), dgram = require('node:dgram');
+require('./kutit-header.js');const test = require('node:test'), assert = require('node:assert/strict'); const fs = require('node:fs'), path = require('node:path'), os = require('node:os'), http = require('node:http'), crypto = require('node:crypto'), dgram = require('node:dgram');
 const { createService } = require('../app/service/mediaserver.js'); const ssdpNode = require('../app/service/ssdpnode.js');
 const { sleep, nodeHttp, fakeRenderer, until } = require('./helpers.js');
 const sha = b => crypto.createHash('sha256').update(b).digest('hex');

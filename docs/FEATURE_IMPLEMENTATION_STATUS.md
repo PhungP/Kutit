@@ -1,4 +1,4 @@
-# Trạng thái tính năng — KutitPlay 2.0.0 (Samsung S95B, Tizen 6.5) — đồng bộ ngày 04/12/2026
+# Trạng thái tính năng — KutitPlay 2.1.0 (Samsung S95B, Tizen 6.5) — đồng bộ ngày 07/12/2026 (sau kiểm toán `AUDIT_2.1.0.md`)
 
 **Nhãn trạng thái (đọc kỹ, không suy diễn):**
 - **TV VERIFIED** — người dùng xác nhận trên TV thật (S95B + JBL L75ms).
@@ -49,7 +49,8 @@ Ràng buộc giữ nguyên: TV tự làm giao diện, thư viện, quét USB, SS
 | Giao diện Tiếng Việt / English | TV VERIFIED | Từ 1.9.0 đã bỏ tiếng Trung/Hàn (người từng chọn zh/ko tự về Tiếng Việt — chưa kiểm trên thiết bị có dữ liệu zh/ko); bàn phím ảo chỉ Latin/số |
 | Chống lưu ảnh OLED | TV VERIFIED một phần | Làm tối nửa màn hình chưa kiểm được |
 | Lời bài hát (.lrc/.txt, nhúng, đồng bộ) | NODE TESTED | Người dùng không có tệp để thử |
-| Codec/định dạng: MP3, FLAC, WAV, DSF | TV VERIFIED | |
+| Codec/định dạng: MP3, FLAC, DSF (UPnP, JBL L75ms) | TV VERIFIED (người dùng báo; không có log/ghi âm) | Đã nghe: MP3 128 kbps, FLAC 16/44.1, 24/44.1, 24/192, DSD64. Chưa nghe: FLAC 24/48 (chỉ kiểm byte) |
+| WAV | MỘT PHẦN | Chỉ **âm thử 3 s 440 Hz** đã nghe; WAV nhạc thật **chưa** |
 | M4A, ALAC, AAC, OGG, Opus, DFF | NODE TESTED | Chỉ tệp mẫu Node |
 | Cài đặt theo nhóm, nhật ký lỗi (đã che bí mật), kiểm tra cập nhật, kiểm mạng, Giới thiệu | TV VERIFIED | Chưa cấu hình kho GitHub cho kiểm cập nhật |
 
@@ -67,9 +68,9 @@ Ràng buộc giữ nguyên: TV tự làm giao diện, thư viện, quét USB, SS
 EQ, ReplayGain, tuyên bố bit-perfect, chuyển mã, "AI" (cần khóa API và gửi dữ liệu ra ngoài), phát qua Android box/PC/NAS trung gian, SMB, nhập tiếng Trung/Hàn/dấu tiếng Việt bằng bàn phím ảo.
 
 ## Việc còn mở
-1. Thử trên TV (bản 1.9.1 đã cài): chuyển loa khi đang phát, bài lỗi giữa hàng đợi, đổi kiểu giao diện khi đang phát, ảnh bìa thư mục/album ở danh sách ngoài.
-2. Thử trên TV: đổi qua lại loa UPnP và loa Cast khi đang phát; ứng dụng khác (Google Home/Spotify) chiếm loa Cast; kiểm FLAC hi-res có bị hạ mẫu không: có phát không, tạm dừng/tua/âm lượng/chuyển bài có đúng không, FLAC hi-res có phát không.
-2b. Đo lỗi "bấm Home nhạc khựng" bằng nhật ký dịch vụ (không cài gói mới trước khi đo).
+1. Thử trên TV (bản 2.1.0 đã cài): chuyển loa khi đang phát, bài lỗi giữa hàng đợi, đổi kiểu giao diện khi đang phát, ảnh bìa thư mục/album ở danh sách ngoài.
+2. Thử trên TV: đổi qua lại loa UPnP và loa Cast khi đang phát; ứng dụng khác (Google Home/Spotify) chiếm loa Cast; kiểm FLAC hi-res trên Cast có bị hạ mẫu không (người dùng báo phát được; chưa biết thiết bị có hạ mẫu).
+2b. Đo lỗi "bấm Home nhạc khựng" của loa UPnP bằng nhật ký dịch vụ (Loa TV đã được sửa riêng ở 2.1.0).
 3. Chạy bộ test trên **Node 12** thật (hoặc dựng môi trường Node 12) — hiện chỉ kiểm cú pháp ES2019 bằng acorn.
 4. Thử Google Drive/OneDrive bằng tài khoản thật; WebDAV với NAS thật; M4A/ALAC/OGG/Opus/DFF và lời bài hát khi có tệp.
 5. Quét DLNA > 9.000 bài thật nếu có máy chủ đủ lớn; đo IndexedDB/hiệu năng thư viện lớn trên TV.

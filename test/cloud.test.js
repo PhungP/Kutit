@@ -1,4 +1,4 @@
-const test = require('node:test'), assert = require('node:assert/strict'), http = require('node:http');
+require('./kutit-header.js');const test = require('node:test'), assert = require('node:assert/strict'), http = require('node:http');
 const C = require('../src/core/cloud.js'), { createCloud } = require('../app/service/cloudsvc.js'), { createService } = require('../app/service/mediaserver.js');
 // A fake Microsoft/Google/Graph/Drive world behind one injectable net.request. Records every call so tests can assert on headers and secrets.
 function world(opts) {

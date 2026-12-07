@@ -10,11 +10,19 @@
   function library(c, ui) { return self.G2P.libui.render(c, ui); }
   // The TV's own speakers: a button beside the scan buttons (no extra row, so the screen stays inside the safe area); it opens the usual speaker menu (choose / favourite / default / rename / details).
   const tvBtn = (c, ui) => { const d = c.reg.get('local:tv'); return d ? btn('spk:' + d.udn, (d.udn === c.s.selectedUdn ? '● ' : '') + c.displayName(d), () => ui.speakerMenu(d.udn)) : null; };
+  // Which kind of speaker is in use: three fixed chips (Loa TV / UPnP-DLNA / Google Cast), all always visible; the one in use is lit and carries the speaker's name, the others say "chưa chọn".
+  function kindChips(c) {
+    const sel = c.selected, k = sel ? (sel.kind === 'local' ? 'tv' : sel.kind === 'cast' ? 'cast' : 'upnp') : '';
+    return [['tv', 'Loa TV'], ['upnp', 'UPnP/DLNA'], ['cast', 'Google Cast']].map(function (x) {
+      const on = k === x[0], tr = self.G2P.i18n.tr;
+      return h('span', { class: 'chip' + (on ? ' on' : ''), style: 'margin:0;font-size:24px;padding:6px 16px;max-width:560px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }, tr(x[1]) + ': ' + (on ? '● ' + c.displayName(sel) : tr('chưa chọn')));
+    });
+  }
   function speakers(c, ui) {
     const P = self.G2P.profiles, list = c.orderedSpeakers();
     return h('div', {}, h('h1', { text: 'Loa' }),
       h('div', { class: 'ctl' }, c.s.scanning ? btn('scan', 'Hủy quét', () => c.cancelScan(), { first: true }) : btn('scan', 'Quét lại', () => { c.discover(); c.castScan(); }, { first: true }), btn('addip', 'Thêm loa theo IP', () => ui.addIpDialog()), tvBtn(c, ui), h('span', { class: 'dim', text: c.s.scanNote })),
-      h('div', { class: 'row', style: 'margin-bottom:14px' }, h('span', { text: c.selected ? 'Đang dùng: ' + c.displayName(c.selected) : 'Chưa chọn loa' }), h('span', { class: 'dim', text: c.selected ? c.stateText() : 'Chọn một loa bên dưới để phát' })),
+      h('div', { class: 'row', style: 'margin-bottom:14px' }, h('span', { style: 'display:flex;gap:12px' }, ...kindChips(c)), h('span', { class: 'dim', text: c.selected ? c.stateText() : 'Chọn một loa bên dưới để phát' })),
       h('div', { class: 'list' }, list.length ? list.map(d => {
         const sel = d.udn === c.s.selectedUdn, st = P.statusOf(d), fav = c.reg.isFavorite(d.udn), def = c.reg.defaultUdn === d.udn, prof = P.match(d);
         return h('div', { class: 'f card', 'data-key': 'spk:' + d.udn, onclick: () => ui.speakerMenu(d.udn) },

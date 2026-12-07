@@ -6,7 +6,8 @@ VERSION="$(sed -n 's/.*<widget[^>]* version="\([^"]*\)".*/\1/p' "$(cd "$(dirname
 PROFILE="${1:?usage: build-release.sh <certificate-profile-name> [output-dir]}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; OUT="${2:-$ROOT/release}"; STAGE="$(mktemp -d)/KutitPlay"
 export PATH="$HOME/tizen-studio/tools:$HOME/tizen-studio/tools/ide/bin:$PATH"
-cd "$ROOT" && node --test test/ >/dev/null 2>&1 || { echo "unit tests failed - not building"; exit 1; }
+cd "$ROOT" && node scripts/check-syntax.js || { echo "syntax check failed (Node 12 / Chromium 85) - not building"; exit 1; }
+cd "$ROOT" && node --test test/ >/tmp/kutit-test.log 2>&1 || { tail -40 /tmp/kutit-test.log; echo "unit tests failed - not building"; exit 1; }
 mkdir -p "$STAGE" "$OUT" && rsync -a --exclude 'author-signature.xml' --exclude 'signature1.xml' --exclude '.manifest.tmp' --exclude '*.wgt' --exclude '.DS_Store' --exclude 'lang/*.json' "$ROOT/app/" "$STAGE/"
 # the shared core lives in src/core; make sure the packaged copy is identical
 rm -rf "$STAGE/core" && cp -R "$ROOT/src/core" "$STAGE/core"

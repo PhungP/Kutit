@@ -17,10 +17,10 @@ Mỗi mục ghi bằng chứng; chi tiết đo ở `PHASE*_STATUS.md`.
 - Chưa biết loa có xuất đúng tần số/độ sâu bit gốc (24/192, DSD) hay hạ mẫu/chuyển PCM — không đo được từ phần mềm. App chỉ bảo đảm **byte gửi đi nguyên bản** (SHA-256 khớp).
 
 ## Âm thanh/thư viện
-- Nghe đã xác nhận: MP3 128 kbps, FLAC 16/44.1, 24/44.1, 24/192, DSD64 (DSF). **Chưa nghe**: FLAC 24/48 (byte đã kiểm), WAV nhạc thật (âm thử WAV 3 s nghe được), M4A/ALAC/AAC/OGG (chưa đọc thẻ), DSD128+/DFF.
-- Ảnh bìa: đã lưu vị trí trong tệp nhưng **chưa hiển thị**.
+- Nghe đã xác nhận: MP3 128 kbps, FLAC 16/44.1, 24/44.1, 24/192, DSD64 (DSF). **Chưa nghe**: FLAC 24/48 (byte đã kiểm), WAV nhạc thật (âm thử WAV 3 s nghe được), M4A/ALAC/AAC/OGG/Opus (thẻ đọc được từ 1.2.0, chưa nghe thử trên loa), DSD128+/DFF. ALAC và WMA chưa có cảnh báo trước khi phát (xem `AUDIT_2.1.0.md`).
+- Ảnh bìa nhúng hiển thị được cho MP3/FLAC/DSF/DFF/M4A (từ 1.6.1/1.7.2); **chưa** cho Ogg/Opus.
 - **Nguồn DLNA:** chỉ mục lưu nén (bỏ trường mặc định, URL tương đối): đo với máy chủ MinimServer thật (6.453 bài, URL dài) = 3,24 MB ≈ 500 byte/bài, nên chỉ mục 4,5 MB chứa ≈9.400 bài mạng; quét dừng ở 9.000 bài và báo rõ. Muốn hơn cần đổi cách lưu chỉ mục (kế hoạch Phase 11). Bản 1.1.0–1.1.3 lưu không nén (≈717 byte/bài với máy chủ này: 6.453 bài = 4,63 MB, sát trần).
-- Chỉ mục thư viện lưu trong `localStorage` (≈4,5 MB, **khoảng 16.000 bài**); lớn hơn app báo "quá lớn" (đo: 25.000 bài = 7 MB).
+- Chỉ mục thư viện: từ 1.6.0 dùng IndexedDB (trần ≈64 MB; 30.000 bài = 8,5 MB, **chỉ đo ở trình duyệt Mac, chưa đo TV**). Nếu IndexedDB không dùng được và rơi về `localStorage` thì trần ≈4,5 MB ≈ **16.000 bài** (đo: 25.000 bài = 7 MB, bị từ chối lưu).
 - Nhập chữ bằng remote: chỉ bàn phím ảo (tìm kiếm, playlist); không có dấu tiếng Việt.
 
 ## Độ tin cậy chưa kiểm
@@ -30,7 +30,7 @@ Nhiều lần Home liên tiếp; Home ở cuối bài; JBL tắt/bật với phi
 Link nhạc chỉ cần token + cùng mạng /24: ai trong LAN biết token đều tải được tệp đó (token 12 byte ngẫu nhiên, hết hạn 6 giờ, thu hồi khi dừng/đổi bài). Xem `SECURITY.md`.
 
 ## 1.5.0
-- Google Drive/OneDrive: chưa thử với tài khoản thật hay trên TV; đăng nhập Google ở chế độ Testing hết hạn sau 7 ngày; phải tự tạo khóa API. Xem `CLOUD_SETUP.md`.
+- Google Drive/OneDrive: đã đăng nhập thử với tài khoản thật (CHANGELOG 1.7.x); **phát qua proxy sau bản sửa chưa được xác nhận**, kiểm thử tự động chỉ dùng máy chủ giả; đăng nhập Google ở chế độ Testing hết hạn sau 7 ngày; phải tự tạo khóa API. Xem `CLOUD_SETUP.md`.
 - Ngôn ngữ: chỉ còn Tiếng Việt và English (đã bỏ zh/ko); chưa kiểm độ dài chữ trong mọi màn hình trên TV; bàn phím màn hình không gõ được dấu tiếng Việt/CJK.
 
 ## 1.6.0

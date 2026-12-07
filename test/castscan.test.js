@@ -1,4 +1,4 @@
-// Cast scan over real UDP sockets (a fake responder on 127.0.0.1 stands in for the speakers) + the loopback API route.
+require('./kutit-header.js');// Cast scan over real UDP sockets (a fake responder on 127.0.0.1 stands in for the speakers) + the loopback API route.
 const test = require('node:test'), assert = require('node:assert/strict'), dgram = require('node:dgram'), http = require('node:http');
 const { scan } = require('../app/service/castscan.js'); const M = require('../src/core/mdns.js'); const { createService } = require('../app/service/mediaserver.js');
 const enc = name => Buffer.concat([...name.split('.').map(l => Buffer.concat([Buffer.from([Buffer.byteLength(l)]), Buffer.from(l)])), Buffer.from([0])]);

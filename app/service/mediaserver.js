@@ -11,7 +11,8 @@ const { createCloud } = require('./cloudsvc.js');
 const { createBackup } = require('./backupsvc.js');
 const { createArt } = require('./artsvc.js');
 const castscan = require('./castscan.js');
-const localhub = require('./localhub.js');
+const localhub = require('./localhub.js'); const safelookup = require('./safelookup.js');
+const Q = require('../core/queue.js');
 
 const VERSION = 9;
 const REASONS = { 200: 'OK', 206: 'Partial Content', 400: 'Bad Request', 403: 'Forbidden', 404: 'Not Found', 405: 'Method Not Allowed', 410: 'Gone', 413: 'Payload Too Large', 416: 'Range Not Satisfiable', 500: 'Internal Server Error' };
@@ -95,7 +96,7 @@ function createService(opts) {
   }
   const backup = createBackup({ json: json, readBody: readBody, now: o.now });
   const cloud = createCloud({ json: json, readBody: readBody, log: L, now: o.now, net: o.cloudNet, hostAllowed: o.cloudHosts, redirectGuard: o.redirectGuard });
-  function sweep() { const t = o.now(); for (const e of Array.from(tokens.entries())) if (e[1].exp < t) tokens.delete(e[0]); while (tokens.size > o.maxTokens) tokens.delete(tokens.keys().next().value); }
+  function sweep() { const t = o.now(); for (const e of Array.from(tokens.entries())) if (e[1].exp < t) tokens.delete(e[0]); while (tokens.size >= o.maxTokens) tokens.delete(tokens.keys().next().value); }   // >= : sweep runs before the new token is added, so the map never exceeds maxTokens (audit K-5)
 
   function modInfo() { const m = {}; ['dgram', 'os', 'crypto', 'net'].forEach(function (n) { try { m[n] = typeof require(n); } catch (e) { m[n] = 'ERR ' + e.message; } }); try { const ifs = os.networkInterfaces(); m.ifaces = Object.keys(ifs).map(function (n) { return n + ':' + ifs[n].filter(function (i) { return i.family === 'IPv4'; }).map(function (i) { return i.address; }).join(','); }); } catch (e) { m.ifaces = 'ERR ' + e.message; } m.node = process.version; return m; }
   let sess = null, boundPort = 0; const STARTED = o.now(), INSTANCE = crypto.randomBytes(6).toString('hex'); let retired = false;
@@ -135,16 +136,18 @@ function createService(opts) {
           const ren = b.renderer || {}, isCast = ren.kind === 'cast', isLocal = ren.kind === 'local'; if (isLocal) { ren.udn = 'local:tv'; ren.ip = '127.0.0.1'; ren.services = []; }
           if (!ren.udn || !ren.ip || (!isCast && !isLocal && !Array.isArray(ren.services)) || !Array.isArray(b.tracks) || !b.tracks.length || b.tracks.length > 2000) return json(res, 400, { error: 'bad session request' });
           if (!/^\d+\.\d+\.\d+\.\d+$/.test(String(ren.ip))) return json(res, 400, { error: 'bad renderer ip' });
-          if (isCast && NG.blockedHost(String(ren.ip))) return json(res, 400, { error: 'bad renderer ip' });   // a Cast speaker is a LAN device: never loopback / link-local
+          if (isCast && (NG.blockedHost(String(ren.ip)) || !NG.privateLan(String(ren.ip)))) return json(res, 400, { error: 'bad renderer ip' });   // a Cast speaker is a LAN device: private address only, never loopback / link-local / public (audit K-6)
+          if (!isCast && !isLocal && (!(NG.privateLan(String(ren.ip)) || NG.blockedHost(String(ren.ip)) && String(ren.ip).indexOf('127.') === 0))) return json(res, 400, { error: 'bad renderer ip' });   // a UPnP speaker: LAN (loopback only for the test speakers; never a public address)
           const castPort = isCast ? Math.floor(Number(ren.port) || 8009) : 0; if (isCast && !(castPort >= 1 && castPort <= 65535)) return json(res, 400, { error: 'bad renderer port' });
           const tracks = b.tracks.map(cleanTrack); const idx = Math.max(0, Math.min(tracks.length - 1, Number(b.index) || 0));
-          const services = (Array.isArray(ren.services) ? ren.services : []).filter(function (x) { return x && /^urn:schemas-upnp-org:service:(AVTransport|RenderingControl):\d+$/.test(String(x.type)) && /^http:\/\/\d+\.\d+\.\d+\.\d+(:\d+)?\//.test(String(x.controlUrl)); }).map(function (x) { return { type: String(x.type), controlUrl: String(x.controlUrl) }; });
+          const services = (Array.isArray(ren.services) ? ren.services : []).filter(function (x) { return x && /^urn:schemas-upnp-org:service:(AVTransport|RenderingControl):\d+$/.test(String(x.type)) && /^http:\/\/\d+\.\d+\.\d+\.\d+(:\d+)?\//.test(String(x.controlUrl)) && String(x.controlUrl).split('/')[2].split(':')[0] === String(ren.ip); /* control URL must be on the speaker itself (audit K-6) */ }).map(function (x) { return { type: String(x.type), controlUrl: String(x.controlUrl) }; });
           const ok = await s.start({ renderer: isLocal ? { udn: 'local:tv', ip: '127.0.0.1', kind: 'local', services: [] } : isCast ? { udn: String(ren.udn).slice(0, 100), ip: String(ren.ip), kind: 'cast', port: castPort, services: [] } : { udn: String(ren.udn), ip: String(ren.ip), services: services }, tracks: tracks, index: idx, startPos: Number(b.startPos) || 0, repeat: ['off', 'all', 'one'].indexOf(b.repeat) >= 0 ? b.repeat : 'off', shuffle: !!b.shuffle });
           L('session start (' + tracks.length + ' tracks) ok=' + ok); return json(res, 200, { ok: ok, state: s.snapshot() });
         }
         if (u.pathname === '/api/session/queue') {
           const op = String(b.op || ''); if (['append', 'next', 'remove', 'move', 'clear', 'jump'].indexOf(op) < 0) return json(res, 400, { error: 'unknown queue op' });
           if ((op === 'append' || op === 'next') && (!Array.isArray(b.tracks) || b.tracks.length > 2000)) return json(res, 400, { error: 'bad tracks' });
+          if ((op === 'append' || op === 'next') && s.queue.length >= Q.MAX_ITEMS) return json(res, 413, { error: 'queue full' });
           const ok = await s.queueOp({ op: op, id: String(b.id || ''), to: Number(b.to) || 0, tracks: Array.isArray(b.tracks) ? b.tracks.map(cleanTrack) : [] });
           return json(res, 200, { ok: !!ok, state: s.snapshot() });
         }
@@ -175,6 +178,8 @@ function createService(opts) {
   function api(req, res, u, ip) {
     if (!o.isLoopback(ip)) { L('api denied for non-loopback peer'); return json(res, 403, { error: 'loopback only' }); }
     if (req.headers.host && !/^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/i.test(req.headers.host)) { L('api denied: unexpected Host header'); return json(res, 403, { error: 'bad host' }); }   // DNS rebinding: a web page reaching 127.0.0.1 under another name
+    // CSRF/cross-origin writes (audit K-1): a web page open on the TV can fire a "simple" POST at 127.0.0.1 without any preflight. A custom header forces a preflight, which this service never answers, so only our own app (which sets it) can change state.
+    if (req.method === 'POST' && req.headers['x-kutit'] !== '1') { L('api POST denied: missing X-Kutit header'); return json(res, 403, { error: 'missing header' }); }
     if (u.pathname.indexOf('/api/session') === 0) return sessionApi(req, res, u);
     if (u.pathname.indexOf('/api/cloud/') === 0) return cloud.api(req, res, u);
     if (u.pathname.indexOf('/api/backup/') === 0) return backup.api(req, res, u);
@@ -242,7 +247,7 @@ function createService(opts) {
     }
     const h = { 'User-Agent': 'KutitPlay' }; if (t.remote.auth && !t._noAuth) h.Authorization = t.remote.auth; if (req.headers.range && req.method === 'GET') h.Range = req.headers.range; else if (t.hvr && req.method === 'HEAD') h.Range = 'bytes=0-0';   /* cloud download links often refuse HEAD: ask for one byte and read the size from Content-Range */
     const lib = up.protocol === 'https:' ? https : http; let done = false;
-    const ur = lib.request({ protocol: up.protocol, hostname: up.hostname, port: up.port, path: up.pathname + up.search, method: (t.hvr && req.method === 'HEAD') ? 'GET' : req.method, headers: h, timeout: 20000, rejectUnauthorized: !o.insecureTls }, function (u) {
+    const ur = lib.request({ lookup: o.lookup || safelookup.lookup, protocol: up.protocol, hostname: up.hostname, port: up.port, path: up.pathname + up.search, method: (t.hvr && req.method === 'HEAD') ? 'GET' : req.method, headers: h, timeout: 20000, rejectUnauthorized: !o.insecureTls }, function (u) {
       if ([301, 302, 303, 307, 308].indexOf(u.statusCode) >= 0 && u.headers.location && hops < 3) { u.resume(); try { const nu = new URL(u.headers.location, up); const bad = (o.redirectGuard || NG.redirectBlocked)(up.toString(), nu.toString()); if (bad) { L('proxy: redirect refused (' + bad + ')'); return json(res, 502, { error: 'redirect refused' }); } const same = nu.origin === up.origin; return proxyRemote(req, res, { remote: { url: nu.toString(), auth: same ? t.remote.auth : '' }, mime: t.mime, pn: t.pn, ext: t.ext, hvr: t.hvr }, hops + 1); } catch (e) { return json(res, 502, { error: 'bad redirect' }); } }
       const code = u.statusCode === 200 || u.statusCode === 206 || u.statusCode === 416 ? u.statusCode : u.statusCode === 404 ? 404 : u.statusCode === 401 || u.statusCode === 403 ? 403 : 502;
       if (code !== 200 && code !== 206) { u.resume(); L('proxy upstream HTTP ' + u.statusCode); res.writeHead(code, { 'Content-Length': 0 }); return res.end(); }

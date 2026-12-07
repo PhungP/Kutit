@@ -813,5 +813,11 @@
  "Phát bằng: trình phát âm thanh của ứng dụng (không chuyển mã, không qua mạng ngoài TV)": "Played by: the app's audio player (no transcoding, nothing leaves the TV)",
  "Định dạng: tùy TV (thường MP3, AAC/M4A, FLAC, WAV, OGG). Không phát được DSD.": "Formats: depends on the TV (usually MP3, AAC/M4A, FLAC, WAV, OGG). DSD cannot be played.",
  "Nhạc chỉ phát khi ứng dụng đang mở trên màn hình; bấm Home thì nhạc dừng, quay lại ứng dụng sẽ tự phát tiếp.": "Music plays only while the app is open on screen; pressing Home stops it, and it resumes when you return to the app.",
- "Âm lượng: nút âm lượng trong ứng dụng chỉ chỉnh mức của ứng dụng; âm lượng tổng của TV chỉnh bằng remote.": "Volume: the app's volume buttons only change the app's own level; set the TV's master volume with the remote."
+ "Âm lượng: nút âm lượng trong ứng dụng chỉ chỉnh mức của ứng dụng; âm lượng tổng của TV chỉnh bằng remote.": "Volume: the app's volume buttons only change the app's own level; set the TV's master volume with the remote.",
+ "Loa TV không phát được ALAC/WMA. Hãy chọn loa UPnP/DLNA cho tệp này.": "The TV speakers cannot play ALAC/WMA. Choose a UPnP/DLNA speaker for this file.",
+ "Loa Google Cast không phát được ALAC/WMA. Hãy chọn loa UPnP/DLNA cho tệp này.": "Google Cast speakers cannot play ALAC/WMA. Choose a UPnP/DLNA speaker for this file.",
+ "Loa TV chưa xác nhận phát được định dạng này. Hãy chọn loa UPnP/DLNA.": "The TV speakers are not confirmed to play this format. Choose a UPnP/DLNA speaker.",
+ "Loa Google Cast chưa xác nhận phát được định dạng này. Hãy chọn loa UPnP/DLNA.": "Google Cast speakers are not confirmed to play this format. Choose a UPnP/DLNA speaker.",
+ "Loa TV": "TV speakers",
+ "UPnP/DLNA": "UPnP/DLNA"
 }

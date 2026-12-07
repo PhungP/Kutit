@@ -1,4 +1,4 @@
-// Release-audit hardening (1.9.0 audit): redirect guard, Host check on the loopback API, non-object JSON bodies, cover URL ports. Each case reproduces an audit PoC.
+require('./kutit-header.js');// Release-audit hardening (1.9.0 audit): redirect guard, Host check on the loopback API, non-object JSON bodies, cover URL ports. Each case reproduces an audit PoC.
 const test = require('node:test'), assert = require('node:assert/strict'), http = require('node:http'), crypto = require('node:crypto');
 const NG = require('../src/core/netguard.js'), AS = require('../src/core/artsearch.js'), { createService } = require('../app/service/mediaserver.js');
 const call = (port, method, p, { body, headers } = {}) => new Promise(res => { const r = http.request({ host: '127.0.0.1', port, method, path: p, headers: Object.assign({}, headers || {}, body !== undefined ? { 'Content-Length': Buffer.byteLength(body) } : {}) }, x => { const c = []; x.on('data', d => c.push(d)); x.on('end', () => res({ status: x.statusCode, headers: x.headers, body: Buffer.concat(c).toString('utf8') })); }); r.on('error', e => res({ err: e.code || e.message })); r.setTimeout(3000, () => { r.destroy(); res({ err: 'timeout' }); }); if (body !== undefined) r.write(body); r.end(); });
@@ -41,4 +41,15 @@ test('POST bodies that are valid JSON but not objects (null, [], "x", 123) never
 test('cover-art allowlist: an allowed host on a non-default port is refused', () => {
   for (const u of ['https://x.dzcdn.net:22/a.jpg', 'https://x.dzcdn.net:8443/a.jpg', 'https://coverartarchive.org:444/release-group/x/front-500', 'https://is1-ssl.mzstatic.com:80/a.jpg']) assert.equal(AS.imageUrlOk(u), false, u);
   for (const u of ['https://x.dzcdn.net/a.jpg', 'https://coverartarchive.org/release-group/x/front-500', 'https://is1-ssl.mzstatic.com/a.jpg', 'https://x.dzcdn.net:443/a.jpg']) assert.equal(AS.imageUrlOk(u), true, u);
+});
+
+test('K-1: a cross-origin "simple" POST (no X-Kutit header) cannot change state: retire, session, local sync, cloud, backup, serve, diag are all refused; with the header it works', async () => {
+  const { createService } = require('../app/service/mediaserver.js'); const http = require('node:http');
+  const svc = createService({ isLan: () => true, mediaRoot: '/nonexistent', sessionPollMs: 40 }); const port = await svc.listen([0], '127.0.0.1');
+  const post = (p, hdr, body) => new Promise(res => { const b = body || '{}', r = http.request({ host: '127.0.0.1', port, method: 'POST', path: p, headers: Object.assign({ 'Content-Type': 'text/plain', 'Content-Length': Buffer.byteLength(b), Origin: 'http://evil.example' }, hdr) }, x => { x.resume(); x.on('end', () => res(x.statusCode)); }); r.on('error', () => res(0)); r.end(b); });
+  try {
+    for (const p of ['/api/retire', '/api/session/cmd', '/api/session/play', '/api/local/sync', '/api/cloud/pair/new', '/api/backup/prepare', '/api/serve', '/api/revoke', '/api/diag/ui', '/api/art/search']) { assert.equal(await post(p, { 'X-Kutit-Raw': '1' }), 403, p + ' without header'); assert.equal(await post(p, { 'X-Kutit': '0' }), 403, p + ' wrong value'); }
+    assert.equal(await post('/api/local/sync', { 'X-Kutit': '1' }, '{"state":"NO_MEDIA_PRESENT"}'), 200); assert.equal((await new Promise(r => http.get({ host: '127.0.0.1', port, path: '/api/status' }, x => { x.resume(); r(x.statusCode); }))), 200, 'GET unaffected');
+    assert.equal(await post('/api/retire', { 'X-Kutit': '1' }), 200);
+  } finally { svc.close(); }
 });

@@ -814,7 +814,13 @@
   "Phát bằng: trình phát âm thanh của ứng dụng (không chuyển mã, không qua mạng ngoài TV)",
   "Định dạng: tùy TV (thường MP3, AAC/M4A, FLAC, WAV, OGG). Không phát được DSD.",
   "Nhạc chỉ phát khi ứng dụng đang mở trên màn hình; bấm Home thì nhạc dừng, quay lại ứng dụng sẽ tự phát tiếp.",
-  "Âm lượng: nút âm lượng trong ứng dụng chỉ chỉnh mức của ứng dụng; âm lượng tổng của TV chỉnh bằng remote."
+  "Âm lượng: nút âm lượng trong ứng dụng chỉ chỉnh mức của ứng dụng; âm lượng tổng của TV chỉnh bằng remote.",
+  "Loa TV không phát được ALAC/WMA. Hãy chọn loa UPnP/DLNA cho tệp này.",
+  "Loa Google Cast không phát được ALAC/WMA. Hãy chọn loa UPnP/DLNA cho tệp này.",
+  "Loa TV chưa xác nhận phát được định dạng này. Hãy chọn loa UPnP/DLNA.",
+  "Loa Google Cast chưa xác nhận phát được định dạng này. Hãy chọn loa UPnP/DLNA.",
+  "Loa TV",
+  "UPnP/DLNA"
  ],
  "examples": {
   "✔ {0}": "✔ Loa báo ĐANG PHÁT (vị trí 3 s)",

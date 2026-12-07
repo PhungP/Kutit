@@ -51,9 +51,10 @@
       if (wanted && !err && hasSrc() && audio.paused && !audio.ended && now() - lastKick > 1500) { lastKick = now(); startPlay(); }
       const me = mediaError(); if (me && !err && wanted) { err = me; wanted = false; }
       let res; try { res = await sync(report()); } catch (e) { res = null; }
+      if (stopped) return false;   // stop() ran while this sync was in flight (the speaker was deselected): never start the element now (audit P2-5)
       if (!res) { fails++; return false; } fails = 0;
       if (typeof res.epoch === 'string' && res.epoch !== epoch) { epoch = res.epoch; applied = 0; }   // the service restarted: its command numbers start over
-      const cmds = pickCmds(res); for (const c of cmds) { if (c.seq <= applied) continue; apply(c); applied = c.seq; }
+      const cmds = pickCmds(res); for (const c of cmds) { if (stopped) break; if (c.seq <= applied) continue; apply(c); applied = c.seq; }
       if (cmds.length) { try { await sync(report()); } catch (e) {} }   // acknowledge at once so the service does not wait a whole poll
       return true;
     }
@@ -63,7 +64,7 @@
     }
     return {
       start: function () { if (running) return; running = true; stopped = false; loop(); },
-      stop: function () { running = false; stopped = true; if (timer) ct(timer); timer = null; },
+      stop: function () { running = false; stopped = true; if (timer) ct(timer); timer = null; try { audio.pause(); } catch (e) {} },
       once: once, report: report, state: state,
       get applied() { return applied; },
     };

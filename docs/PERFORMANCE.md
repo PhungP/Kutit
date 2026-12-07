@@ -1,5 +1,7 @@
 # Hiệu năng đo được (S95B + JBL L75ms, 2026-11-28)
 
+> Số đo ở đây từ 28/11/2026 (bản 1.x/2.0); chưa đo lại cho 2.1.x. Gói hiện khoảng 300 KB.
+
 | Chỉ số | Giá trị | Ghi chú |
 |---|---|---|
 | Gói cài đặt | 125 KB | 31 tệp; không kèm nhạc |

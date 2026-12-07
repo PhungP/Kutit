@@ -1,4 +1,4 @@
-// The session (queue, recovery, speaker switching) driving a Google Cast device through the real Cast player and the fake device.
+require('./kutit-header.js');// The session (queue, recovery, speaker switching) driving a Google Cast device through the real Cast player and the fake device.
 const test = require('node:test'), assert = require('node:assert/strict'), http = require('node:http');
 const { createSession } = require('../app/service/session.js'); const { sleep, nodeHttp, fakeRenderer, until } = require('./helpers.js'); const { fakeCast, available } = require('./helpers-cast.js'); const { createService } = require('../app/service/mediaserver.js');
 const skip = available() ? false : 'openssl not available';

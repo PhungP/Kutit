@@ -28,3 +28,17 @@ test('UI wiring: Loa screen row, menu without reconnect/troubleshoot/forget, scr
   assert.match(lp, /d\.kind === 'local'/); assert.match(lp, /drv\.stop\(\); drv = null; silence\(\)/);
   assert.equal(fs.readFileSync(path.join(__dirname, '..', 'src/core/localdriver.js'), 'utf8'), fs.readFileSync(path.join(__dirname, '..', 'app/core/localdriver.js'), 'utf8'), 'packaged copy in sync');
 });
+
+test('P2-1: choosing another speaker while a session plays stops the old one, leaves session mode, and does not mark the new speaker unavailable', async () => {
+  const P2 = path.join(__dirname, '..'); const saved = { self: global.self, ls: global.localStorage, doc: global.document };
+  global.self = { G2P: {} }; const G = global.self.G2P; for (const m of ['xml', 'upnp', 'avtransport', 'playback', 'queue', 'ssdp', 'registry', 'profiles', 'library']) G[m] = require(P2 + '/src/core/' + m + '.js');
+  global.localStorage = { getItem() { return null; }, setItem() {}, removeItem() {} }; global.document = { addEventListener() {} }; delete require.cache[require.resolve(P2 + '/app/controller.js')]; require(P2 + '/app/controller.js');
+  try {
+    const c = new G.controller.Controller(); c.toast = () => {}; c.reg = new Registry(mem()); c.reg.upsertLocal(); c.reg.upsertCast({ id: 'abc', name: 'JBL', ip: '192.168.1.40', port: 8009, kind: 'audio', model: 'x' });
+    const posts = []; c._svcPost = async (p, o) => { posts.push([p, o]); return { ok: true }; }; c._refreshVolume = async () => {}; c._mkClient = () => {};
+    c.s.selectedUdn = 'cast:abc'; c.mode = 'session'; c.stimer = setInterval(() => {}, 100000);
+    c.select('local:tv'); await new Promise(r => setTimeout(r, 5)); assert.deepEqual(posts, [['/api/session/cmd', { cmd: 'stop' }]]); assert.equal(c.mode, null); assert.equal(c.s.selectedUdn, 'local:tv');
+    posts.length = 0; c.select('local:tv'); await new Promise(r => setTimeout(r, 5)); assert.equal(posts.length, 0, 'choosing the same speaker again stops nothing');
+    clearInterval(c.stimer);
+  } finally { global.self = saved.self; global.localStorage = saved.ls; global.document = saved.doc; }
+});

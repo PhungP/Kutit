@@ -24,7 +24,8 @@ function create(o) {
     },
     play: async function () {
       if (pending) {
-        const p = pending; pending = null; const r = await hub.send({ type: 'load', url: p.url }); if (!r.ok) return r.kind === 'network' ? r : net(r.error);
+        for (let w = 0; w < 25 && !hub.fresh && !closed; w++) await sleep(100);   // the app's driver may have started a moment ago
+        const g0 = gone(); if (g0) return g0; const p = pending; pending = null; const r = await hub.send({ type: 'load', url: p.url }); if (!r.ok) return r.kind === 'network' ? r : net(r.error);
         loadSeq = r.seq; const t0 = now();
         // an unsupported format fails within a moment: report it now instead of leaving the session to time out
         while (now() - t0 < settleMs) { const s = hub.state; if (s && s.loadSeq === loadSeq) { if (s.error) return errOf(s.error); if (s.state === 'PLAYING') break; } await sleep(pollMs); }

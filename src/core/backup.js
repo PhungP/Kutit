@@ -11,6 +11,8 @@
   function validate(text) {
     if (typeof text !== 'string' || text.length > MAX) return { ok: false, error: 'too-large' }; const o = jparse(text); if (!o || o.app !== APP || o.v !== 1 || !o.data || typeof o.data !== 'object') return { ok: false, error: 'not-a-backup' };
     for (const k of Object.keys(o.data)) { if (k !== SRC && KEYS.indexOf(k) < 0) return { ok: false, error: 'unexpected-key' }; if (typeof o.data[k] !== 'string') return { ok: false, error: 'bad-value' }; if (['g2p.lang', 'g2p.selected', 'g2p.oled'].indexOf(k) < 0 && jparse(o.data[k]) === undefined) return { ok: false, error: 'bad-json:' + k }; }
+    if (o.data[SRC]) { const j = jparse(o.data[SRC]); if (!j || !Array.isArray(j.sources) || j.sources.length > 200) return { ok: false, error: 'bad-sources' };   // audit S-2: a restored file may only add plain DLNA/WebDAV sources with http(s) addresses
+      for (const x of j.sources) { if (!x || typeof x !== 'object' || (x.type !== 'dlna' && x.type !== 'webdav') || typeof x.id !== 'string' || x.id.length > 100) return { ok: false, error: 'bad-sources' }; for (const u of x.type === 'webdav' ? [x.url] : [x.location, x.controlUrl]) if (u !== undefined && u !== null && u !== '' && !/^https?:\/\/[^\s/]+/i.test(String(u))) return { ok: false, error: 'bad-sources' }; if (x.pass) return { ok: false, error: 'bad-sources' }; } }
     if (o.data['g2p.lang'] && ['vi', 'en', 'zh', 'ko'].indexOf(o.data['g2p.lang']) < 0) return { ok: false, error: 'bad-lang' };
     return { ok: true, backup: o, summary: describe(o) };
   }

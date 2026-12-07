@@ -19,8 +19,8 @@
 ## Hạn chế đã biết
 - Ứng dụng Google ở chế độ **Testing**: đăng nhập hết hạn sau **7 ngày** (cần "Đăng nhập lại (mã QR)"). Chuyển sang *In production* (không cần xác minh nếu chỉ dùng cho mình) để tránh.
 - Màn hình "Google chưa xác minh ứng dụng này" là bình thường với ứng dụng tự tạo.
-- Không có ảnh bìa nhúng cho bài đám mây; không đọc lời bài hát cạnh tệp trên đám mây.
+- Ảnh bìa nhúng của bài đám mây đọc được từ 1.7.2 (`/api/cover?cloud=`); không đọc lời bài hát cạnh tệp trên đám mây.
 - Tệp trùng tên trong một thư mục được đổi thành `tên (2).đuôi` trong thư viện; tài liệu Google Docs/Sheets, lối tắt bị bỏ qua.
 - Giới hạn tốc độ (HTTP 429) của Google/Microsoft có thể làm quét một thư viện lớn bị lỗi từng phần; quét lại sẽ tiếp tục (bài chưa đổi được bỏ qua).
-- Chỉ mục thư viện vẫn nằm trong giới hạn ~9.000 bài mạng (xem KNOWN_LIMITATIONS).
-- Dịch vụ nền phải là bản 5 (đã đi kèm); nếu TV vẫn chạy dịch vụ cũ, ứng dụng nhắc thoát hẳn rồi mở lại.
+- Giới hạn bài mạng: xem KNOWN_LIMITATIONS (IndexedDB nâng trần, chưa đo trên TV).
+- Dịch vụ nền hiện là bản 9 (đã đi kèm); nếu TV vẫn chạy dịch vụ cũ, ứng dụng nhắc thoát hẳn rồi mở lại.

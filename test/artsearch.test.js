@@ -1,4 +1,4 @@
-const test = require('node:test'), assert = require('node:assert/strict'), http = require('node:http');
+require('./kutit-header.js');const test = require('node:test'), assert = require('node:assert/strict'), http = require('node:http');
 const A = require('../src/core/artsearch.js'), CV = require('../src/core/covers.js'), LB = require('../src/core/library.js'), { createArt } = require('../app/service/artsvc.js'), { createService } = require('../app/service/mediaserver.js');
 const MBID = '11111111-2222-3333-4444-555555555555', MBID2 = '99999999-2222-3333-4444-555555555555';
 test('request builders: fielded search when tags are known, escaped free text otherwise, only the typed text is sent', () => {

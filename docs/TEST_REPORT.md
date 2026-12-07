@@ -4,7 +4,7 @@ Tách bạch loại bằng chứng (đúng yêu cầu dự án):
 
 | Loại | Phạm vi | Kết quả |
 |---|---|---|
-| **Unit test trên Node (Mac)** | `node --test test/` — 105 test | **105/105 đạt**, không test nào bị bỏ qua |
+| **Unit test trên Node (Mac)** | `node --test test/` — 364 test (07/12/2026) | **364/364 đạt**, không test nào bị bỏ qua |
 | Fixture thật chụp từ JBL | mô tả thiết bị, phản hồi SSDP, phản hồi SOAP; thẻ của MP3/FLAC thật | đạt |
 | Mock/giả lập | loa UPnP giả (HTTP+SOAP thật, đồng hồ giả: drop kiểu JBL, mất mạng, đổi cổng, từ chối), hệ tệp giả, UDP giả cho SSDP | đạt |
 | Kiểm thử mạng/gói tin | quét SSDP từ Mac, unicast M-SEARCH, curl tới server/API trên TV (Range, SHA-256, loopback-only) | đạt |
@@ -120,3 +120,6 @@ Theo `docs/TV_TEST_CHECKLIST.md`. Mỗi dòng chỉ ghi khi người dùng báo 
 - Giao diện: JS heap 20,7 MB (cấp 28 MB, giới hạn 368 MB), 149 phần tử DOM, 6.541 bài. **RAM gốc của tiến trình giao diện (ảnh, DOM, đồ họa) chưa đo được.**
 - Khởi động: DOM sẵn sàng 1,46 s, vẽ lần đầu 1,47 s, khởi tạo xong 9,9 s.
 - Chưa có: soak nhiều giờ, xu hướng, đo chênh lệch RAM trống khi tắt/bật app (cần tắt app trên TV vài phút).
+
+
+Ghi chú 07/12/2026: bộ test chạy trên Node của Mac, **chưa chạy trên Node 12.16.3 của TV** (không có `node:test`); trên TV chỉ chạy `scripts/tv-smoke.sh` và `scripts/check-syntax.js` (xem `NODE12_TESTING.md`).

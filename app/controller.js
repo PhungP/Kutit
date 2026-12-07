@@ -3,7 +3,8 @@
   const { ssdp, upnp, avtransport: av, registry: RG, playback: PB, queue: QU, library: LB, scanner: SCN, tvfs } = self.G2P;
   const CFG = { PORT: 8899, SERVICE_ID: 'GrapePlay1.media', SERVICE_PORTS: [8890, 8891, 8892, 8893, 8894, 8895, 8896, 8897, 8898, 8899] };
   const sleep = ms => new Promise(r => setTimeout(r, ms));
-  const http = async ({ url, method = 'GET', headers = {}, body, timeoutMs = 8000 }) => { const c = new AbortController(); const t = setTimeout(() => c.abort(), timeoutMs); try { const r = await fetch(url, { method, headers, body, signal: c.signal }); return { status: r.status, body: await r.text() }; } finally { clearTimeout(t); } };
+  const http = async ({ url, method = 'GET', headers = {}, body, timeoutMs = 8000 }) => { const c = new AbortController(); const t = setTimeout(() => c.abort(), timeoutMs); try { if (method === 'POST' && url.indexOf('http://127.0.0.1:') === 0) headers = Object.assign({ 'X-Kutit': '1' }, headers);   // the service refuses state-changing calls without it (audit K-1)
+      const r = await fetch(url, { method, headers, body, signal: c.signal }); return { status: r.status, body: await r.text() }; } finally { clearTimeout(t); } };
   const BUNDLED = [{ id: 'bundled:tone', title: 'Âm thử 440 Hz', artist: 'KutitPlay', album: '', file: 'testtone.wav', ext: 'wav', mime: 'audio/wav', pn: '', dur: 3 }];   // tiny tone used by "Kiểm tra thiết bị"
   const PRESET_NAMES = ['Phòng khách', 'Phòng ngủ', 'Phòng làm việc', 'Bếp', 'Phòng nghe nhạc'];
   const ST_VN = { Idle: 'Sẵn sàng', Discovering: 'Đang tìm', Connecting: 'Đang kết nối', Preparing: 'Đang chuẩn bị', Playing: 'Đang phát', Paused: 'Tạm dừng', Stopped: 'Đã dừng', Buffering: 'Đang đệm', Seeking: 'Đang tua', Error: 'Lỗi', Disconnected: 'Mất kết nối' };
@@ -41,6 +42,7 @@
         if (m.type === 'req') this._onMediaReq(m); if (m.type === 'read') this._serveRead(m);
         if (this.mediaWait[m.type]) { this.mediaWait[m.type](m); delete this.mediaWait[m.type]; } if (m.type === 'listening') this.s.server = 'listening'; if (m.type === 'stopped') this.s.server = 'stopped'; };
       this.pb.dispatch({ type: 'reset' }); if (this.selected) { this.pb.dispatch({ type: 'connect', renderer: this.s.selectedUdn }); this.pb.dispatch({ type: 'connected' }); this._mkClient(); }
+      setTimeout(() => { this._adoptSession().catch(() => {}); }, 800);
       document.addEventListener('visibilitychange', () => { if (document.hidden) this.onHidden(); else this.onVisible(); });   // the TV's own USB dialog / other apps hide us; timers freeze meanwhile
       try { tizen.filesystem.addStorageStateChangeListener(() => { setTimeout(() => this.refreshStorages(), 1500); }); } catch (e) {}
       addEventListener('unload', () => { try { this.media.postMessage({ type: 'stop' }); } catch (e) {} });
@@ -76,7 +78,10 @@
     cancelScan() { if (!this.s.scanning) return; this.s.scanning = false; this.s.scanNote = 'Đã hủy quét'; if (this.curSearch) this.net.postMessage({ type: 'cancel', id: this.curSearch }); this._emit(); }
 
     // ---- speaker management
-    select(udn) { const d = this.reg.get(udn); if (!d) return; this.s.selectedUdn = udn; try { localStorage.setItem('g2p.selected', udn); } catch (e) {}
+    select(udn) { const d = this.reg.get(udn); if (!d) return;
+      // a session is still playing on the previous speaker: stop it, and stop mirroring it (otherwise it keeps playing, and its status is shown for, and blamed on, the NEW speaker; audit P2-1)
+      if (this.s.selectedUdn && this.s.selectedUdn !== udn && this.mode === 'session') { this._svcPost('/api/session/cmd', { cmd: 'stop' }).catch(() => {}); this.mode = null; clearInterval(this.stimer); }
+      this.s.selectedUdn = udn; try { localStorage.setItem('g2p.selected', udn); } catch (e) {}
       this.pb.dispatch({ type: 'reset' }); this.pb.dispatch({ type: 'connect', renderer: udn }); this.pb.dispatch({ type: 'connected' }); this._mkClient(); this.s.volume = null; this.toast('Đã chọn loa: ' + this.displayName(d)); this._refreshVolume(); }
     rename(udn, name) { this.reg.rename(udn, name); this._emit(); }
     forget(udn) { if (udn === this.s.selectedUdn) { this.stop(true); this.s.selectedUdn = null; this.client = null; try { localStorage.removeItem('g2p.selected'); } catch (e) {} this.pb.dispatch({ type: 'reset' }); } this.reg.forget(udn); this._emit(); }
@@ -85,7 +90,7 @@
     // ---- media service (Tizen background service, Node): keeps streaming while this UI is hidden. The Worker server stays only as a fallback and for the bundled sample.
     async _probeService() { let best = null; for (const p of CFG.SERVICE_PORTS) { try { const r = await http({ url: 'http://127.0.0.1:' + p + '/api/status', timeoutMs: 1200 }); if (r.status !== 200) continue; const j = JSON.parse(r.body); if (j.app === 'grape2play-media' && j.version >= 4 && !j.retired && (!best || j.version > best.version || (j.version === best.version && j.started > best.started))) best = { port: p, version: j.version, started: j.started, mounts: j.mounts }; } catch (e) {} } return best; }
     async ensureService() {
-      if (this.svc) { try { const r = await http({ url: 'http://127.0.0.1:' + this.svc.port + '/api/status', timeoutMs: 1500 }); if (r.status === 200) return this.svc; } catch (e) {} this.svc = null; }
+      if (this.svc) { try { const r = await http({ url: 'http://127.0.0.1:' + this.svc.port + '/api/status', timeoutMs: 1500 }); if (r.status === 200 && !JSON.parse(r.body).retired) return this.svc; } catch (e) {} this.svc = null; }   // a retired service is as good as gone (audit S2)
       let found = await this._probeService(); if (!found) { try { await new Promise((ok, no) => tizen.application.launch(CFG.SERVICE_ID, ok, no)); } catch (e) { this.svcError = String(e && e.message || e); return null; } for (let i = 0; i < 12 && !found; i++) { await sleep(700); found = await this._probeService(); } }
       this.svc = found; this.svcError = found ? '' : 'service did not answer'; this._emit(); return found;
     }
@@ -114,7 +119,7 @@
       if (!d.available) this.toast('Loa có thể đang tắt: đang thử kết nối…');
       const local = d.kind === 'local', cast = d.kind === 'cast' || local;   // Google Cast and the TV's own speakers: always played through the background service, never from the app
       if (!cast) { if (!this.client) this._mkClient(); if (!this.client || !this.client.hasAVTransport) { this.toast('Loa không hỗ trợ AVTransport'); return { ok: false }; } }
-      else if (/^(dsf|dff)$/i.test(String(track.fmt || track.ext || ''))) { this.toast(local ? 'Loa TV không phát được DSD. Hãy chọn loa UPnP/DLNA cho nhạc DSD.' : 'Loa Google Cast không phát được DSD. Hãy chọn loa UPnP/DLNA cho nhạc DSD.', 8000); return { ok: false, error: 'format' }; }
+      if (cast) { const bad = this._codecRefusal(d, track); if (bad) { this.toast(bad, 8000); return { ok: false, error: 'format' }; } }   // codec compatibility per renderer; UPnP/DLNA renderers are not restricted here (their own profile check decides)
       if (cast && !this._svcCap(track)) { this.toast(local ? 'Loa TV chỉ phát được nhạc từ USB, DLNA, WebDAV hoặc đám mây.' : 'Loa Google Cast chỉ phát được nhạc từ USB, DLNA, WebDAV hoặc đám mây.', 8000); return { ok: false, error: 'source' }; }
       if (!fromQueue) this.q.set(this.queueSource || this.library(), track.id); if (this.lib && this.lib.get(track.id)) { this.lib.played(track.id); this.lib.saveUser(); }
       if (this._isLocalFile(track)) { try { const o = await this._openFor(track.id); await o.f.read(0, 16); this.offline.delete(track.src); } catch (e) { this.openFiles.delete(track.id); this.offline.add(track.src); this.applyHidden(); this.toast('Không đọc được tệp: nguồn "' + track.src + '" không còn (đã rút USB?)', 8000); this._emit(); return { ok: false, error: 'source offline' }; } }
@@ -205,12 +210,30 @@
     coverUrl(t) { const ov = this.covers && this.covers.get(t); if (ov) return ov === 'none' ? null : ov; if (t && t.art) return t.art;
       if (t && /^cloud:/.test(t.src || '') && t.pic && t.pic.length && t.ref && this.svc && this._cloudReg && this._cloudReg.ids.has(String(t.src).slice(6))) return 'http://127.0.0.1:' + this.svc.port + '/api/cover?cloud=' + encodeURIComponent(String(t.src).slice(6)) + '&ref=' + encodeURIComponent(t.ref) + '&start=' + t.pic.start + '&len=' + t.pic.length; const p = t && t.pic, svc = this.svc; if (!p || !svc || !p.length) return null; return 'http://127.0.0.1:' + svc.port + '/api/cover?vol=' + encodeURIComponent(String(t.src).slice(4)) + '&rel=' + encodeURIComponent(t.path) + '&start=' + p.start + '&len=' + p.length; }
     _sessTrack(t) { if (this._remoteTrack) { const r = this._remoteTrack(t); if (r) return r; } return { id: t.id, vol: String(t.src).slice(4), rel: t.path, ext: t.fmt, mime: av.mimeFor('x.' + t.fmt), pn: t.fmt === 'mp3' ? 'MP3' : '', title: t.title, artist: t.artist, album: t.album, dur: t.dur }; }
+    // Cast and the TV's own speakers: only formats confirmed to decode are accepted (mp3, flac, wav, aac/m4a, ogg/opus). Returns the message to show, or '' when the track may play. The Loa TV also asks the <audio> element itself.
+    _codecRefusal(d, track) {
+      const local = d.kind === 'local', fmt = String(track.fmt || track.ext || '').toLowerCase(), codec = String(track.codec || '').toLowerCase();
+      if (fmt === 'dsf' || fmt === 'dff') return local ? 'Loa TV không phát được DSD. Hãy chọn loa UPnP/DLNA cho nhạc DSD.' : 'Loa Google Cast không phát được DSD. Hãy chọn loa UPnP/DLNA cho nhạc DSD.';
+      if (fmt === 'wma' || codec === 'alac') return local ? 'Loa TV không phát được ALAC/WMA. Hãy chọn loa UPnP/DLNA cho tệp này.' : 'Loa Google Cast không phát được ALAC/WMA. Hãy chọn loa UPnP/DLNA cho tệp này.';
+      const known = ['mp3', 'flac', 'wav', 'aac', 'm4a', 'mp4', 'ogg', 'oga', 'opus'];
+      if (fmt && known.indexOf(fmt) < 0) return local ? 'Loa TV chưa xác nhận phát được định dạng này. Hãy chọn loa UPnP/DLNA.' : 'Loa Google Cast chưa xác nhận phát được định dạng này. Hãy chọn loa UPnP/DLNA.';
+      if (local && fmt && this.canPlayLocal && !this.canPlayLocal(av.mimeFor('x.' + fmt))) return 'Loa TV chưa xác nhận phát được định dạng này. Hãy chọn loa UPnP/DLNA.';
+      return '';
+    }
     async _sessionPlay(track, startPos) {
       const d = this.selected; const list = (this.queueSource || [track]).filter(t => this._svcCap(t)); const idx = Math.max(0, list.findIndex(t => t.id === track.id)); const l2 = this._fitQueue(idx === 0 && list[0] && list[0].id !== track.id ? [track, ...list] : list, track);   // a 6000-track list is far too big for one request: send a window that starts at the chosen track
       const st = await this._svcPost('/api/session/play', { renderer: d.kind === 'local' ? { udn: 'local:tv', ip: '127.0.0.1', kind: 'local', services: [] } : d.kind === 'cast' ? { udn: d.udn, ip: d.ip, kind: 'cast', port: d.castPort || 8009, services: [] } : { udn: d.udn, ip: d.ip, services: d.services.map(s => ({ type: s.type, controlUrl: s.controlUrl })) }, tracks: l2.map(t => this._sessTrack(t)), index: Math.max(0, l2.findIndex(t => t.id === track.id)), startPos: startPos || 0, repeat: this.q.repeat, shuffle: this.q.shuffle });
       this.mode = 'session'; this.sessList = l2; this.s.server = 'service:' + (this.svc && this.svc.port); this.s.track = track; this.s.position = startPos || 0; this.s.duration = track.dur || 0;
       if (!st.ok) { this.pb.dispatch({ type: 'error', message: (st.state && st.state.error) || 'không phát được' }); this.toast('Không phát được: ' + ((st.state && st.state.error) || 'loa từ chối'), 8000); this._emit(); return { ok: false, error: st.state && st.state.error }; }
       this._syncPb(st.state); this._startSessionPoll(); return { ok: true };
+    }
+    // The UI was closed (Home / app restart) while the background service kept playing: pick that session up again instead of showing a stopped player (audit S1). Never launches the service.
+    async _adoptSession() {
+      if (this.mode === 'session') return; const found = await this._probeService(); if (!found || this.mode === 'session') return;
+      const r = await http({ url: 'http://127.0.0.1:' + found.port + '/api/session', timeoutMs: 3000 }); if (r.status !== 200) return; const st = JSON.parse(r.body);
+      if (!st || !st.track || !st.renderer || st.status === 'idle' || st.status === 'stopped') return;
+      const dev = this.reg.get(st.renderer.udn); if (!dev) return;
+      this.svc = found; this.s.selectedUdn = st.renderer.udn; this.mode = 'session'; this.s.server = 'service:' + found.port; this.qsig = ''; this._mkClient(); this._sessionApply(st); this._startSessionPoll();
     }
     _startSessionPoll() { clearInterval(this.stimer); this.stimer = setInterval(() => this._sessionPoll(), 1000); }
     async _sessionPoll() {

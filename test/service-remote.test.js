@@ -1,4 +1,4 @@
-const test = require('node:test'), assert = require('node:assert/strict'); const http = require('node:http'), crypto = require('node:crypto'), fs = require('node:fs'), os = require('node:os'), path = require('node:path');
+require('./kutit-header.js');const test = require('node:test'), assert = require('node:assert/strict'); const http = require('node:http'), crypto = require('node:crypto'), fs = require('node:fs'), os = require('node:os'), path = require('node:path');
 const { createService } = require('../app/service/mediaserver.js'); const { fakeRenderer, nodeHttp, until } = require('./helpers.js');
 const sha = b => crypto.createHash('sha256').update(b).digest('hex');
 const call = (port, method, p, obj) => nodeHttp({ url: 'http://127.0.0.1:' + port + p, method, headers: obj ? { 'Content-Type': 'application/json' } : {}, body: obj ? JSON.stringify(obj) : undefined }).then(r => ({ status: r.status, headers: r.headers, body: r.body, json: (() => { try { return JSON.parse(r.body.toString()); } catch (e) { return null; } })() }));

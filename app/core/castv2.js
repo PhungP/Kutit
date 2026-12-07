@@ -37,12 +37,16 @@
   function frame(m) { const body = encodeMessage(m), head = Buffer.alloc(4); head.writeUInt32BE(body.length, 0); return Buffer.concat([head, body]); }
   // Stream parser: feed(chunk) -> [messages]; a frame over 1 MiB (or a malformed message) puts the parser in the failed state (caller closes the socket).
   class Deframer {
-    constructor() { this.buf = Buffer.alloc(0); this.failed = false; }
+    // chunks are kept in a list and joined only when a whole frame is available: a device trickling one byte at a time cannot make this quadratic (audit K-3)
+    constructor() { this.buf = Buffer.alloc(0); this.parts = []; this.partLen = 0; this.failed = false; }
     feed(chunk) {
-      const out = []; if (this.failed) return out; this.buf = Buffer.concat([this.buf, chunk]);
+      const out = []; if (this.failed) return out; this.parts.push(chunk); this.partLen += chunk.length;
       for (;;) {
-        if (this.buf.length < 4) break; const len = this.buf.readUInt32BE(0); if (len === 0 || len > MAX_FRAME) { this.failed = true; this.buf = Buffer.alloc(0); break; }
-        if (this.buf.length < 4 + len) break; const m = decodeMessage(this.buf.slice(4, 4 + len)); this.buf = this.buf.slice(4 + len); if (!m) { this.failed = true; this.buf = Buffer.alloc(0); break; } out.push(m);
+        const have = this.buf.length + this.partLen; if (have < 4) break;
+        if (this.buf.length < 4) { this.buf = Buffer.concat([this.buf].concat(this.parts)); this.parts = []; this.partLen = 0; }
+        const len = this.buf.readUInt32BE(0); if (len === 0 || len > MAX_FRAME) { this.failed = true; this.buf = Buffer.alloc(0); this.parts = []; this.partLen = 0; break; }
+        if (this.buf.length + this.partLen < 4 + len) break;
+        if (this.parts.length) { this.buf = Buffer.concat([this.buf].concat(this.parts)); this.parts = []; this.partLen = 0; } const m = decodeMessage(this.buf.slice(4, 4 + len)); this.buf = this.buf.slice(4 + len); if (!m) { this.failed = true; this.buf = Buffer.alloc(0); break; } out.push(m);
       }
       return out;
     }

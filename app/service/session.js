@@ -6,12 +6,15 @@ const av = require('../core/avtransport.js');
 const { Queue } = require('../core/queue.js');
 
 function createSession(deps) {
-  const d = Object.assign({ now: Date.now, pollMs: 1500, backoffMs: [1000, 2000, 4000, 8000, 15000], maxRecoveries: 5, failLimit: 3, rediscoverEveryMs: 10000, seekSettleMs: 300, stopGraceMs: 8000, busyBackoffMs: [500, 1000, 1500, 2000] }, deps);
+  const d = Object.assign({ now: Date.now, pollMs: 1500, backoffMs: [1000, 2000, 4000, 8000, 15000], maxRecoveries: 5, failLimit: 3, rediscoverEveryMs: 10000, seekSettleMs: 300, stopGraceMs: 8000, busyBackoffMs: [500, 1000, 1500, 2000], tickCallMs: 3000, cmdMaxWaitMs: 10000, maxDownMs: 180000 }, deps);
   const q = new Queue();
   const S = { status: 'idle', desired: 'stopped', renderer: null, track: null, index: -1, position: 0, duration: 0, lastGoodPos: 0, speaker: 'STOPPED', volume: null, mute: null, recoveries: 0, error: '', events: [], seq: 0, updated: 0 };
-  let backGraceUntil = 0, stopUntil = 0, stopsSent = 0, client = null, timer = null, busy = Promise.resolve(), fails = 0, nextRecoveryAt = 0, lastRediscover = 0, pendingSeek = 0, seekTries = 0, mediaRef = null, tickBusy = false, gen = 0;
+  let downSince = 0, backGraceUntil = 0, stopUntil = 0, stopsSent = 0, client = null, timer = null, busy = Promise.resolve(), fails = 0, nextRecoveryAt = 0, lastRediscover = 0, pendingSeek = 0, seekTries = 0, mediaRef = null, tickBusy = false, gen = 0;
   const ev = function (m) { S.events.push({ t: d.now(), m: m }); if (S.events.length > 100) S.events.shift(); S.seq++; };
   const locked = function (fn) { const r = busy.then(fn, fn); busy = r.then(function () {}, function () {}); return r; };      // one command/tick at a time
+  // a user command that waited too long for the lock (a tick stuck on an unreachable speaker) is dropped: the UI already gave up on it, and running it late makes a second press skip two tracks (audit P2-4)
+  const cmd = function (fn) { const t0 = d.now(); return locked(function () { if (d.now() - t0 > d.cmdMaxWaitMs) { ev('command dropped: waited ' + Math.round((d.now() - t0) / 1000) + ' s for the speaker'); return false; } return fn(); }); };
+  const bounded = function (p) { let t; return Promise.race([p, new Promise(function (r) { t = setTimeout(function () { r({ ok: false, kind: 'network', error: 'timeout' }); }, d.tickCallMs); if (t.unref) t.unref(); })]).then(function (v) { clearTimeout(t); return v; }, function (e) { clearTimeout(t); throw e; }); };
   const mkClient = function () {
     if (client && client.close) { try { client.close(); } catch (e) {} }   // a Cast client holds a TLS socket: never leave one behind
     if (S.renderer.kind === 'cast') client = (d.castClient || require('./castplayer.js').create)({ host: S.renderer.ip, port: S.renderer.port, log: function (m) { ev(m); } });   // Google Cast speaker: same interface as the UPnP client
@@ -58,14 +61,16 @@ function createSession(deps) {
 
   async function tick() {
     if (!client || S.status === 'idle') return;
-    const t = await client.transportInfo();
+    const t = await bounded(client.transportInfo());
     if (!t.ok) {
-      fails++; if (fails >= d.failLimit && S.status !== 'disconnected') { S.status = 'disconnected'; ev('speaker unreachable'); }
+      fails++; if (fails >= d.failLimit && S.status !== 'disconnected') { S.status = 'disconnected'; downSince = d.now(); ev('speaker unreachable'); }
+      // a speaker that stays away for minutes is not coming back to finish this track: give up instead of restarting playback on its own whenever it returns (audit P2-2). Home presses are far shorter.
+      if (S.status === 'disconnected' && d.now() - downSince > d.maxDownMs) { ev('speaker unreachable for ' + Math.round((d.now() - downSince) / 60000) + ' min: session ended, press Play to start again'); S.status = 'idle'; S.desired = 'stopped'; S.position = 0; dropMedia(); S.updated = d.now(); return; }
       if (S.status === 'disconnected' && d.rediscover && S.renderer.kind !== 'cast' && S.renderer.kind !== 'local' && d.now() - lastRediscover >= d.rediscoverEveryMs) { lastRediscover = d.now(); try { const nr = await d.rediscover(S.renderer); if (nr) { S.renderer = Object.assign({}, S.renderer, nr); mkClient(); ev('speaker found again at ' + S.renderer.ip); } } catch (e) {} }
       S.updated = d.now(); return;
     }
     const wasDown = S.status === 'disconnected'; fails = 0; S.speaker = t.state; if (wasDown) { ev('speaker reachable again'); S.status = 'stopped'; nextRecoveryAt = 0; if (S.renderer.kind === 'local') backGraceUntil = d.now() + (d.backGraceMs === undefined ? 6000 : d.backGraceMs); }   // the TV app returned: it resumes its own <audio>, do not take its brief paused state for a user pause
-    const p = await client.positionInfo(); if (p.ok) { if (p.duration) S.duration = p.duration; if (t.state === 'PLAYING' || t.state === 'PAUSED_PLAYBACK') S.position = p.position || 0; }
+    const p = await bounded(client.positionInfo()); if (p.ok) { if (p.duration) S.duration = p.duration; if (t.state === 'PLAYING' || t.state === 'PAUSED_PLAYBACK') S.position = p.position || 0; }
     S.updated = d.now();
     if (t.state === 'PLAYING') {
       if (S.desired === 'stopped' && d.now() < stopUntil) {   // measured: the JBL keeps reporting PLAYING for a moment after Stop; do not mistake that for "someone started playback"
@@ -84,7 +89,7 @@ function createSession(deps) {
         else if (S.status !== 'preparing' && S.status !== 'recovering') { S.desired = 'paused'; S.status = 'paused'; ev('paused on the speaker'); }
       }
     } else if (t.state === 'STOPPED' || t.state === 'NO_MEDIA_PRESENT') {
-      if (S.desired === 'playing') { if (S.status === 'preparing' && d.now() - S.startedAt < 15000) { /* just asked to play */ } else if (endOfTrack()) await advance(); else await recover('speaker stopped early'); }
+      if (S.desired === 'playing') { if ((S.status === 'preparing' || S.status === 'recovering') && d.now() - S.startedAt < 15000) { /* just asked to play (or a recovery is still starting) */ } else if (endOfTrack()) await advance(); else await recover('speaker stopped early'); }
       else if (S.status !== 'idle' && S.status !== 'error') S.status = 'stopped';
     }
   }
@@ -93,23 +98,23 @@ function createSession(deps) {
 
   const api = {
     state: S, queue: q, tick: guardedTick,
-    start: function (o) { return locked(async function () {
+    start: function (o) { return cmd(async function () {
       if (client && S.renderer && o.renderer && S.renderer.udn && o.renderer.udn && S.renderer.udn !== o.renderer.udn) { const old = client; try { await Promise.race([old.stop(), new Promise(function (r) { setTimeout(r, 2500); })]); ev('stopped the previous speaker'); if (old.quit) await Promise.race([old.quit(), new Promise(function (r) { setTimeout(r, 1500); })]); } catch (e) {} }
       S.renderer = o.renderer; mkClient(); q.setShuffle(false); q.set(o.tracks, o.tracks[o.index || 0].id); q.setRepeat(o.repeat || 'off'); if (o.shuffle) { q.setShuffle(true); q.set(o.tracks, o.tracks[o.index || 0].id); }
       S.recoveries = 0; S.error = ''; fails = 0; nextRecoveryAt = 0; gen++; const ok = await playCurrent(o.startPos || 0); startTimer(); return ok; }); },
-    pause: function () { return locked(async function () { if (!client) return false; S.desired = 'paused'; const r = await client.pause(); if (!r.ok) ev('pause failed: ' + why(r)); return r.ok; }); },
-    resume: function () { return locked(async function () { if (!client) return false; S.desired = 'playing'; if (S.status === 'paused' && S.speaker === 'PAUSED_PLAYBACK') { const r = await client.play(); if (r.ok) return true; ev('resume: Play refused (' + why(r) + '), restarting the track'); } S.recoveries = 0; nextRecoveryAt = 0; return playCurrent(S.lastGoodPos || S.position || 0); }); },
-    stop: function () { return locked(async function () { if (!client) return false; S.desired = 'stopped'; const r = await client.stop(); S.status = 'stopped'; S.position = 0; dropMedia(); stopUntil = d.now() + d.stopGraceMs; stopsSent = 1; ev('stopped by user'); return r.ok; }); },
-    next: function () { return locked(async function () { if (!client) return false; const nx = q.next(false); if (!nx) { ev('no next track'); return false; } S.recoveries = 0; return playCurrent(0); }); },
-    prev: function () { return locked(async function () { if (!client) return false; const r = q.prev(S.position); if (!r) return false; S.recoveries = 0; if (r.restart && S.position > 3) { const sk = await client.seek(0); return sk.ok; } return playCurrent(0); }); },
-    seekTo: function (sec) { return locked(async function () { if (!client) return false; const to = Math.max(0, Math.min(S.duration ? S.duration - 1 : sec, sec)); const r = await client.seek(to); if (r.ok) { S.position = to; S.lastGoodPos = to; pendingSeek = 0; } else ev('seek failed: ' + why(r)); return r.ok; }); },
-    setVolume: function (v) { return locked(async function () { if (!client) return false; const r = await client.setVolume(v); if (r.ok) S.volume = Math.max(0, Math.min(100, Math.round(v))); return r.ok; }); },
-    setMute: function (m) { return locked(async function () { if (!client) return false; const r = await client.setMute(!!m); if (r.ok) S.mute = !!m; return r.ok; }); },
-    refreshAudio: function () { return locked(async function () { if (!client) return; const v = await client.getVolume(); if (v.ok) S.volume = v.volume; const m = await client.getMute(); if (m.ok) S.mute = m.mute; }); },
+    pause: function () { return cmd(async function () { if (!client) return false; S.desired = 'paused'; const r = await client.pause(); if (!r.ok) ev('pause failed: ' + why(r)); return r.ok; }); },
+    resume: function () { return cmd(async function () { if (!client) return false; S.desired = 'playing'; if (S.status === 'paused' && S.speaker === 'PAUSED_PLAYBACK') { const r = await client.play(); if (r.ok) return true; ev('resume: Play refused (' + why(r) + '), restarting the track'); } S.recoveries = 0; nextRecoveryAt = 0; return playCurrent(S.lastGoodPos || S.position || 0); }); },
+    stop: function () { return cmd(async function () { if (!client) return false; S.desired = 'stopped'; const r = await client.stop(); S.status = 'stopped'; S.position = 0; dropMedia(); stopUntil = d.now() + d.stopGraceMs; stopsSent = 1; ev('stopped by user'); return r.ok; }); },
+    next: function () { return cmd(async function () { if (!client) return false; const nx = q.next(false); if (!nx) { ev('no next track'); return false; } S.recoveries = 0; return playCurrent(0); }); },
+    prev: function () { return cmd(async function () { if (!client) return false; const r = q.prev(S.position); if (!r) return false; S.recoveries = 0; if (r.restart && S.position > 3) { const sk = await client.seek(0); return sk.ok; } return playCurrent(0); }); },
+    seekTo: function (sec) { return cmd(async function () { if (!client) return false; const to = Math.max(0, Math.min(S.duration ? S.duration - 1 : sec, sec)); const r = await client.seek(to); if (r.ok) { S.position = to; S.lastGoodPos = to; pendingSeek = 0; } else ev('seek failed: ' + why(r)); return r.ok; }); },
+    setVolume: function (v) { return cmd(async function () { if (!client) return false; const r = await client.setVolume(v); if (r.ok) S.volume = Math.max(0, Math.min(100, Math.round(v))); return r.ok; }); },
+    setMute: function (m) { return cmd(async function () { if (!client) return false; const r = await client.setMute(!!m); if (r.ok) S.mute = !!m; return r.ok; }); },
+    refreshAudio: function () { return cmd(async function () { if (!client) return; const v = await client.getVolume(); if (v.ok) S.volume = v.volume; const m = await client.getMute(); if (m.ok) S.mute = m.mute; }); },
     setRepeat: function (r) { q.setRepeat(r); return true; }, setShuffle: function (on) { q.setShuffle(!!on); return true; },
     // ---- queue editing while playing. These only change the queue (never the speaker, except `jump`, which starts that track like Next does).
     // Ids are stable; the current track can not be removed. Returns true when something changed.
-    queueOp: function (o) { return locked(async function () {
+    queueOp: function (o) { return cmd(async function () {
       const cur = q.current(); const tr = Array.isArray(o.tracks) ? o.tracks : []; let r = false;
       if (o.op === 'append') r = q.append(tr) > 0; else if (o.op === 'next') r = q.insertNext(tr) > 0;
       else if (o.op === 'remove') { if (cur && cur.id === o.id) { ev('queue: refused to remove the playing track'); return false; } r = q.remove(o.id); }
