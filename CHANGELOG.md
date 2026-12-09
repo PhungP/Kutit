@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.5 — thông báo bản mới và hướng dẫn tải/cài trên TV
+- **Tự báo khi có bản mới:** sau khi mở app (và mỗi 6 giờ), nếu bật "Tự báo khi có bản mới" (mặc định bật; Cài đặt → Cập nhật) app hỏi GitHub (`PhungP/Kutit`, mặc định) **tối đa 1 lần/ngày**, lỗi mạng thì thử lại sau 1 giờ. Có bản mới → hiện thông báo một lần cho mỗi phiên bản và thẻ "Có bản mới X" ở Trang chủ dẫn tới Cài đặt → Cập nhật.
+- Màn Cập nhật: ghi chú bản mới, nút tải về TV + kiểm SHA-256, **Mã QR trang tải** (quét bằng điện thoại), "Cách cài đặt" cập nhật cho gói `.zip` unsigned (giải nén, ký bằng chứng chỉ Samsung của bạn, `tizen install`). Nhận cả tệp `.wgt` lẫn `.zip` đính kèm bản phát hành.
+- App **không tự cài** (Tizen không cho phép). Tắt tự báo thì app không gọi mạng ra ngoài. Test: +1 (371).
+
 ## 2.1.4 — sửa lỗi "liên tục mất kết nối" với loa UPnP chậm (JBL L75ms) (test 370)
 - **Nguyên nhân (đo trên TV 09/12/2026):** JBL nghỉ một lúc rồi trả lời lần đầu mất ~8 s (12 lần `GetTransportInfo`: 8,0 / 8,0 / 2,7 / 1,2 s rồi 0,02 s); trong khi client chỉ đợi 6 s và mỗi lần dò định kỳ bị cắt ở 3 s (thêm ở 2.1.1), nên lần Play đầu báo "speaker unreachable" và vài lần dò chậm liên tiếp bị coi là mất loa (nhật ký: lặp "unreachable / reachable again"). Thêm: JBL đổi cổng điều khiển sau khi tắt/bật, nhưng dịch vụ chỉ dò lại khi đã ở trạng thái "disconnected", không dò khi Play đầu lỗi; giao diện gửi lại cổng cũ cho tới khi xóa rồi thêm lại loa.
 - **Sửa:** chờ tối đa 12 s mỗi lần gọi loa UPnP (trước 6 s) và 10 s cho mỗi lần dò (trước 3 s); loa UPnP chỉ bị coi là mất kết nối khi các lần dò lỗi kéo dài ≥ 12 s (ngoài 3 lần liên tiếp); khi `SetAVTransportURI` lỗi mạng thì dò lại loa bằng UDN (SSDP) một lần rồi thử lại; giao diện chờ tới 40 s cho lệnh Play và cập nhật địa chỉ/cổng loa trong danh sách ngay cả khi Play lỗi. Loa TV và Cast không đổi hành vi.

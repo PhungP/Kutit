@@ -5,7 +5,8 @@
   const SPEC = {
     startPage: { def: 'home', ok: v => START.includes(v) },
     seekStep: { def: 10, ok: v => SEEK.includes(v) },
-    updateRepo: { def: '', ok: v => v === '' || (typeof v === 'string' && /^[A-Za-z0-9_.-]{1,39}\/[A-Za-z0-9_.-]{1,100}$/.test(v)) },
+    updateCheck: { def: true, ok: v => typeof v === 'boolean' },
+    updateRepo: { def: 'PhungP/Kutit', ok: v => v === '' || (typeof v === 'string' && /^[A-Za-z0-9_.-]{1,39}\/[A-Za-z0-9_.-]{1,100}$/.test(v)) },
     hideOffline: { def: true, ok: v => typeof v === 'boolean' },
     lastScreen: { def: 'home', ok: v => ['home', 'lib', 'lists', 'src', 'spk', 'set'].includes(v) },
   };

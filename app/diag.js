@@ -17,10 +17,24 @@
       return L.length ? L : ['Chưa có số đo (đợi vài chục giây rồi thử lại).'];
     },
     version: '?',
+    // Update notice: at most one GitHub request a day (a failed one is retried after an hour), a toast once per new version, and `updateInfo` for the Home card. Never installs anything.
+    async fetchJson(url) { const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 10000); try { const r = await fetch(url, { headers: { Accept: 'application/vnd.github+json' }, signal: ctl.signal }); let json = null; try { json = await r.json(); } catch (e) { /* not JSON */ } return { status: r.status, json }; } finally { clearTimeout(t); } },
+    async updateCheck(force) {
+      if (!this._updTimer) this._updTimer = setInterval(() => this.updateCheck(), 6 * 3600000);
+      const UP = self.G2P.updates; if (!UP || this._updBusy || !this.version || this.version === '?') return null; this._updBusy = true;
+      try {
+        let st = null; try { st = JSON.parse(localStorage.getItem('g2p.update.v1')); } catch (e) { /* none */ }
+        const r = await UP.autoCheck({ state: st, now: Date.now(), enabled: this.settings.get('updateCheck'), force: !!force, repo: this.settings.get('updateRepo'), current: this.version, fetchJson: u => this.fetchJson(u) });
+        if (r.checked) { try { localStorage.setItem('g2p.update.v1', JSON.stringify(r.state)); } catch (e) { /* full */ } if (r.state.error) this.log && this.log.warn('update', r.state.error); else this.log && this.log.info('update', 'Bản mới nhất: ' + r.state.version); }
+        else if (r.notify) { try { localStorage.setItem('g2p.update.v1', JSON.stringify(r.state)); } catch (e) { /* full */ } }
+        this.updateInfo = r.update; if (r.notify) { this.toast('Có bản mới ' + r.notify + '. Xem Cài đặt → Cập nhật để tải và cài.', 8000); this._emit(); } else if (r.checked) this._emit();
+        return r;
+      } finally { this._updBusy = false; }
+    },
     // Installed package version: the platform API when present, else the packaged config.xml.
     async loadVersion() {
-      try { const v = self.tizen && tizen.application && tizen.application.getCurrentApplication().appInfo.version; if (v) { this.version = String(v); this.log && this.log.info('app', 'Phiên bản ' + this.version); this._emit(); return this.version; } } catch (e) {}
-      try { const r = await fetch('config.xml'); const t = await r.text(); const m = /<widget[^>]*\sversion="([^"]+)"/.exec(t); if (m) { this.version = m[1]; this.log && this.log.info('app', 'Phiên bản ' + this.version); this._emit(); } } catch (e) {}
+      try { const v = self.tizen && tizen.application && tizen.application.getCurrentApplication().appInfo.version; if (v) { this.version = String(v); this.log && this.log.info('app', 'Phiên bản ' + this.version); this._emit(); setTimeout(() => this.updateCheck(), 10000); return this.version; } } catch (e) {}
+      try { const r = await fetch('config.xml'); const t = await r.text(); const m = /<widget[^>]*\sversion="([^"]+)"/.exec(t); if (m) { this.version = m[1]; this.log && this.log.info('app', 'Phiên bản ' + this.version); this._emit(); setTimeout(() => this.updateCheck(), 10000); } } catch (e) {}
       return this.version;
     },
     // The TV hides the UI app (Home, its own USB dialog, standby) and freezes its timers; log it and catch up immediately when it is visible again.

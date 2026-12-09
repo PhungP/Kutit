@@ -1,10 +1,10 @@
 const test = require('node:test'), assert = require('node:assert/strict'); const crypto = require('node:crypto'); const { Settings } = require('../src/core/settings.js'); const U = require('../src/core/updates.js');
 const mem = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, v), m }; };
 test('settings: defaults, validation, persistence, unknown keys, corrupt/foreign data ignored, partially invalid values fall back per key', () => {
-  const st = mem(); const s = new Settings(st); assert.deepEqual([s.get('startPage'), s.get('seekStep'), s.get('updateRepo')], ['home', 10, '']);
+  const st = mem(); const s = new Settings(st); assert.deepEqual([s.get('startPage'), s.get('seekStep'), s.get('updateRepo')], ['home', 10, 'PhungP/Kutit']);
   assert.equal(s.set('seekStep', 30), true); assert.equal(s.set('seekStep', 30), false); assert.throws(() => s.set('seekStep', 7), /invalid/); assert.throws(() => s.set('startPage', 'nowhere')); assert.throws(() => s.set('updateRepo', 'not a repo')); assert.throws(() => s.get('nope')); assert.throws(() => s.set('nope', 1));
   s.set('startPage', 'last'); s.set('updateRepo', 'someone/samplayer'); const s2 = new Settings(st); assert.deepEqual([s2.get('startPage'), s2.get('seekStep'), s2.get('updateRepo')], ['last', 30, 'someone/samplayer']);
-  st.setItem('g2p.settings.v1', JSON.stringify({ version: 1, values: { seekStep: 999, startPage: 'lib', updateRepo: '../../etc' } })); const s3 = new Settings(st); assert.deepEqual([s3.get('seekStep'), s3.get('startPage'), s3.get('updateRepo')], [10, 'lib', '']);
+  st.setItem('g2p.settings.v1', JSON.stringify({ version: 1, values: { seekStep: 999, startPage: 'lib', updateRepo: '../../etc' } })); const s3 = new Settings(st); assert.deepEqual([s3.get('seekStep'), s3.get('startPage'), s3.get('updateRepo')], [10, 'lib', 'PhungP/Kutit']);
   st.setItem('g2p.settings.v1', '{bad'); assert.equal(new Settings(st).status, 'corrupt-reset'); st.setItem('g2p.settings.v1', JSON.stringify({ version: 5, values: {} })); assert.equal(new Settings(st).get('seekStep'), 10); s.reset(); assert.equal(s.get('seekStep'), 10);
   assert.equal(new Settings({ getItem() { throw new Error('x'); }, setItem() { throw new Error('y'); } }).status, 'storage-error');
 });
@@ -33,4 +33,17 @@ test('verifyDownload: match, mismatch, no published hash, empty/oversized/failed
   let r = await U.verifyDownload({ asset, expected: good.toUpperCase(), fetchBytes: async () => bytes }); assert.deepEqual([r.ok, r.match, r.size, r.sha256], [true, true, 5000, good]); r = await U.verifyDownload({ asset, expected: 'f'.repeat(64), fetchBytes: async () => bytes }); assert.equal(r.ok, true); assert.equal(r.match, false);
   r = await U.verifyDownload({ asset, expected: null, fetchBytes: async () => bytes }); assert.equal(r.match, null); assert.equal((await U.verifyDownload({ asset, fetchBytes: async () => new Uint8Array(0) })).ok, false); assert.match((await U.verifyDownload({ asset, fetchBytes: async () => { throw new Error('boom'); } })).error, /boom/);
   assert.match((await U.verifyDownload({ asset: { ...asset, size: 99e6 }, fetchBytes: async () => bytes })).error, /quá lớn/); assert.equal((await U.verifyDownload({ asset: null, fetchBytes: async () => bytes })).ok, false);
+});
+
+test('autoCheck: disabled makes no request; once a day; notifies once per version; failure retried in an hour; zip asset accepted', async () => {
+  let calls = 0; const rel = tag => ({ status: 200, json: { tag_name: tag, html_url: 'https://github.com/x/y/releases/tag/' + tag, assets: [{ name: 'K-unsigned.zip', browser_download_url: 'https://e/k.zip', size: 5 }] } });
+  let tag = 'v2.2.0'; const fetchJson = async () => { calls++; return rel(tag); }; const base = { repo: 'x/y', current: '2.1.4', fetchJson, ttlMs: 1000, enabled: true };
+  let r = await U.autoCheck(Object.assign({}, base, { state: null, now: 5000, enabled: false })); assert.equal(calls, 0); assert.equal(r.update, null);
+  r = await U.autoCheck(Object.assign({}, base, { state: null, now: 5000 })); assert.equal(calls, 1); assert.equal(r.notify, '2.2.0'); assert.equal(r.update.version, '2.2.0'); assert.ok(U.parseRelease(rel('v1').json).asset);
+  r = await U.autoCheck(Object.assign({}, base, { state: r.state, now: 5500 })); assert.equal(calls, 1); assert.equal(r.notify, null); assert.equal(r.update.version, '2.2.0');
+  tag = 'v2.3.0'; r = await U.autoCheck(Object.assign({}, base, { state: r.state, now: 7000 })); assert.equal(calls, 2); assert.equal(r.notify, '2.3.0');
+  r = await U.autoCheck(Object.assign({}, base, { state: r.state, now: 9000, current: '2.3.0' })); assert.equal(r.update, null); assert.equal(r.notify, null);
+  const bad = async () => { calls++; throw new Error('off'); }; const n = calls; r = await U.autoCheck(Object.assign({}, base, { fetchJson: bad, state: null, now: 1e6, ttlMs: 86400000 })); assert.equal(calls, n + 1); assert.ok(r.state.error);
+  r = await U.autoCheck(Object.assign({}, base, { fetchJson: bad, state: r.state, now: 1e6 + 1000, ttlMs: 86400000 })); assert.equal(calls, n + 1);
+  r = await U.autoCheck(Object.assign({}, base, { state: r.state, now: 1e6 + 3700000, ttlMs: 86400000 })); assert.equal(calls, n + 2);
 });

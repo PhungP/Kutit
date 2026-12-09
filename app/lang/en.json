@@ -819,5 +819,17 @@
  "Loa TV chưa xác nhận phát được định dạng này. Hãy chọn loa UPnP/DLNA.": "The TV speakers are not confirmed to play this format. Choose a UPnP/DLNA speaker.",
  "Loa Google Cast chưa xác nhận phát được định dạng này. Hãy chọn loa UPnP/DLNA.": "Google Cast speakers are not confirmed to play this format. Choose a UPnP/DLNA speaker.",
  "Loa TV": "TV speakers",
- "UPnP/DLNA": "UPnP/DLNA"
+ "UPnP/DLNA": "UPnP/DLNA",
+ "Tự báo khi có bản mới (kiểm tra tối đa 1 lần/ngày)": "Notify me of new versions (checked at most once a day)",
+ "Mã QR trang tải": "QR code of the download page",
+ "Tải bản {0}": "Download version {0}",
+ "Quét mã QR bằng điện thoại để mở trang tải về.": "Scan the QR code with your phone to open the download page.",
+ "Rồi cài từ máy tính theo \"Cách cài đặt\".": "Then install from a computer as described in \"How to install\".",
+ "Có bản mới {0}": "New version {0} available",
+ "Mở để xem cách tải và cài trên TV.": "Open to see how to download and install it on the TV.",
+ "Có bản mới {0}. Xem Cài đặt → Cập nhật để tải và cài.": "New version {0} available. See Settings → Updates to download and install.",
+ "App chỉ kết nối tới api.github.com (tối đa 1 lần/ngày khi bật tự báo) và địa chỉ tệp do GitHub trả về.": "The app only connects to api.github.com (at most once a day when notifications are on) and file addresses returned by GitHub.",
+ "Cài bản {0} (TV không cho app tự cài, nên làm trên máy tính cùng mạng với TV):": "Install version {0} (the TV does not let the app install itself, so do it from a computer on the same network as the TV):",
+ "3) Giải nén, ký gói bằng chứng chỉ Samsung của bạn (docs/INSTALL.md)": "3) Unzip and sign the package with your own Samsung certificate (docs/INSTALL.md)",
+ "tizen install -n <tệp .wgt đã ký> -s <IP TV>:26101 -- <thư mục chứa tệp>": "tizen install -n <signed .wgt file> -s <TV IP>:26101 -- <folder containing the file>"
 }

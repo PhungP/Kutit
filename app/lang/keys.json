@@ -820,7 +820,19 @@
   "Loa TV chưa xác nhận phát được định dạng này. Hãy chọn loa UPnP/DLNA.",
   "Loa Google Cast chưa xác nhận phát được định dạng này. Hãy chọn loa UPnP/DLNA.",
   "Loa TV",
-  "UPnP/DLNA"
+  "UPnP/DLNA",
+  "Tự báo khi có bản mới (kiểm tra tối đa 1 lần/ngày)",
+  "Mã QR trang tải",
+  "Tải bản {0}",
+  "Quét mã QR bằng điện thoại để mở trang tải về.",
+  "Rồi cài từ máy tính theo \"Cách cài đặt\".",
+  "Có bản mới {0}",
+  "Mở để xem cách tải và cài trên TV.",
+  "Có bản mới {0}. Xem Cài đặt → Cập nhật để tải và cài.",
+  "App chỉ kết nối tới api.github.com (tối đa 1 lần/ngày khi bật tự báo) và địa chỉ tệp do GitHub trả về.",
+  "Cài bản {0} (TV không cho app tự cài, nên làm trên máy tính cùng mạng với TV):",
+  "3) Giải nén, ký gói bằng chứng chỉ Samsung của bạn (docs/INSTALL.md)",
+  "tizen install -n <tệp .wgt đã ký> -s <IP TV>:26101 -- <thư mục chứa tệp>"
  ],
  "examples": {
   "✔ {0}": "✔ Loa báo ĐANG PHÁT (vị trí 3 s)",
@@ -1067,6 +1079,10 @@
   "Độ phân giải: {0} x {1} px": "Độ phân giải: 1000 x 1000 px",
   "{0} thiết bị Google Cast": "3 thiết bị Google Cast",
   "Quét Google Cast lỗi: {0}": "Quét Google Cast lỗi: Dịch vụ nền chưa chạy",
-  "… và {0} thiết bị khác": "… và 4 thiết bị khác"
+  "… và {0} thiết bị khác": "… và 4 thiết bị khác",
+  "Tải bản {0}": "Tải bản 2.2.0",
+  "Có bản mới {0}": "Có bản mới 2.2.0",
+  "Có bản mới {0}. Xem Cài đặt → Cập nhật để tải và cài.": "Có bản mới 2.2.0. Xem Cài đặt → Cập nhật để tải và cài.",
+  "Cài bản {0} (TV không cho app tự cài, nên làm trên máy tính cùng mạng với TV):": "Cài bản 2.2.0 (TV không cho app tự cài, nên làm trên máy tính cùng mạng với TV):"
  }
 }

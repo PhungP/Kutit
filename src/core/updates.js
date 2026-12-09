@@ -8,7 +8,7 @@
   // GitHub "latest release" JSON -> {version, name, notes, pageUrl, asset:{name,url,size}|null, sha256|null}
   function parseRelease(j) {
     if (!j || typeof j !== 'object' || !j.tag_name) throw new Error('bản phát hành không hợp lệ');
-    const assets = Array.isArray(j.assets) ? j.assets : [], wgt = assets.find(a => /\.wgt$/i.test(a.name || '')), hashAsset = assets.find(a => /\.sha-?256(sum)?$/i.test(a.name || '') || /sha-?256/i.test(a.name || ''));
+    const assets = Array.isArray(j.assets) ? j.assets : [], wgt = assets.find(a => /\.wgt$/i.test(a.name || '')) || assets.find(a => /\.zip$/i.test(a.name || '')),   /* releases carry a signed .wgt or (since 2.1.0) an unsigned .zip */ hashAsset = assets.find(a => /\.sha-?256(sum)?$/i.test(a.name || '') || /sha-?256/i.test(a.name || ''));
     const body = String(j.body || ''), line = body.split('\n').find(l => /sha-?256/i.test(l) && SHA.test(l)), fromBody = line ? SHA.exec(line)[1].toLowerCase() : null;
     return { version: String(j.tag_name).replace(/^[^\d]*/, ''), name: String(j.name || j.tag_name), notes: body.slice(0, 1500), pageUrl: String(j.html_url || ''), draft: !!j.draft, prerelease: !!j.prerelease,
       asset: wgt ? { name: String(wgt.name), url: String(wgt.browser_download_url || ''), size: Number(wgt.size) || 0 } : null, hashAsset: hashAsset && hashAsset.browser_download_url ? { name: String(hashAsset.name), url: String(hashAsset.browser_download_url) } : null, sha256: fromBody };
@@ -45,6 +45,18 @@
     const sha = sha256(bytes), exp = expected ? String(expected).toLowerCase() : null;
     return { ok: true, size: bytes.length, sha256: sha, expected: exp, match: exp ? exp === sha : null };
   }
-  const U = { compareVersions, parseVersion, parseRelease, checkLatest, sha256, verifyDownload };
+  // Automatic check (at most once per ttlMs; a failed check is retried in an hour). state = what was stored last time {at, version, pageUrl, notified}.
+  // -> { state (to store), notify: version to tell the user about once (or null), update: {version, pageUrl} while a newer version exists (or null), checked: a request was made }
+  async function autoCheck({ state, now, ttlMs = 86400000, enabled, repo, current, fetchJson, force }) {
+    let st = state && typeof state === 'object' ? state : {};
+    if (!enabled && !force) return { state: st, notify: null, update: null, checked: false };
+    const fresh = !force && st.at && now - st.at >= 0 && now - st.at < ttlMs; let checked = false;
+    if (!fresh) { checked = true; const r = await checkLatest({ repo, current, fetchJson });
+      if (!r.ok) return { state: Object.assign({}, st, { at: now - ttlMs + 3600000, error: r.error }), notify: null, update: null, checked };
+      st = { at: now, version: r.latest, pageUrl: r.release.pageUrl, notified: st.notified || '' }; }
+    const newer = !!st.version && compareVersions(st.version, current) > 0, notify = newer && st.notified !== st.version ? st.version : null; if (notify) st = Object.assign({}, st, { notified: st.version });
+    return { state: st, notify, update: newer ? { version: st.version, pageUrl: st.pageUrl || '' } : null, checked };
+  }
+  const U = { autoCheck, compareVersions, parseVersion, parseRelease, checkLatest, sha256, verifyDownload };
   if (typeof module !== 'undefined' && module.exports) module.exports = U; else (self.G2P = self.G2P || {}).updates = U;
 })();

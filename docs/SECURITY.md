@@ -12,7 +12,7 @@
 
 ## Nhật ký và cập nhật (Phase 10)
 - **Nhật ký chẩn đoán** (`core/applog.js`): mọi chuỗi được che (Authorization/Basic/Bearer, `user:pass@`, `token/password/key/secret=…`, JSON mật khẩu, chuỗi truy vấn) **trước khi lưu**, giới hạn 400 ký tự/mục, 400 mục trong bộ nhớ và ≤200 mục lưu trong `localStorage`. Nhật ký service (`/api/log`, `/api/session/events`) chỉ đọc được từ loopback; mật khẩu WebDAV và token không được ghi (có test).
-- **Kiểm tra cập nhật** chỉ gọi `https://api.github.com/repos/<chủ>/<kho>/releases/latest` với kho do người dùng nhập (đã kiểm định dạng) và tải tệp `.wgt` do GitHub trả về (tối đa 30 MB), kiểm SHA-256 với giá trị công bố. **Không tự cài.** Không có kho mặc định; mặc định không gọi mạng ra ngoài.
+- **Thông báo bản mới** chỉ gọi `https://api.github.com/repos/PhungP/Kutit/releases/latest` (kho đổi được, đã kiểm định dạng), tối đa 1 lần/ngày, tắt được ở Cài đặt → Cập nhật (tắt = không gọi mạng ra ngoài). Tải tệp (tối đa 30 MB) chỉ khi người dùng bấm, kiểm SHA-256 với giá trị công bố. **Không tự cài.**
 - Mật khẩu WebDAV vẫn lưu văn bản thường trên TV (xem SOURCES_RESEARCH.md).
 
 ## Đám mây (1.5.0)
