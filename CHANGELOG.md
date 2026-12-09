@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.1.6 — sửa lỗi "chưa cấu hình kho cập nhật"
+- Bản cũ đã lưu `updateRepo` rỗng nên đè lên kho mặc định `PhungP/Kutit`; giờ giá trị rỗng không hợp lệ và tự dùng mặc định.
+
 ## 2.1.5 — thông báo bản mới và hướng dẫn tải/cài trên TV
 - **Tự báo khi có bản mới:** sau khi mở app (và mỗi 6 giờ), nếu bật "Tự báo khi có bản mới" (mặc định bật; Cài đặt → Cập nhật) app hỏi GitHub (`PhungP/Kutit`, mặc định) **tối đa 1 lần/ngày**, lỗi mạng thì thử lại sau 1 giờ. Có bản mới → hiện thông báo một lần cho mỗi phiên bản và thẻ "Có bản mới X" ở Trang chủ dẫn tới Cài đặt → Cập nhật.
 - Màn Cập nhật: ghi chú bản mới, nút tải về TV + kiểm SHA-256, **Mã QR trang tải** (quét bằng điện thoại), "Cách cài đặt" cập nhật cho gói `.zip` unsigned (giải nén, ký bằng chứng chỉ Samsung của bạn, `tizen install`). Nhận cả tệp `.wgt` lẫn `.zip` đính kèm bản phát hành.
