@@ -190,7 +190,7 @@
     _svcCap(t) { return t && (String(t.src || '').indexOf('vol:') === 0 || /^(dlna|dav|cloud):/.test(String(t.src || ''))) && t.file === undefined; }
     // TV speakers ("Loa TV"): one loopback sync with the background service; the <audio> driver (app/localplayer.js) calls this every few hundred ms. null = the service did not answer.
     async _localSync(report) { const svc = this.svc; if (!svc) return null; try { const r = await http({ url: 'http://127.0.0.1:' + svc.port + '/api/local/sync', method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(report || {}), timeoutMs: 2500 }); if (r.status !== 200) return null; return JSON.parse(r.body); } catch (e) { return null; } }
-    async _svcPost(path, obj) { const svc = await this.ensureService(); if (!svc) throw new Error('service not available'); if (obj && Array.isArray(obj.tracks) && obj.tracks.some(t => t && t.remote && /^cloud:/.test(String(t.remote.auth)))) await this._cloudEnsure(); const r = await http({ url: 'http://127.0.0.1:' + svc.port + path, method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(obj || {}), timeoutMs: 12000 }); let j = null; try { j = JSON.parse(r.body); } catch (e) {} if (r.status !== 200) throw new Error((j && j.error) || 'HTTP ' + r.status); return j; }
+    async _svcPost(path, obj) { const svc = await this.ensureService(); if (!svc) throw new Error('service not available'); if (obj && Array.isArray(obj.tracks) && obj.tracks.some(t => t && t.remote && /^cloud:/.test(String(t.remote.auth)))) await this._cloudEnsure(); const r = await http({ url: 'http://127.0.0.1:' + svc.port + path, method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(obj || {}), timeoutMs: path === '/api/session/play' ? 40000 : 12000 }); let j = null;   /* a speaker that has been idle can need ~8 s to answer the first call */ try { j = JSON.parse(r.body); } catch (e) {} if (r.status !== 200) throw new Error((j && j.error) || 'HTTP ' + r.status); return j; }
     // Saved queue survives app restarts: ids + order are rewritten only when they change; position/modes every few seconds (small key).
     _saveQueue() {
       try { if (!this.q.length) { if (this._qSig) { localStorage.removeItem('g2p.queue.v1'); localStorage.removeItem('g2p.np.v1'); this._qSig = ''; } return; }
@@ -224,7 +224,7 @@
       const d = this.selected; const list = (this.queueSource || [track]).filter(t => this._svcCap(t)); const idx = Math.max(0, list.findIndex(t => t.id === track.id)); const l2 = this._fitQueue(idx === 0 && list[0] && list[0].id !== track.id ? [track, ...list] : list, track);   // a 6000-track list is far too big for one request: send a window that starts at the chosen track
       const st = await this._svcPost('/api/session/play', { renderer: d.kind === 'local' ? { udn: 'local:tv', ip: '127.0.0.1', kind: 'local', services: [] } : d.kind === 'cast' ? { udn: d.udn, ip: d.ip, kind: 'cast', port: d.castPort || 8009, services: [] } : { udn: d.udn, ip: d.ip, services: d.services.map(s => ({ type: s.type, controlUrl: s.controlUrl })) }, tracks: l2.map(t => this._sessTrack(t)), index: Math.max(0, l2.findIndex(t => t.id === track.id)), startPos: startPos || 0, repeat: this.q.repeat, shuffle: this.q.shuffle });
       this.mode = 'session'; this.sessList = l2; this.s.server = 'service:' + (this.svc && this.svc.port); this.s.track = track; this.s.position = startPos || 0; this.s.duration = track.dur || 0;
-      if (!st.ok) { this.pb.dispatch({ type: 'error', message: (st.state && st.state.error) || 'không phát được' }); this.toast('Không phát được: ' + ((st.state && st.state.error) || 'loa từ chối'), 8000); this._emit(); return { ok: false, error: st.state && st.state.error }; }
+      if (!st.ok) { this._refreshServices(st.state); this.pb.dispatch({ type: 'error', message: (st.state && st.state.error) || 'không phát được' }); this.toast('Không phát được: ' + ((st.state && st.state.error) || 'loa từ chối'), 8000); this._emit(); return { ok: false, error: st.state && st.state.error }; }
       this._syncPb(st.state); this._startSessionPoll(); return { ok: true };
     }
     // The UI was closed (Home / app restart) while the background service kept playing: pick that session up again instead of showing a stopped player (audit S1). Never launches the service.
@@ -234,6 +234,10 @@
       if (!st || !st.track || !st.renderer || st.status === 'idle' || st.status === 'stopped') return;
       const dev = this.reg.get(st.renderer.udn); if (!dev) return;
       this.svc = found; this.s.selectedUdn = st.renderer.udn; this.mode = 'session'; this.s.server = 'service:' + found.port; this.qsig = ''; this._mkClient(); this._sessionApply(st); this._startSessionPoll();
+    }
+    // The service found the speaker again on another control port (power-cycled JBL): keep the saved speaker in step, also after a Play that failed
+    _refreshServices(st) {
+      try { if (st && st.renderer && st.renderer.services && this.selected && st.renderer.udn === this.selected.udn) { const cur = this.selected.services; const same = st.renderer.services.every(n => cur.some(o => o.type === n.type && o.controlUrl === n.controlUrl)); if (!same) { for (const n of st.renderer.services) { const o = cur.find(x => x.type === n.type); if (o) o.controlUrl = n.controlUrl; } if (st.renderer.ip && this.selected.ip !== st.renderer.ip) this.selected.ip = st.renderer.ip; this.reg.save(); this._mkClient(); } } } catch (e) {}
     }
     _startSessionPoll() { clearInterval(this.stimer); this.stimer = setInterval(() => this._sessionPoll(), 1000); }
     async _sessionPoll() {
@@ -247,7 +251,7 @@
       if (st.qsig && st.qsig !== this.qsig) { this.qsig = st.qsig; if (this._mirrorQueue) this._mirrorQueue(); }   // the service queue changed (edit, shuffle toggle, reshuffle): re-read it
       this.s.position = st.position || 0; if (st.duration) this.s.duration = st.duration; if (st.volume !== null && st.volume !== undefined) this.s.volume = st.volume; if (st.mute !== null && st.mute !== undefined) this.s.mute = st.mute;
       const rec = st.status === 'recovering'; if (rec && !this.s.recovering) this.toast('Đang nối lại với loa (loa vừa ngắt luồng)…', 6000); if (!rec && this.s.recovering && st.status === 'playing') this.toast('Đã phát tiếp', 3000); this.s.recovering = rec;
-      if (st.renderer && st.renderer.services && this.selected && st.renderer.udn === this.selected.udn) { const cur = this.selected.services; const same = st.renderer.services.every(n => cur.some(o => o.type === n.type && o.controlUrl === n.controlUrl)); if (!same) { for (const n of st.renderer.services) { const o = cur.find(x => x.type === n.type); if (o) o.controlUrl = n.controlUrl; } this.reg.save(); this._mkClient(); } }
+      this._refreshServices(st);
       this._syncPb(st); this._emit();
     }
     _syncPb(st) {

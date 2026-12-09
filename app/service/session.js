@@ -6,10 +6,10 @@ const av = require('../core/avtransport.js');
 const { Queue } = require('../core/queue.js');
 
 function createSession(deps) {
-  const d = Object.assign({ now: Date.now, pollMs: 1500, backoffMs: [1000, 2000, 4000, 8000, 15000], maxRecoveries: 5, failLimit: 3, rediscoverEveryMs: 10000, seekSettleMs: 300, stopGraceMs: 8000, busyBackoffMs: [500, 1000, 1500, 2000], tickCallMs: 3000, cmdMaxWaitMs: 10000, maxDownMs: 180000 }, deps);
+  const d = Object.assign({ now: Date.now, pollMs: 1500, backoffMs: [1000, 2000, 4000, 8000, 15000], maxRecoveries: 5, failLimit: 3, rediscoverEveryMs: 10000, seekSettleMs: 300, stopGraceMs: 8000, busyBackoffMs: [500, 1000, 1500, 2000], tickCallMs: 10000, downAfterMs: 12000, upnpTimeoutMs: 12000, cmdMaxWaitMs: 10000, maxDownMs: 180000 }, deps);
   const q = new Queue();
   const S = { status: 'idle', desired: 'stopped', renderer: null, track: null, index: -1, position: 0, duration: 0, lastGoodPos: 0, speaker: 'STOPPED', volume: null, mute: null, recoveries: 0, error: '', events: [], seq: 0, updated: 0 };
-  let downSince = 0, backGraceUntil = 0, stopUntil = 0, stopsSent = 0, client = null, timer = null, busy = Promise.resolve(), fails = 0, nextRecoveryAt = 0, lastRediscover = 0, pendingSeek = 0, seekTries = 0, mediaRef = null, tickBusy = false, gen = 0;
+  let downSince = 0, backGraceUntil = 0, stopUntil = 0, stopsSent = 0, client = null, timer = null, busy = Promise.resolve(), fails = 0, nextRecoveryAt = 0, lastRediscover = 0, pendingSeek = 0, seekTries = 0, mediaRef = null, tickBusy = false, gen = 0, firstFailAt = 0;
   const ev = function (m) { S.events.push({ t: d.now(), m: m }); if (S.events.length > 100) S.events.shift(); S.seq++; };
   const locked = function (fn) { const r = busy.then(fn, fn); busy = r.then(function () {}, function () {}); return r; };      // one command/tick at a time
   // a user command that waited too long for the lock (a tick stuck on an unreachable speaker) is dropped: the UI already gave up on it, and running it late makes a second press skip two tracks (audit P2-4)
@@ -19,7 +19,7 @@ function createSession(deps) {
     if (client && client.close) { try { client.close(); } catch (e) {} }   // a Cast client holds a TLS socket: never leave one behind
     if (S.renderer.kind === 'cast') client = (d.castClient || require('./castplayer.js').create)({ host: S.renderer.ip, port: S.renderer.port, log: function (m) { ev(m); } });   // Google Cast speaker: same interface as the UPnP client
     else if (S.renderer.kind === 'local') client = (d.localClient || require('./localplayer.js').create)({ hub: d.localHub, now: d.now, log: function (m) { ev(m); } });   // the TV's own speakers: the UI app plays on its <audio> element
-    else client = av.client({ services: S.renderer.services }, d.http, { retries: 1, timeoutMs: 6000 });
+    else client = av.client({ services: S.renderer.services }, d.http, { retries: 1, timeoutMs: d.upnpTimeoutMs });   // a JBL that has been idle needs up to ~8 s for its first answer (measured on the TV)
   };
   const why = function (r) { return r && r.kind === 'fault' ? 'speaker fault ' + r.fault.code + ' ' + r.fault.description : r && r.kind === 'network' ? 'speaker unreachable' : r && r.kind === 'http' ? 'HTTP ' + r.status : String((r && (r.error || r.kind)) || 'error'); };
   const endOfTrack = function () { return S.duration > 0 && S.lastGoodPos >= S.duration - Math.max(4, S.duration * 0.02); /* a late tick or a tag length off by a few seconds must not turn the end of a track into a "speaker stopped early" recovery (audit S3) */ };
@@ -37,13 +37,19 @@ function createSession(deps) {
     }
     return r;
   }
+  // UPnP only: SSDP lookup by UDN; true when the speaker answered at (possibly) another address/port and the client was rebuilt
+  async function refindSpeaker(what) {
+    if (!d.rediscover || !S.renderer || S.renderer.kind === 'cast' || S.renderer.kind === 'local') return false;
+    try { const nr = await d.rediscover(S.renderer); if (!nr) return false; S.renderer = Object.assign({}, S.renderer, nr); mkClient(); ev('speaker found again at ' + S.renderer.ip + ' (after ' + what + ' failed)'); return true; } catch (e) { return false; }
+  }
   async function playCurrent(startPos) {
     const t = q.current(); if (!t) { S.status = 'stopped'; S.desired = 'stopped'; ev('queue empty'); return false; }
     S.track = t; S.index = q.items.findIndex(function (x) { return x.id === t.id; }); S.status = S.recoveries ? 'recovering' : 'preparing'; S.startedAt = d.now(); S.desired = 'playing'; S.position = startPos || 0; S.lastGoodPos = startPos || 0; S.duration = t.dur || 0; pendingSeek = startPos > 5 ? startPos : 0; seekTries = 0;
     let m; try { m = await d.urlFor(t, S.renderer); } catch (e) { S.status = 'error'; S.error = 'cannot serve file: ' + e.message; ev(S.error); S.desired = 'stopped'; return false; }
     dropMedia(); mediaRef = m;
     const didl = av.didl({ id: String(t.id).slice(0, 24), title: t.title || '', artist: t.artist || '', album: t.album || '', mime: t.mime, url: m.url, pn: t.pn });
-    const r1 = await withBusyRetry('SetAVTransportURI', function () { return client.setUri(m.url, didl, { mime: t.mime, title: t.title, artist: t.artist, album: t.album }); });
+    let r1 = await withBusyRetry('SetAVTransportURI', function () { return client.setUri(m.url, didl, { mime: t.mime, title: t.title, artist: t.artist, album: t.album }); });
+    if (!r1.ok && r1.kind === 'network' && await refindSpeaker('SetAVTransportURI')) r1 = await withBusyRetry('SetAVTransportURI', function () { return client.setUri(m.url, didl, { mime: t.mime, title: t.title, artist: t.artist, album: t.album }); });   // the control port changes when the speaker is power-cycled: look it up again once and retry (audit: JBL)
     if (!r1.ok) return failPlay('SetAVTransportURI failed: ' + why(r1));
     const r2 = await withBusyRetry('Play', function () { return client.play(); }); if (!r2.ok) return failPlay('Play failed: ' + why(r2));
     ev('play ' + (t.title || t.id) + (startPos > 5 ? ' from ' + Math.round(startPos) + 's' : '')); return true;
@@ -63,7 +69,7 @@ function createSession(deps) {
     if (!client || S.status === 'idle') return;
     const t = await bounded(client.transportInfo());
     if (!t.ok) {
-      fails++; if (fails >= d.failLimit && S.status !== 'disconnected') { S.status = 'disconnected'; downSince = d.now(); ev('speaker unreachable'); }
+      if (!fails) firstFailAt = d.now(); fails++; if (fails >= d.failLimit && (S.renderer.kind === 'cast' || S.renderer.kind === 'local' || d.now() - firstFailAt >= d.downAfterMs) && S.status !== 'disconnected') { S.status = 'disconnected'; downSince = d.now(); ev('speaker unreachable'); }
       // a speaker that stays away for minutes is not coming back to finish this track: give up instead of restarting playback on its own whenever it returns (audit P2-2). Home presses are far shorter.
       if (S.status === 'disconnected' && d.now() - downSince > d.maxDownMs) { ev('speaker unreachable for ' + Math.round((d.now() - downSince) / 60000) + ' min: session ended, press Play to start again'); S.status = 'idle'; S.desired = 'stopped'; S.position = 0; dropMedia(); S.updated = d.now(); return; }
       if (S.status === 'disconnected' && d.rediscover && S.renderer.kind !== 'cast' && S.renderer.kind !== 'local' && d.now() - lastRediscover >= d.rediscoverEveryMs) { lastRediscover = d.now(); try { const nr = await d.rediscover(S.renderer); if (nr) { S.renderer = Object.assign({}, S.renderer, nr); mkClient(); ev('speaker found again at ' + S.renderer.ip); } } catch (e) {} }

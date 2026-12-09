@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.4 — sửa lỗi "liên tục mất kết nối" với loa UPnP chậm (JBL L75ms) (test 370)
+- **Nguyên nhân (đo trên TV 09/12/2026):** JBL nghỉ một lúc rồi trả lời lần đầu mất ~8 s (12 lần `GetTransportInfo`: 8,0 / 8,0 / 2,7 / 1,2 s rồi 0,02 s); trong khi client chỉ đợi 6 s và mỗi lần dò định kỳ bị cắt ở 3 s (thêm ở 2.1.1), nên lần Play đầu báo "speaker unreachable" và vài lần dò chậm liên tiếp bị coi là mất loa (nhật ký: lặp "unreachable / reachable again"). Thêm: JBL đổi cổng điều khiển sau khi tắt/bật, nhưng dịch vụ chỉ dò lại khi đã ở trạng thái "disconnected", không dò khi Play đầu lỗi; giao diện gửi lại cổng cũ cho tới khi xóa rồi thêm lại loa.
+- **Sửa:** chờ tối đa 12 s mỗi lần gọi loa UPnP (trước 6 s) và 10 s cho mỗi lần dò (trước 3 s); loa UPnP chỉ bị coi là mất kết nối khi các lần dò lỗi kéo dài ≥ 12 s (ngoài 3 lần liên tiếp); khi `SetAVTransportURI` lỗi mạng thì dò lại loa bằng UDN (SSDP) một lần rồi thử lại; giao diện chờ tới 40 s cho lệnh Play và cập nhật địa chỉ/cổng loa trong danh sách ngay cả khi Play lỗi. Loa TV và Cast không đổi hành vi.
+- Test: +2 (`session`: cổng đổi trước lần Play đầu; vài lần dò chậm chưa bị coi là mất kết nối) → 370, chạy trên cả Node 26 và Node 12.16.3.
+
 ## 2.1.3 — biểu tượng cho thư mục gốc của thư viện (test 368; đã thử trên trình duyệt, chờ thử trên TV)
 - Tab Thư viện → Thư mục, ở cả dạng Lưới (ô bìa lớn) và Danh sách (biểu tượng nhỏ bên trái): **OneDrive** và **Google Drive** dùng logo gốc (SVG lấy từ Wikimedia Commons, nhúng sẵn trong app, không tải từ mạng); **DLNA** biểu tượng máy chủ; **WebDAV** biểu tượng quả cầu; **USB** biểu tượng USB; **bộ nhớ TV** biểu tượng màn hình TV.
 - Logo OneDrive/Google Drive là nhãn hiệu của Microsoft/Google, chỉ dùng để nhận biết nguồn thuộc dịch vụ nào.

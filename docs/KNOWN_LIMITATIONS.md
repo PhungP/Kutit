@@ -11,6 +11,7 @@ Mỗi mục ghi bằng chứng; chi tiết đo ở `PHASE*_STATUS.md`.
 - Không chụp được ảnh màn hình qua giao thức debug (không ảnh hưởng người dùng).
 
 ## Thiết bị
+- **JBL L75ms trả lời chậm sau khi nghỉ** (đo 09/12/2026: lần đầu ~8 s, sau đó 0,02 s); app đợi tới 12 s mỗi lần gọi và chỉ coi là mất kết nối khi lỗi kéo dài ≥ 12 s, nên lần Play đầu có thể chờ vài giây.
 - **Mới thử với một loa: JBL L75ms.** Yamaha WXC-50: **chưa thử** (không có hồ sơ tương thích). Loa khác: chưa biết.
 - JBL báo thời lượng FLAC 24/44.1 **lệch** thẻ (320 s vs 336 s); với FLAC 16/44.1 và 24/192 thì khớp. Chưa giải thích.
 - Cổng điều khiển UPnP của JBL **đổi sau mỗi lần tắt/bật** (43725 → 39357 → 36057 …); app tìm lại bằng SSDP.

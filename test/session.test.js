@@ -2,7 +2,7 @@ const test = require('node:test'), assert = require('node:assert/strict'); const
 const { createSession } = require('../app/service/session.js');
 const { sleep, nodeHttp, fakeRenderer, until } = require('./helpers.js');
 const TRACKS = [1, 2, 3].map(i => ({ id: 't' + i, title: 'Track ' + i, artist: 'A', album: 'B', dur: 60, ext: 'flac', mime: 'audio/flac', pn: '' }));
-async function mk(R, extra) { const urls = []; const s = createSession(Object.assign({ http: nodeHttp, pollMs: 40, backoffMs: [20, 40, 80], busyBackoffMs: [15, 30, 45], maxRecoveries: 4, seekSettleMs: 0, rediscoverEveryMs: 60, urlFor: async t => { urls.push(t.id); return { url: 'http://tv/m/' + t.id + '.flac' }; }, release: () => {} }, extra || {})); s.urls = urls; return s; }
+async function mk(R, extra) { const urls = []; const s = createSession(Object.assign({ http: nodeHttp, pollMs: 40, backoffMs: [20, 40, 80], busyBackoffMs: [15, 30, 45], maxRecoveries: 4, seekSettleMs: 0, rediscoverEveryMs: 60, downAfterMs: 0, urlFor: async t => { urls.push(t.id); return { url: 'http://tv/m/' + t.id + '.flac' }; }, release: () => {} }, extra || {})); s.urls = urls; return s; }
 
 test('play: status becomes playing only after the speaker reports PLAYING; the right URL and DIDL go to the speaker', async () => {
   const R = await fakeRenderer(); const s = await mk(R); try { assert.equal(await s.start({ renderer: R.renderer(), tracks: TRACKS, index: 1 }), true); assert.equal(s.snapshot().status, 'preparing');
@@ -67,4 +67,16 @@ test('regression (UPnP 701 after the app was reinstalled): a busy speaker is ret
 test('a speaker that stays busy is retried a bounded number of times, then reported; other UPnP faults are not retried', async () => {
   const R = await fakeRenderer(); R.busySet = 99; const s = await mk(R); try { const ok = await s.start({ renderer: R.renderer(), tracks: TRACKS, index: 0 }); assert.equal(ok, false); assert.equal(s.snapshot().status, 'error'); assert.match(s.snapshot().error, /SetAVTransportURI failed/); assert.equal(R.busyHits, 4, 'first try + 3 retries, no more'); } finally { s.dispose(); await R.close(); }
   const R2 = await fakeRenderer(); R2.failPlay = true; const s2 = await mk(R2, { busyBackoffMs: [] }); try { assert.equal(await s2.start({ renderer: R2.renderer(), tracks: TRACKS, index: 0 }), false); } finally { s2.dispose(); await R2.close(); }
+});
+test('JBL: the control port changed before the first Play -> SetAVTransportURI fails, the speaker is looked up again once and the Play is retried', async () => {
+  const R = await fakeRenderer({ speed: 30, dur: 600 }); let found = 0; const s = await mk(R, { rediscover: async () => { found++; return R.renderer(); } });
+  try { const stale = Object.assign({}, R.renderer(), { services: R.renderer().services.map(x => Object.assign({}, x, { controlUrl: x.controlUrl.replace(/:\d+\//, ':9/') })) });
+    assert.equal(await s.start({ renderer: stale, tracks: TRACKS, index: 0 }), true); assert.ok(found >= 1); assert.ok(R.uris.length >= 1); assert.ok(s.snapshot().events.some(e => /found again.*after SetAVTransportURI failed/.test(e))); await until(() => s.snapshot().status === 'playing', 3000);
+  } finally { s.dispose(); await R.close(); }
+});
+test('JBL: a few slow/failed answers do not make the speaker "disconnected" before downAfterMs has passed; a real outage still does', async () => {
+  const R = await fakeRenderer({ speed: 30, dur: 600 }); const s = await mk(R, { downAfterMs: 900 });
+  try { await s.start({ renderer: R.renderer(), tracks: TRACKS, index: 0 }); await until(() => s.snapshot().position > 5); await R.restartOnNewPort();
+    await sleep(450); assert.notEqual(s.snapshot().status, 'disconnected', 'too early: only a few failed answers'); await until(() => s.snapshot().status === 'disconnected', 5000, 'disconnected after the outage lasted');
+  } finally { s.dispose(); await R.close(); }
 });
