@@ -27,7 +27,7 @@ tizen install -n G2P.wgt -s <IP_TV>:26101 -- /tmp
 ```
 Mở ứng dụng **KutitPlay** (bản cũ hiện là GRAPE2Play) trong Apps. Gỡ cài đặt: `tizen uninstall -p GrapePlay1 -s <IP_TV>:26101`.
 
-### Bản dựng cũ (KutitPlay 1.6.1). Bản hiện hành là 2.1.6: xem `BUILD_YOURSELF.md` và `release/` (thư mục `release/` không nằm trong git)
+### Bản dựng cũ (KutitPlay 1.6.1). Bản hiện hành là 2.1.7: xem `BUILD_YOURSELF.md` và `release/` (thư mục `release/` không nằm trong git)
 `release/1.6.1/KutitPlay-1.6.1.wgt` (SHA-256 trong tệp `.sha256` cùng thư mục). Cài: `tizen install -n KutitPlay-1.6.1.wgt -t <tên_TV> -- release/1.6.1`, rồi `was_kill GrapePlay1.media` và `tizen run -p GrapePlay1.GRAPE2Play` để dịch vụ nền mới (v5) chạy; mã gói vẫn `GrapePlay1` nên cài đè giữ dữ liệu. Các thư mục `release/1.1.x`–`1.4.0` chứa các bản dựng cũ mang tên SamPlayer (tên tệp giữ nguyên).
 
 ### Bản thử 1.1.0 (KutitPlay, chưa phát hành)

@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.1.7 — kiểm tra bản mới không dùng bộ nhớ đệm
+- Yêu cầu tới GitHub dùng `cache: 'no-store'`: Chromium của TV không còn trả kết quả cũ (báo 2.1.5 khi đã có 2.1.6).
+
 ## 2.1.6 — sửa lỗi "chưa cấu hình kho cập nhật"
 - Bản cũ đã lưu `updateRepo` rỗng nên đè lên kho mặc định `PhungP/Kutit`; giờ giá trị rỗng không hợp lệ và tự dùng mặc định.
 

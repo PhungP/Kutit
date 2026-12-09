@@ -61,7 +61,7 @@
       h('div', { class: 'dim', style: 'margin-top:22px', text: D.copyright }));
   }
   // ---- updates
-  const fetchJson = async (url) => { const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 10000); try { const r = await fetch(url, { headers: { Accept: 'application/vnd.github+json' }, signal: ctl.signal }); let json = null; try { json = await r.json(); } catch (e) {} return { status: r.status, json }; } finally { clearTimeout(t); } };
+  const fetchJson = async (url) => { const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 10000); try { const r = await fetch(url, { cache: 'no-store', headers: { Accept: 'application/vnd.github+json' }, signal: ctl.signal }); let json = null; try { json = await r.json(); } catch (e) {} return { status: r.status, json }; } finally { clearTimeout(t); } };
   const fetchBytes = async (url) => { const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 60000); try { const r = await fetch(url, { signal: ctl.signal }); if (!r.ok) throw new Error('HTTP ' + r.status); return new Uint8Array(await r.arrayBuffer()); } finally { clearTimeout(t); } };
   function installText(rel, v) {
     const a = rel.asset, f = a ? a.name : 'KutitPlay-' + rel.version + '-unsigned.zip', zip = /\.zip$/i.test(f);

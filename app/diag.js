@@ -18,7 +18,7 @@
     },
     version: '?',
     // Update notice: at most one GitHub request a day (a failed one is retried after an hour), a toast once per new version, and `updateInfo` for the Home card. Never installs anything.
-    async fetchJson(url) { const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 10000); try { const r = await fetch(url, { headers: { Accept: 'application/vnd.github+json' }, signal: ctl.signal }); let json = null; try { json = await r.json(); } catch (e) { /* not JSON */ } return { status: r.status, json }; } finally { clearTimeout(t); } },
+    async fetchJson(url) { const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 10000); try { const r = await fetch(url, { cache: 'no-store', headers: { Accept: 'application/vnd.github+json' }, signal: ctl.signal }); let json = null; try { json = await r.json(); } catch (e) { /* not JSON */ } return { status: r.status, json }; } finally { clearTimeout(t); } },
     async updateCheck(force) {
       if (!this._updTimer) this._updTimer = setInterval(() => this.updateCheck(), 6 * 3600000);
       const UP = self.G2P.updates; if (!UP || this._updBusy || !this.version || this.version === '?') return null; this._updBusy = true;
