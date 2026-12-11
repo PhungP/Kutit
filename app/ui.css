@@ -120,3 +120,4 @@ img.fd{opacity:0;transition:opacity .16s ease-out}img.fd.ld{opacity:1}.tcov img.
 .covres{font-size:22px;font-weight:600;color:var(--accent);margin-top:2px;white-space:nowrap}.qrtext .covres{font-size:30px;margin:6px 0}
 .covc .tcov.small{width:160px;height:160px}.covgrid{gap:10px 18px;margin:8px 0 10px}
 .srcico{display:inline-flex;align-items:center;justify-content:center;flex:none;color:var(--accent)}.srcico svg{width:100%;height:100%}.srcico.big{width:120px;height:120px}.srcico.small{width:56px;height:44px}
+.dbtns.row{display:flex;flex-wrap:wrap;gap:0 12px;flex:none;overflow:visible;margin:0;padding:0}.dlg .dbtns.row .btn{display:inline-block;margin:0 0 8px}

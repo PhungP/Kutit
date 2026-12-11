@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.2.2 — màu phổ tần đúng bảng màu Spek, sửa nút "Đóng" bị khuất
+- Spectrogram dùng đúng **bảng màu "spectrum" của Spek** (công thức của SoX: đen → xanh/tím → đỏ → cam → vàng → trắng) trên thang -120…0 dBFS.
+- Cửa sổ phổ tần: các nút ("Ẩn bài này", "Ẩn thư mục chứa bài", "Đóng") xếp **một hàng** dưới hình, hình nhỏ lại (760 px) nên "Đóng" không còn bị khuất.
+
 ## 2.2.1 — phổ tần dạng spectrogram như Spek
 - "Kiểm tra phổ tần" giờ vẽ **spectrogram kiểu Spek**: thời gian ngang, tần số dọc (kHz), màu theo mức dBFS (đen → tím → đỏ → cam → vàng → trắng), thang màu dB bên phải, tiêu đề tên bài · định dạng · tần số mẫu; vạch đứt chỉ tần số nội dung dừng. Kết luận chất lượng giữ nguyên bên dưới. Test: 378.
 
