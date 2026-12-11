@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.2.0 — thư mục được chia sẻ, phổ tần, ẩn bài/thư mục
+- **Google Drive / OneDrive quét và phát cả mục được chia sẻ:** mỗi nguồn đám mây có thêm thư mục ảo "Được chia sẻ với tôi" ở gốc (Drive: `sharedWithMe`, lối tắt thư mục, ổ dùng chung; OneDrive: `sharedWithMe` và thư mục đã "Thêm lối tắt vào OneDrive", bài của ổ khác được định danh `driveId~~itemId`). **OneDrive cần quyền `Files.Read.All`:** thêm quyền này trong Entra rồi **đăng nhập lại** nguồn (tài khoản cũ chỉ có `Files.Read` vẫn quét phần của mình bình thường, riêng thư mục chia sẻ báo lỗi hướng dẫn đăng nhập lại). Làm mới token không còn gửi `scope` nên không làm hỏng tài khoản cũ. Google Drive không đổi quyền.
+- **Kiểm tra phổ tần** (Chi tiết bài / menu bài → "Kiểm tra phổ tần"): đọc tối đa 16 MB đầu của tệp gốc (USB, DLNA, WebDAV, đám mây), giải mã bằng bộ giải mã của trình duyệt TV, vẽ phổ trung bình, tìm tần số nội dung dừng (cắt lowpass) và kết luận: tốt / khá / thấp / kém; cảnh báo tệp lossless nhiều khả năng chuyển từ MP3/AAC, hoặc 96/192 kHz nhưng chỉ tới ~22 kHz (nâng mẫu). Không phân tích được DSD/WMA. Không chuyển mã khi phát, không lưu gì.
+- **Ẩn bài / ẩn thư mục:** từ kết quả phổ tần, menu bài, Chi tiết, hoặc nút "Ẩn thư mục" ở đầu một thư mục. Mục ẩn vẫn nằm trong chỉ mục (quét lại không làm hiện lại), hiện lại ở Cài đặt → Thư viện → Mục đã ẩn (từng mục hoặc "Bỏ ẩn tất cả"). Được lưu cùng yêu thích/lịch sử nên đi theo sao lưu.
+- Test: 377 (+6: thư mục chia sẻ, ẩn mục, phổ tần).
+
 ## 2.1.7 — kiểm tra bản mới không dùng bộ nhớ đệm
 - Yêu cầu tới GitHub dùng `cache: 'no-store'`: Chromium của TV không còn trả kết quả cũ (báo 2.1.5 khi đã có 2.1.6).
 

@@ -5,12 +5,12 @@
 // OAuth helpers below (device code / authorization code + PKCE / refresh) take a plain `post(url, formObject) -> {status, json}` and are used by the service only.
 (function () {
   const PROVIDERS = {
-    onedrive: { name: 'OneDrive', hosts: ['graph.microsoft.com'], scope: 'Files.Read offline_access' },
+    onedrive: { name: 'OneDrive', hosts: ['graph.microsoft.com'], scope: 'Files.Read.All offline_access' },
     gdrive: { name: 'Google Drive', hosts: ['www.googleapis.com'], scope: 'https://www.googleapis.com/auth/drive.readonly' },
   };
   const MS = 'https://login.microsoftonline.com/', GOOGLE_AUTH = 'https://accounts.google.com/o/oauth2/v2/auth', GOOGLE_TOKEN = 'https://oauth2.googleapis.com/token';
   const GRAPH = 'https://graph.microsoft.com/v1.0', GAPI = 'https://www.googleapis.com/drive/v3';
-  const GFOLDER = 'application/vnd.google-apps.folder';
+  const GFOLDER = 'application/vnd.google-apps.folder', GSHORT = 'application/vnd.google-apps.shortcut';
   const isProvider = p => Object.prototype.hasOwnProperty.call(PROVIDERS, p);
   const form = o => Object.keys(o).filter(k => o[k] !== undefined && o[k] !== null && o[k] !== '').map(k => encodeURIComponent(k) + '=' + encodeURIComponent(String(o[k]))).join('&');
   const tenantOk = t => /^[A-Za-z0-9.\-]{1,64}$/.test(String(t || ''));
@@ -31,7 +31,7 @@
       if (j.error === 'authorization_pending') return { status: 'pending' }; if (j.error === 'slow_down') return { status: 'slow' };
       return { status: 'error', error: j.error === 'expired_token' ? 'expired' : j.error === 'authorization_declined' ? 'declined' : clean(errText(j)) || 'HTTP ' + r.status };
     },
-    async refresh(post, a) { const t = a.tenant || 'common'; const r = await post(MS + t + '/oauth2/v2.0/token', { grant_type: 'refresh_token', client_id: a.clientId, refresh_token: a.refreshToken, scope: PROVIDERS.onedrive.scope }); const j = r.json || {};
+    async refresh(post, a) { const t = a.tenant || 'common'; const r = await post(MS + t + '/oauth2/v2.0/token', { grant_type: 'refresh_token', client_id: a.clientId, refresh_token: a.refreshToken }); const j = r.json || {};
       if (r.status === 200 && j.access_token) return { accessToken: j.access_token, refreshToken: j.refresh_token || a.refreshToken, expiresIn: j.expires_in || 3600 };
       const e = new Error('cloud: ' + (clean(errText(j)) || 'HTTP ' + r.status)); e.fatal = j.error === 'invalid_grant' || r.status === 400 || r.status === 401; throw e; },
   };
@@ -57,24 +57,30 @@
   const refresh = (provider, post, a) => (provider === 'onedrive' ? od : gd).refresh(post, a);
 
   // ---- file access
-  const fileUrl = (provider, id) => (provider === 'onedrive' ? GRAPH + '/me/drive/items/' + encodeURIComponent(id) + '/content' : GAPI + '/files/' + encodeURIComponent(id) + '?alt=media');
+  // OneDrive items of another drive (shared with me) are addressed as "<driveId>~~<itemId>"
+  const fileUrl = (provider, id) => { if (provider !== 'onedrive') return GAPI + '/files/' + encodeURIComponent(id) + '?alt=media&supportsAllDrives=true'; const k = String(id).indexOf('~~'); return k > 0 ? GRAPH + '/drives/' + encodeURIComponent(id.slice(0, k)) + '/items/' + encodeURIComponent(id.slice(k + 2)) + '/content' : GRAPH + '/me/drive/items/' + encodeURIComponent(id) + '/content'; };
   const hostAllowed = (provider, url) => { let h; try { h = new URL(url).hostname; } catch (e) { return false; } try { return /^https:/.test(url) && PROVIDERS[provider].hosts.indexOf(h) >= 0; } catch (e) { return false; } };
   const safeName = n => String(n || '').replace(/[\/\\]/g, '_');
   // fs adapter for scanner.scan(). Folders are addressed by display path ("Music/Album"); ids are remembered per scan. Duplicate names in one folder get " (2)" so track ids stay unique.
-  function makeFs({ provider, io }) {
+  function makeFs({ provider, io, shared = true }) {
     if (!isProvider(provider)) throw new Error('cloud: unknown provider'); const ids = new Map([['', provider === 'onedrive' ? 'root' : 'root']]), files = new Map();
     const json = r => { if (r.status === 401 || r.status === 403) throw new Error('cloud: đăng nhập bị từ chối hoặc hết hạn (HTTP ' + r.status + ')'); if (r.status === 429) throw new Error('cloud: bị giới hạn tốc độ (HTTP 429), thử lại sau'); if (r.status !== 200) throw new Error('cloud: HTTP ' + r.status); try { return JSON.parse(r.body); } catch (e) { throw new Error('cloud: phản hồi không hợp lệ'); } };
     const uniq = (seen, name) => { let n = safeName(name), k = 2; const m = /^(.*?)(\.[A-Za-z0-9]{1,5})?$/.exec(n), base = m[1], ext = m[2] || ''; while (seen.has(n)) n = base + ' (' + (k++) + ')' + ext; seen.add(n); return n; };
+    const SHARED = 'Được chia sẻ với tôi', SH = '@shared';   /* virtual folder at the root: items other people shared with this account */
+    const sharedHint = e => { if (provider === 'onedrive' && /^cloud: đăng nhập bị từ chối/.test(e.message)) e.message = 'cloud: không đọc được thư mục được chia sẻ (HTTP 403) — hãy đăng nhập lại OneDrive để cấp thêm quyền Files.Read.All'; return e; };
+    const odDrive = id => { const k = String(id).indexOf('~~'); return k > 0 ? id.slice(0, k) : ''; };
     const list = async (dir) => {
-      const id = ids.get(dir); if (!id) throw new Error('cloud: unknown folder'); const out = [], seen = new Set(); let url, guard = 0;
-      if (provider === 'onedrive') url = GRAPH + '/me/drive/' + (id === 'root' ? 'root' : 'items/' + encodeURIComponent(id)) + '/children?$top=200&$select=id,name,size,folder,file,lastModifiedDateTime';
-      else url = GAPI + '/files?' + form({ q: "'" + id + "' in parents and trashed=false", fields: 'nextPageToken,files(id,name,mimeType,size,modifiedTime)', pageSize: 1000, orderBy: 'name' });
+      const id = ids.get(dir); if (!id) throw new Error('cloud: unknown folder'); const out = [], seen = new Set(); let url, guard = 0; const drive = odDrive(id);
+      if (provider === 'onedrive') url = id === SH ? GRAPH + '/me/drive/sharedWithMe?$top=200' : id === 'root' ? GRAPH + '/me/drive/root/children?$top=200&$select=id,name,size,folder,file,lastModifiedDateTime,remoteItem' : drive ? GRAPH + '/drives/' + encodeURIComponent(drive) + '/items/' + encodeURIComponent(id.slice(drive.length + 2)) + '/children?$top=200' : GRAPH + '/me/drive/items/' + encodeURIComponent(id) + '/children?$top=200&$select=id,name,size,folder,file,lastModifiedDateTime,remoteItem';
+      else url = GAPI + '/files?' + form({ q: id === SH ? 'sharedWithMe=true and trashed=false' : "'" + id + "' in parents and trashed=false", fields: 'nextPageToken,files(id,name,mimeType,size,modifiedTime,shortcutDetails)', pageSize: 1000, orderBy: 'name', supportsAllDrives: 'true', includeItemsFromAllDrives: 'true' });
       while (url && guard++ < 200) {
-        const j = json(await io.text({ url, method: 'GET', headers: {}, timeoutMs: 20000 })); let next = '';
-        if (provider === 'onedrive') { for (const e of j.value || []) { const name = uniq(seen, e.name), isDir = !!e.folder; const path = (dir ? dir + '/' : '') + name; if (isDir) ids.set(path, e.id); else files.set(path, { id: e.id, size: e.size || 0 }); out.push({ name, isDir, size: e.size || 0, mtime: e.lastModifiedDateTime ? Math.floor(Date.parse(e.lastModifiedDateTime) / 1000) || 0 : 0, ref: isDir ? undefined : e.id }); } next = j['@odata.nextLink'] || ''; }
-        else { for (const e of j.files || []) { const isDir = e.mimeType === GFOLDER; if (!isDir && /^application\/vnd\.google-apps\./.test(e.mimeType || '')) continue; const name = uniq(seen, e.name), path = (dir ? dir + '/' : '') + name, size = parseInt(e.size, 10) || 0; if (isDir) ids.set(path, e.id); else files.set(path, { id: e.id, size }); out.push({ name, isDir, size, mtime: e.modifiedTime ? Math.floor(Date.parse(e.modifiedTime) / 1000) || 0 : 0, ref: isDir ? undefined : e.id }); } next = j.nextPageToken ? url.replace(/&pageToken=[^&]*/, '') + '&pageToken=' + encodeURIComponent(j.nextPageToken) : ''; }
+        let j; try { j = json(await io.text({ url, method: 'GET', headers: {}, timeoutMs: 20000 })); } catch (e) { throw id === SH ? sharedHint(e) : e; } let next = '';
+        if (provider === 'onedrive') { for (const e of j.value || []) { const r = e.remoteItem || e, d = e.remoteItem ? (r.parentReference && r.parentReference.driveId) || '' : drive, rid = d ? d + '~~' + r.id : r.id, isDir = !!r.folder; if (r.package) continue; const name = uniq(seen, e.name || r.name), path = (dir ? dir + '/' : '') + name, size = r.size || 0;
+            if (isDir) ids.set(path, rid); else files.set(path, { id: rid, size }); const lm = r.lastModifiedDateTime || e.lastModifiedDateTime; out.push({ name, isDir, size, mtime: lm ? Math.floor(Date.parse(lm) / 1000) || 0 : 0, ref: isDir ? undefined : rid }); } next = j['@odata.nextLink'] || ''; }
+        else { for (let e of j.files || []) { if (e.mimeType === GSHORT && e.shortcutDetails && e.shortcutDetails.targetMimeType === GFOLDER) e = { id: e.shortcutDetails.targetId, name: e.name, mimeType: GFOLDER }; const isDir = e.mimeType === GFOLDER; if (!isDir && /^application\/vnd\.google-apps\./.test(e.mimeType || '')) continue; const name = uniq(seen, e.name), path = (dir ? dir + '/' : '') + name, size = parseInt(e.size, 10) || 0; if (isDir) ids.set(path, e.id); else files.set(path, { id: e.id, size }); out.push({ name, isDir, size, mtime: e.modifiedTime ? Math.floor(Date.parse(e.modifiedTime) / 1000) || 0 : 0, ref: isDir ? undefined : e.id }); } next = j.nextPageToken ? url.replace(/&pageToken=[^&]*/, '') + '&pageToken=' + encodeURIComponent(j.nextPageToken) : ''; }
         url = next; if (url && !hostAllowed(provider, url)) throw new Error('cloud: nextLink ngoài máy chủ cho phép');
       }
+      if (dir === '' && shared) { const name = uniq(seen, SHARED); ids.set(name, SH); out.push({ name, isDir: true, size: 0, mtime: 0 }); }
       return out;
     };
     const open = async (path) => { const f = files.get(path); if (!f) throw new Error('cloud: unknown file'); const url = fileUrl(provider, f.id), size = f.size;

@@ -5,7 +5,7 @@
   const btn = (key, label, fn, o = {}) => h('div', { class: 'f btn' + (o.primary ? ' primary' : '') + (o.small ? ' small' : ''), 'data-key': key, ...(o.first ? { 'data-first': '' } : {}), onclick: fn }, label);
   const row = (a, b) => h('div', { class: 'row' }, h('span', { text: a }), h('span', { class: 'dim', text: b }));
   const GROUPS = [['general', 'Chung', 'Trang khởi động, bước tua'], ['library', 'Thư viện', 'Nguồn, lịch sử nghe'], ['playback', 'Phát nhạc', 'Loa mặc định, hàng đợi'], ['network', 'Mạng', 'Loa, máy chủ nhạc'], ['appearance', 'Giao diện', 'Chống lưu ảnh OLED'], ['updates', 'Cập nhật', 'Kiểm tra bản mới'], ['diag', 'Chẩn đoán', 'Nhật ký lỗi, kiểm tra mạng'], ['about', 'Giới thiệu', 'KutitPlay, phiên bản']];
-  const TITLES = Object.fromEntries(GROUPS.map(g => [g[0], g[1]])); TITLES.log = 'Nhật ký lỗi';
+  const TITLES = Object.fromEntries(GROUPS.map(g => [g[0], g[1]])); TITLES.log = 'Nhật ký lỗi'; TITLES.hidden = 'Mục đã ẩn';
   const START_LABEL = { home: 'Trang chủ', lib: 'Thư viện', lists: 'Danh sách phát', np: 'Đang phát', spk: 'Loa', last: 'Màn hình lần trước' };
   const cyc = (arr, cur) => arr[(arr.indexOf(cur) + 1) % arr.length];
   const hms = t => { const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ':' + String(d.getSeconds()).padStart(2, '0'); };
@@ -15,10 +15,10 @@
 
   function render(c, ui) {
     if (S.view === 'home') return h('div', {}, h('h1', { text: 'Cài đặt' }), h('div', { class: 'list' }, GROUPS.map(([k, t, d], i) => h('div', { class: 'f row', 'data-key': 'grp:' + k, ...(i === 0 ? { 'data-first': '' } : {}), onclick: () => go(ui, k, FIRST[k]) }, h('span', { text: t }), h('span', { class: 'dim', style: 'font-size:22px', text: d })))));
-    const body = { general, library, playback, network, appearance, updates, diag, about, log: logPage }[S.view](c, ui);
+    const body = { general, library, playback, network, appearance, updates, diag, about, log: logPage, hidden }[S.view](c, ui);
     return h('div', {}, h('h1', { text: TITLES[S.view] }), body, h('div', { class: 'mt' }, btn('setback', '← Cài đặt', () => back(ui))));
   }
-  function back(ui) { if (S.view === 'home') return false; const from = S.view; S.view = from === 'log' ? 'diag' : 'home'; ui.refresh(from === 'log' ? 'grp:diag' : 'grp:' + from); return true; }
+  function back(ui) { if (S.view === 'home') return false; const from = S.view; S.view = from === 'log' ? 'diag' : from === 'hidden' ? 'library' : 'home'; ui.refresh(from === 'log' ? 'grp:diag' : from === 'hidden' ? 'hiddenbtn' : 'grp:' + from); return true; }
 
   function general(c, ui) {
     const st = c.settings; return h('div', {}, h('div', { class: 'row' }, h('span', { text: 'Màn hình khi mở ứng dụng' }), h('span', {}, btn('startpage', START_LABEL[st.get('startPage')], () => { st.set('startPage', cyc(self.G2P.settings.START, st.get('startPage'))); ui.refresh('startpage'); }, { small: true, first: true }))),
@@ -32,6 +32,7 @@
     return h('div', {}, row('Số bài trong thư viện', String(c.lib.size)), row('Nguồn mạng đã thêm', String(n)), row('Nghe hôm nay / 7 ngày / tổng', fmtMs(hb.todayMs) + ' / ' + fmtMs(hb.weekMs) + ' / ' + fmtMs(hb.totalMs)),
       c.lib.topArtists(3).length ? h('div', { class: 'dim', text: 'Nghệ sĩ nghe nhiều: ' + c.lib.topArtists(3).map(a => a.name + ' (' + a.plays + ')').join(', ') }) : null,
       h('div', { class: 'row' }, h('span', { text: 'Ẩn nhạc từ ổ USB đã rút khỏi thư viện' }), h('span', {}, btn('hideoff', c.settings.get('hideOffline') ? 'Bật' : 'Tắt', () => { c.settings.set('hideOffline', !c.settings.get('hideOffline')); c.applyHidden(); ui.refresh('hideoff'); }, { small: true }))),
+      h('div', { class: 'mt' }, btn('hiddenbtn', 'Mục đã ẩn (' + (c.lib.hideT.size + c.lib.hideF.length) + ')', () => go(ui, 'hidden', 'unhall'), { small: true })),
       h('div', { class: 'mt' }, btn('clrhist', 'Xóa lịch sử nghe', () => ui.confirm('Xóa lịch sử nghe?', 'Xóa danh sách gần đây, số lần nghe và thời gian nghe. Yêu thích và danh sách phát giữ nguyên.', () => { c.lib.clearHistory(); c.lib.saveUser(); c.toast('Đã xóa lịch sử nghe'); }), { first: true })),
       h('div', { class: 'dim mt', text: c.storeInfo().backend === 'indexeddb' ? 'Chỉ mục lưu trong IndexedDB của ứng dụng (≈64 MB: hàng chục nghìn bài, tới 40.000 bài mạng mỗi nguồn). Quản lý nguồn ở mục Nguồn.' : 'Chỉ mục lưu trong bộ nhớ ứng dụng (≈4,5 MB: khoảng 9.000 bài mạng hoặc 16.000 bài USB). Quản lý nguồn ở mục Nguồn.' }));
   }
@@ -105,6 +106,13 @@
     return sv.items.slice().reverse().filter(x => rank[x.sev] <= lim).map((x, i) => ({ key: 'sv:' + i, label: (x.t ? hms(x.t) + '  ' : '') + '[' + x.src + '] ' + x.text, sub: SEV_L[x.sev], right: '', ok: () => ui.info(SEV_L[x.sev] + ' · ' + x.src, x.text) }));
   }
   function logView(c, ui) { return { rows: logRows(c, ui), empty: S.logSrc === 'service' ? (S.svc && S.svc.state === 'loading' ? 'Đang đọc nhật ký service…' : S.svc && S.svc.r && !S.svc.r.ok ? S.svc.r.error : 'Không có mục nào ở mức này.') : 'Không có mục nào ở mức này (chọn "Tất cả" để xem cả thông tin).' }; }
+  // Tracks and folders the user hid from the library (poor quality, shared by others...). OK on a row brings it back.
+  function hidden(c, ui) {
+    const it = c.lib.hiddenItems(), srcName = x => (self.G2P.libui && self.G2P.libui.srcName ? self.G2P.libui.srcName(x) : x);
+    const rows = [...it.folders.map(f => h('div', { class: 'f row', 'data-key': 'unhf:' + f.src + ':' + f.dir, onclick: () => { c.unhideFolderPath(f.src, f.dir); ui.refresh('unhall'); } }, h('span', { text: '▸ ' + f.dir + ' — ' + srcName(f.src) }), h('span', { class: 'dim', text: f.tracks + ' bài · Bỏ ẩn' }))),
+      ...it.tracks.map(t => h('div', { class: 'f row', 'data-key': 'unht:' + t.id, onclick: () => { c.unhideTrackItem(t.id); ui.refresh('unhall'); } }, h('span', { text: t.title + (t.artist ? ' — ' + t.artist : '') }), h('span', { class: 'dim', text: 'Bỏ ẩn' })))];
+    return h('div', {}, h('div', { class: 'mt' }, btn('unhall', 'Bỏ ẩn tất cả', () => { c.unhideEverything(); ui.refresh('unhall'); }, { first: true })), rows.length ? h('div', { class: 'list mt' }, rows.slice(0, 60)) : h('div', { class: 'dim mt', text: 'Chưa ẩn bài hay thư mục nào.' }), rows.length > 60 ? h('div', { class: 'dim', text: 'Còn ' + (rows.length - 60) + ' mục nữa (bấm "Bỏ ẩn tất cả" để hiện lại hết).' }) : null);
+  }
   function logPage(c, ui) {
     const sevL = { warn: 'Lỗi + cảnh báo', all: 'Tất cả', error: 'Chỉ lỗi' };
     return h('div', {}, h('div', { class: 'ctl' }, btn('logsev', 'Mức: ' + sevL[S.logSev], () => { S.logSev = cyc(['warn', 'all', 'error'], S.logSev); S.log.offset = 0; ui.refresh('logsev'); }, { small: true, first: true }), btn('logsrc', 'Nguồn: ' + (S.logSrc === 'app' ? 'Ứng dụng' : 'Service nền'), () => { S.logSrc = S.logSrc === 'app' ? 'service' : 'app'; S.log.offset = 0; if (S.logSrc === 'service') loadSvc(c, ui); else ui.refresh('logsrc'); }, { small: true }),

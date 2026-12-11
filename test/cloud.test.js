@@ -48,14 +48,14 @@ test('Google pairing: wrong code is rejected, right pasted URL exchanges with PK
   const res = (await call(cl, 'api', 'GET', '/api/cloud/pair/' + tok)).o.result; assert.deepEqual([res.refreshToken, res.who, res.clientSecret], ['RT-G-1xxxx', 'g@example.com', 'SECRET-123456']);
   cl.register({ id: 'acc1', provider: 'gdrive', clientId: res.clientId, clientSecret: res.clientSecret, refreshToken: res.refreshToken });
   const io = { text: async r => { const x = await cl.fetchFor('acc1', r); return { status: x.status, body: x.body }; }, bytes: async r => { const x = await cl.fetchFor('acc1', Object.assign({ bytes: true }, r)); return { status: x.status, bytes: new Uint8Array(Buffer.from(x.b64, 'base64')) }; } };
-  const fs = C.makeFs({ provider: 'gdrive', io }); const root = await fs.list(''); assert.deepEqual(root.map(e => e.name + (e.isDir ? '/' : '')), ['Albums/', 'x.m4a'], 'native Google docs skipped, 2nd page followed'); assert.equal((await fs.list('Albums'))[0].name, 'y.ogg');
+  const fs = C.makeFs({ provider: 'gdrive', io, shared: false }); const root = await fs.list(''); assert.deepEqual(root.map(e => e.name + (e.isDir ? '/' : '')), ['Albums/', 'x.m4a'], 'native Google docs skipped, 2nd page followed'); assert.equal((await fs.list('Albums'))[0].name, 'y.ogg');
   const f1 = await fs.open('x.m4a'); const b = await f1.read(10, 5); assert.equal(b.length, 5); assert.equal(b[0], ('T'.charCodeAt(0) + 10) & 255, 'bytes are the requested range');
   await assert.rejects(() => cl.fetchFor('acc1', { url: 'https://evil.example.com/steal' }), /không được phép/); await assert.rejects(() => cl.fetchFor('nope', { url: 'https://www.googleapis.com/x' }), /chưa đăng ký/);
 });
 test('OneDrive fs: listing with duplicate names, ids as refs, ranged read follows the redirect WITHOUT leaking the token to the download host', async () => {
   const w = world(), cl = mk(w); cl.register({ id: 'od1', provider: 'onedrive', clientId: '11111111-2222-3333-4444-555555555555', refreshToken: 'RT-OD-1xxxx' });
   const io = { text: async r => { const x = await cl.fetchFor('od1', r); return { status: x.status, body: x.body }; }, bytes: async r => { const x = await cl.fetchFor('od1', Object.assign({ bytes: true }, r)); return { status: x.status, bytes: new Uint8Array(Buffer.from(x.b64, 'base64')) }; } };
-  const fs = C.makeFs({ provider: 'onedrive', io }); const root = await fs.list(''); assert.deepEqual(root.map(e => e.name), ['Music', 'a.flac', 'a (2).flac'.replace('a (2)', 'a (2)')]); assert.equal(root[1].ref, 'T1'); assert.equal(root[2].mtime, Math.floor(Date.parse('2024-01-02T03:04:05Z') / 1000));
+  const fs = C.makeFs({ provider: 'onedrive', io, shared: false }); const root = await fs.list(''); assert.deepEqual(root.map(e => e.name), ['Music', 'a.flac', 'a (2).flac'.replace('a (2)', 'a (2)')]); assert.equal(root[1].ref, 'T1'); assert.equal(root[2].mtime, Math.floor(Date.parse('2024-01-02T03:04:05Z') / 1000));
   assert.equal((await fs.list('Music'))[0].name, 'b.mp3'); const f = await fs.open('a (2).flac'); assert.equal(f.size, 50); const b = await f.read(0, 8); assert.equal(b.length, 8);
   assert.ok(w.calls.some(c => c.url.startsWith('https://dl.example.net/')) && !w.calls.some(c => c.url.startsWith('https://dl.example.net/') && c.headers.Authorization));
   await assert.rejects(() => fs.list('No/Such'), /unknown folder/);
@@ -111,4 +111,25 @@ test('cloud cover: the embedded picture range of a cloud file is served to the U
   const ok = await rq('GET', '/api/cover?cloud=od1&ref=IMG123&start=100&len=64'); assert.equal(ok.code, 200); assert.equal(ok.h['content-type'], 'image/png'); assert.equal(ok.body.length, 64); assert.equal(ok.body[1], 0x50);
   assert.equal((await rq('GET', '/api/cover?cloud=od1&ref=IMG123&start=200&len=64')).code, 404, 'not an image'); assert.equal((await rq('GET', '/api/cover?cloud=nope&ref=IMG123&start=100&len=64')).code, 404); assert.equal((await rq('GET', '/api/cover?cloud=od1&ref=../x&start=100&len=64')).code, 404); assert.equal((await rq('GET', '/api/cover?cloud=od1&ref=IMG123&start=100&len=999999999')).code, 400);
   svc.close();
+});
+
+test('shared with me: Drive (sharedWithMe, folder shortcuts, all-drives flags) and OneDrive (sharedWithMe + remoteItem, driveId~~itemId refs and URLs)', async () => {
+  const urls = []; const gio = { text: async r => { urls.push(r.url); const u = decodeURIComponent(r.url);
+    if (u.includes('sharedWithMe=true')) return { status: 200, body: JSON.stringify({ files: [{ id: 'SHAREDFOLDER1', name: 'Nhạc bạn bè', mimeType: 'application/vnd.google-apps.folder' }, { id: 'SHAREDFILE1', name: 'solo.flac', mimeType: 'audio/flac', size: '100' }, { id: 'SCUT123', name: 'Link', mimeType: 'application/vnd.google-apps.shortcut', shortcutDetails: { targetId: 'TARGETFOLDER', targetMimeType: 'application/vnd.google-apps.folder' } }] }) };
+    if (u.includes("'SHAREDFOLDER1' in parents")) return { status: 200, body: JSON.stringify({ files: [{ id: 'INNER123', name: 'in.mp3', mimeType: 'audio/mpeg', size: '5' }] }) };
+    return { status: 200, body: JSON.stringify({ files: [] }) }; }, bytes: async () => ({ status: 206, bytes: new Uint8Array(1) }) };
+  const g = C.makeFs({ provider: 'gdrive', io: gio }); const root = await g.list(''); assert.deepEqual(root.map(e => e.name), ['Được chia sẻ với tôi']);
+  const sh = await g.list('Được chia sẻ với tôi'); assert.deepEqual(sh.map(e => e.name + (e.isDir ? '/' : '')), ['Nhạc bạn bè/', 'solo.flac', 'Link/']); assert.equal(sh[1].ref, 'SHAREDFILE1');
+  assert.equal((await g.list('Được chia sẻ với tôi/Nhạc bạn bè'))[0].ref, 'INNER123'); assert.ok(urls.every(u => /supportsAllDrives=true/.test(u) && /includeItemsFromAllDrives=true/.test(u)));
+  assert.equal((await C.makeFs({ provider: 'gdrive', io: gio, shared: false }).list('')).length, 0);
+  const odio = { text: async r => { const u = r.url; if (u.endsWith('/me/drive/root/children?$top=200&$select=id,name,size,folder,file,lastModifiedDateTime,remoteItem')) return { status: 200, body: JSON.stringify({ value: [{ id: 'A1', name: 'Own', folder: {} }, { id: 'SC1', name: 'Shortcut', remoteItem: { id: 'RID1', folder: {}, parentReference: { driveId: 'DRV9' } } }] }) };
+    if (u.includes('/me/drive/sharedWithMe')) return { status: 200, body: JSON.stringify({ value: [{ id: 'X', name: 'Album chung', remoteItem: { id: 'RF1', folder: {}, parentReference: { driveId: 'b!Drv-1' } } }, { id: 'Y', name: 'one.mp3', remoteItem: { id: 'RF2', file: {}, size: 7, parentReference: { driveId: 'b!Drv-1' } } }] }) };
+    if (u.includes('/drives/b!Drv-1/items/RF1/children')) return { status: 200, body: JSON.stringify({ value: [{ id: 'C1', name: 'c.flac', file: {}, size: 9 }] }) };
+    if (u.includes('/drives/DRV9/items/RID1/children')) return { status: 200, body: JSON.stringify({ value: [] }) };
+    return { status: 404, body: '{}' }; } };
+  const o = C.makeFs({ provider: 'onedrive', io: odio }); assert.deepEqual((await o.list('')).map(e => e.name), ['Own', 'Shortcut', 'Được chia sẻ với tôi']);
+  assert.deepEqual(await o.list('Shortcut'), []); const osh = await o.list('Được chia sẻ với tôi'); assert.deepEqual(osh.map(e => e.name), ['Album chung', 'one.mp3']); assert.equal(osh[1].ref, 'b!Drv-1~~RF2');
+  const inner = await o.list('Được chia sẻ với tôi/Album chung'); assert.equal(inner[0].ref, 'b!Drv-1~~C1');
+  assert.equal(C.fileUrl('onedrive', 'b!Drv-1~~C1'), 'https://graph.microsoft.com/v1.0/drives/b!Drv-1/items/C1/content'); assert.equal(C.fileUrl('onedrive', 'T1'), 'https://graph.microsoft.com/v1.0/me/drive/items/T1/content'); assert.ok(C.hostAllowed('onedrive', C.fileUrl('onedrive', 'd~~i')));
+  const denied = C.makeFs({ provider: 'onedrive', io: { text: async r => (r.url.includes('sharedWithMe') ? { status: 403, body: '{}' } : odio.text(r)) } }); await denied.list(''); await assert.rejects(() => denied.list('Được chia sẻ với tôi'), /Files\.Read\.All/);
 });

@@ -110,3 +110,15 @@ test('habits: listening time per local day (today, last 7 days, total), pruned t
   lib.clearHistory(); assert.deepEqual(lib.days, {}); assert.equal(lib.habits().weekMs, 0);
   const old = mem(); old.setItem('g2p.library.v1', JSON.stringify({ version: 1, tracks: [] })); old.setItem('g2p.library.user.v1', JSON.stringify({ version: 1, favs: [], recent: [], plays: {} })); assert.deepEqual(new Library(old).days, {});   // data written before habits existed still loads
 });
+test('hide tracks and folders: filtered from every view, survive save/load and a rescan, reversible, renameSource follows', () => {
+  const mem = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, v) }; }; const st = mem(); const L = new Library(st);
+  const add = (src, path, title) => L.upsert({ src, path, name: path.split('/').pop(), title, artist: 'A', album: path.split('/')[0], format: 'flac', size: 1 });
+  const a = add('cloud:x', 'Shared/Bad/1.flac', 'one'), b = add('cloud:x', 'Shared/Bad/Sub/2.flac', 'two'), c = add('cloud:x', 'Shared/Good/3.flac', 'three'), d = add('cloud:x', 'Mine/4.flac', 'four');
+  assert.equal(L.all().length, 4); assert.equal(L.hideFolder('cloud:x', 'Shared/Bad/'), true); assert.equal(L.hideFolder('cloud:x', 'Shared/Bad'), false); assert.deepEqual(L.all().map(t => t.title).sort(), ['four', 'three']);
+  assert.equal(L.hideTrack(c.id), true); assert.equal(L.hideTrack(c.id), false); assert.equal(L.hideTrack('nope'), false); assert.deepEqual(L.all().map(t => t.title), ['four']); assert.equal(L.search('one').length, 0); assert.equal(L.tracksUnder('cloud:x', 'Shared').length, 0);
+  assert.equal(L.size, 4, 'index still holds everything'); const hi = L.hiddenItems(); assert.deepEqual([hi.tracks.map(t => t.title), hi.folders.map(f => [f.dir, f.tracks])], [['three'], [['Shared/Bad', 2]]]);
+  L.save(); L.saveUser(); const L2 = new Library(st); L2.load(); assert.deepEqual(L2.all().map(t => t.title), ['four']);
+  add('cloud:x', 'Shared/Bad/1.flac', 'one'); assert.deepEqual(L.all().map(t => t.title), ['four'], 'a rescan does not unhide');
+  assert.equal(L.unhideTrack(c.id), true); assert.equal(L.unhideFolder('cloud:x', 'Shared/Bad'), true); assert.equal(L.all().length, 4); L.hideFolder('cloud:x', 'Mine'); L.hideTrack(a.id); assert.equal(L.unhideAll(), 2); assert.equal(L.all().length, 4);
+  L.hideFolder('cloud:x', 'Mine'); L.renameSource('cloud:x', 'cloud:y'); assert.deepEqual(L.hideF, [['cloud:y', 'Mine']]); assert.equal(L.all().length, 3);
+});
