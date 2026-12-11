@@ -31,9 +31,9 @@
     },
     // ---- hide tracks / folders (kept in the index; see Library.hideTrack)
     _folderOf(t) { const p = String(t.path || ''), i = p.lastIndexOf('/'); return i > 0 ? p.slice(0, i) : ''; },
-    hideTrackItem(t) { if (!t) return false; const ok = this.lib.hideTrack(t.id); this.lib.saveUser(); this._emit(); this.toast(ok ? 'Đã ẩn bài. Bỏ ẩn ở Cài đặt → Thư viện → Mục đã ẩn.' : 'Bài này đã được ẩn', 6000); return ok; },
+    hideTrackItem(t) { if (!t) return false; const ok = this.lib.hideTrack(t.id); this.lib.saveUser(); this._emit(); this.toast(ok ? 'Đã ẩn bài. Hiện lại ở Cài đặt → Thư viện → Bài và thư mục đã ẩn.' : 'Bài này đã được ẩn', 6000); return ok; },
     hideFolderOf(t) { if (!t) return false; const dir = this._folderOf(t); if (!dir) { this.toast('Bài nằm ở thư mục gốc: hãy ẩn riêng bài này'); return false; } return this.hideFolderPath(t.src, dir); },
-    hideFolderPath(src, dir) { const ok = this.lib.hideFolder(src, dir); this.lib.saveUser(); this._emit(); this.toast(ok ? 'Đã ẩn thư mục. Bỏ ẩn ở Cài đặt → Thư viện → Mục đã ẩn.' : 'Thư mục này đã được ẩn', 6000); return ok; },
+    hideFolderPath(src, dir) { const ok = this.lib.hideFolder(src, dir); this.lib.saveUser(); this._emit(); this.toast(ok ? 'Đã ẩn thư mục. Hiện lại ở Cài đặt → Thư viện → Bài và thư mục đã ẩn.' : 'Thư mục này đã được ẩn', 6000); return ok; },
     unhideTrackItem(id) { this.lib.unhideTrack(id); this.lib.saveUser(); this._emit(); },
     unhideFolderPath(src, dir) { this.lib.unhideFolder(src, dir); this.lib.saveUser(); this._emit(); },
     unhideEverything() { const n = this.lib.unhideAll(); this.lib.saveUser(); this._emit(); this.toast(n ? 'Đã bỏ ẩn ' + n + ' mục' : 'Không có mục nào bị ẩn'); },

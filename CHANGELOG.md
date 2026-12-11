@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.2.3 — xác nhận khi ẩn, con trỏ mặc định ở "Đóng", hiện lại mục đã ẩn
+- **Mọi nút "Ẩn bài này" / "Ẩn thư mục chứa bài"** (kết quả phổ tần, Chi tiết, menu bài) giờ hỏi xác nhận; con trỏ mặc định ở **"Hủy"**. Nút "Ẩn thư mục" ở đầu thư mục vẫn có hộp xác nhận.
+- **Cửa sổ phổ tần:** con trỏ mặc định ở nút **"Đóng"**.
+- **Hiện lại:** Cài đặt → Thư viện → "Bài và thư mục đã ẩn — hiện lại (N)": bấm một dòng để hiện lại bài/thư mục đó, hoặc "Hiện lại tất cả".
+
 ## 2.2.2 — màu phổ tần đúng bảng màu Spek, sửa nút "Đóng" bị khuất
 - Spectrogram dùng đúng **bảng màu "spectrum" của Spek** (công thức của SoX: đen → xanh/tím → đỏ → cam → vàng → trắng) trên thang -120…0 dBFS.
 - Cửa sổ phổ tần: các nút ("Ẩn bài này", "Ẩn thư mục chứa bài", "Đóng") xếp **một hàng** dưới hình, hình nhỏ lại (760 px) nên "Đóng" không còn bị khuất.
