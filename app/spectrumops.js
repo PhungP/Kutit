@@ -25,8 +25,8 @@
         const ctx = new Ctx(1, 2, Math.min(96000, Math.max(22050, t.sr || 44100))), ab = got.bytes.buffer.slice(got.bytes.byteOffset, got.bytes.byteOffset + got.bytes.length);
         const buf = await new Promise((ok, no) => { const p = ctx.decodeAudioData(ab, ok, no); if (p && p.catch) p.catch(no); });
         const ch = buf.numberOfChannels, mono = new Float32Array(buf.length), d0 = buf.getChannelData(0); if (ch > 1) { const d1 = buf.getChannelData(1); for (let i = 0; i < mono.length; i++) mono[i] = (d0[i] + d1[i]) / 2; } else mono.set(d0);
-        await new Promise(r => setTimeout(r, 0)); const res = S.analyze(mono, buf.sampleRate), verdict = S.judge(res, t);
-        return { ok: true, res, verdict, truncated: got.truncated, mb: Math.round(got.bytes.length / 104857.6) / 10, secs: Math.round(buf.length / buf.sampleRate) };
+        await new Promise(r => setTimeout(r, 0)); const res = S.analyze(mono, buf.sampleRate), verdict = S.judge(res, t), gram = S.spectrogram(mono, buf.sampleRate);
+        return { ok: true, res, verdict, gram, truncated: got.truncated, mb: Math.round(got.bytes.length / 104857.6) / 10, secs: Math.round(buf.length / buf.sampleRate) };
       } catch (e) { return { ok: false, error: String(e && e.message || e || 'lỗi giải mã') }; }
     },
     // ---- hide tracks / folders (kept in the index; see Library.hideTrack)

@@ -38,6 +38,19 @@
     if (conclusive && range >= 25) { const thr = floor + Math.max(10, range * 0.15); cutoff = 0; for (let b = BANDS - 1; b >= 3; b--) { if ((bands[b] + bands[b - 1] + bands[b - 2] + bands[b - 3]) / 4 > thr) { cutoff = (b + 1) * step; break; } } if (cutoff >= nyq * 0.96) cutoff = nyq; }
     return { ok: true, sr, nyquist: nyq, step, bands, cutoffHz: Math.round(cutoff), signalDb: Math.round(sig), floorDb: Math.round(floor), windows: used, conclusive };
   }
+  // Spek-style spectrogram: `cols` time slices spread over the samples, `rows` frequency rows (row 0 = 0 Hz), 0..255 = -120..0 dBFS (strongest bin of each row).
+  const WINS = {};
+  const hann = n => WINS[n] || (WINS[n] = (() => { const w = new Float32Array(n); for (let i = 0; i < n; i++) w[i] = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (n - 1)); return w; })());
+  function spectrogram(samples, sr, opt) {
+    opt = opt || {}; const n = opt.n || 2048, cols = opt.cols || 480, rows = opt.rows || 256; if (!samples || samples.length < n * 2 || !(sr >= 8000)) return null;
+    const w = hann(n); let ws = 0; for (let i = 0; i < n; i++) ws += w[i]; const k2 = (ws / 2) * (ws / 2), re = new Float64Array(n), im = new Float64Array(n), data = new Uint8Array(cols * rows), hop = (samples.length - n) / Math.max(1, cols - 1), half = n / 2;
+    for (let c = 0; c < cols; c++) {
+      const pos = Math.floor(c * hop); for (let i = 0; i < n; i++) { re[i] = samples[pos + i] * w[i]; im[i] = 0; } fft(re, im);
+      for (let r = 0; r < rows; r++) { let m = 0; const k0 = Math.floor((r * half) / rows), k1 = Math.max(k0 + 1, Math.floor(((r + 1) * half) / rows)); for (let k = k0; k < k1; k++) { const p = re[k] * re[k] + im[k] * im[k]; if (p > m) m = p; }
+        const db = 10 * Math.log10(Math.max(m / k2, 1e-14)); data[c * rows + r] = Math.max(0, Math.min(255, Math.round(((db + 120) / 120) * 255))); }
+    }
+    return { cols, rows, data, nyquist: sr / 2, secs: samples.length / sr, minDb: -120, maxDb: 0 };
+  }
   // r: result of analyze(); t: {fmt, sr, kbps}. -> {level:'good'|'fair'|'low'|'poor'|'unknown', lossless, fake, upsampled}
   // good: content reaches ~20 kHz or the Nyquist limit; fair: 18-20 kHz (good lossy / old master); low: 15-18 kHz (typical 128-160 kbps MP3, or lossy converted to lossless); poor: below 15 kHz.
   const LOSSLESS = ['flac', 'wav', 'aiff', 'aif', 'alac', 'ape', 'wv'];
@@ -47,6 +60,6 @@
     const full = c >= r.nyquist * 0.96 || c >= 19500; const level = full ? 'good' : c >= 18000 ? 'fair' : c >= 15000 ? 'low' : 'poor';
     return { level, lossless, fake: lossless && c < 18000, upsampled: lossless && r.sr > 48000 && c < 23000 && c < r.nyquist * 0.5 + 1 };
   }
-  const S = { analyze, judge, fft, N, BANDS };
+  const S = { analyze, spectrogram, judge, fft, N, BANDS };
   if (typeof module !== 'undefined' && module.exports) module.exports = S; else (self.G2P = self.G2P || {}).spectrum = S;
 })();

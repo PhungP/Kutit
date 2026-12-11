@@ -14,3 +14,8 @@ test('judge: lossless that stops at 16 kHz is flagged fake; lossy 128k is "low" 
   assert.deepEqual([S.judge(r16, { fmt: 'flac' }).level, S.judge(r16, { fmt: 'flac' }).fake, S.judge(r16, { fmt: 'mp3' }).fake, S.judge(r16, { fmt: 'mp3' }).level], ['low', true, false, 'low']); assert.equal(S.judge(r21, { fmt: 'flac' }).level, 'good'); assert.equal(S.judge(r21, { fmt: 'flac' }).fake, false);
   const hi = S.analyze(sig(96000, 3, 21800, 3), 96000); assert.equal(S.judge(hi, { fmt: 'flac' }).upsampled, true); assert.equal(S.judge(null, {}).level, 'unknown');
 });
+test('spectrogram: a 5 kHz tone sits in the matching row in every column; short input is null', () => {
+  const sr = 44100, n = sr * 2, x = new Float32Array(n); for (let i = 0; i < n; i++) x[i] = 0.5 * Math.sin((2 * Math.PI * 5000 * i) / sr); const g = S.spectrogram(x, sr, { cols: 40, rows: 128 });
+  assert.deepEqual([g.cols, g.rows, g.data.length], [40, 128, 5120]); const want = Math.round((5000 / (sr / 2)) * 128); for (const c of [0, 20, 39]) { let best = 0; for (let r = 1; r < 128; r++) if (g.data[c * 128 + r] > g.data[c * 128 + best]) best = r; assert.ok(Math.abs(best - want) <= 2, 'row ' + best + ' vs ' + want); assert.ok(g.data[c * 128 + best] > 200); }
+  assert.equal(S.spectrogram(new Float32Array(100), sr), null);
+});
