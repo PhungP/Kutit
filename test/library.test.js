@@ -122,3 +122,21 @@ test('hide tracks and folders: filtered from every view, survive save/load and a
   assert.equal(L.unhideTrack(c.id), true); assert.equal(L.unhideFolder('cloud:x', 'Shared/Bad'), true); assert.equal(L.all().length, 4); L.hideFolder('cloud:x', 'Mine'); L.hideTrack(a.id); assert.equal(L.unhideAll(), 2); assert.equal(L.all().length, 4);
   L.hideFolder('cloud:x', 'Mine'); L.renameSource('cloud:x', 'cloud:y'); assert.deepEqual(L.hideF, [['cloud:y', 'Mine']]); assert.equal(L.all().length, 3);
 });
+
+test('lazy cloud browsing: bare records show only in folder views, listing replaces vanished files', () => {
+  const st = mem(), L = new Library(st);
+  L.upsert({ src: 'usb:a', path: 'x/Real.flac', title: 'Real', album: 'Al', artist: 'Ar' });
+  L.upsertLazy({ src: 'cloud:1', path: 'Music/one.flac', name: 'one.flac', title: 'one', format: 'flac', size: 5, ref: 'r1' });
+  L.upsertLazy({ src: 'cloud:1', path: 'Music/two.flac', name: 'two.flac', title: 'two', format: 'flac', size: 6, ref: 'r2' });
+  L.setLazyDirs('cloud:1', 'Music', ['Sub'], L.tracksUnder('cloud:1', 'Music').map(t => t.id));
+  assert.equal(L.all().length, 1, 'songs/albums/artists ignore lazy records');
+  assert.equal(L.albums().length, 1);
+  const R = L.folderChildren('cloud:1', 'Music');
+  assert.deepEqual(R.dirs.map(d => d.name), ['Sub']); assert.equal(R.tracks.length, 2);
+  assert.deepEqual(L.folderChildren(undefined, '', undefined, ['cloud:1', 'cloud:2']).dirs.map(d => d.name).sort(), ['cloud:1', 'cloud:2', 'usb:a']);
+  const keep = L.tracksUnder('cloud:1', 'Music')[0].id; L.setLazyDirs('cloud:1', 'Music', [], [keep]);
+  assert.equal(L.tracksUnder('cloud:1', 'Music').length, 1, 'a file that vanished from the listing is dropped');
+  L.upsert({ src: 'cloud:1', path: 'Music/one.flac', title: 'Tagged', album: 'Z', size: 5 }); const again = L.upsertLazy({ src: 'cloud:1', path: 'Music/one.flac', name: 'one.flac', title: 'one', size: 5 });
+  assert.equal(again.title, 'Tagged', 'a scanned (tagged) record is not overwritten by a listing');
+  L.save(); const L2 = new Library(st); assert.equal(L2.all().length, 2); assert.ok(L2.tracksUnder('cloud:1', 'Music').length === 1);
+});

@@ -874,7 +874,9 @@
   "Hiện lại tất cả",
   "Còn {0} mục nữa (bấm \"Hiện lại tất cả\" để hiện hết).",
   "Bài và thư mục đã ẩn — hiện lại ({0})",
-  "Bài và thư mục đã ẩn"
+  "Bài và thư mục đã ẩn",
+  "Đang đọc thư mục…",
+  "Không đọc được thư mục: {0}"
  ],
  "examples": {
   "✔ {0}": "✔ Loa báo ĐANG PHÁT (vị trí 3 s)",

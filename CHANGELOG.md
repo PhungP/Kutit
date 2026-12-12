@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.2.4 — duyệt thư mục đám mây kiểu lười, báo lỗi Drive rõ hơn
+- **Google Drive / OneDrive: không quét cả cây nữa.** Mở Thư viện → Thư mục → nguồn đám mây: chỉ đọc đúng thư mục bạn mở (kèm "Làm mới"); bài hiện theo tên tệp và phát được ngay. Album/Nghệ sĩ/Bài hát chỉ chứa bài đã quét đầy đủ (nút "Quét" ở mục Nguồn vẫn còn).
+- **Drive:** gặp giới hạn tốc độ (429, 403 rateLimit) hoặc lỗi máy chủ 5xx thì chờ và thử lại tối đa 4 lần; lỗi 403 hiện đúng lý do của Google thay vì "đăng nhập bị từ chối"; danh sách "Được chia sẻ với tôi" không còn dùng orderBy.
+
 ## 2.2.3 — xác nhận khi ẩn, con trỏ mặc định ở "Đóng", hiện lại mục đã ẩn
 - **Mọi nút "Ẩn bài này" / "Ẩn thư mục chứa bài"** (kết quả phổ tần, Chi tiết, menu bài) giờ hỏi xác nhận; con trỏ mặc định ở **"Hủy"**. Nút "Ẩn thư mục" ở đầu thư mục vẫn có hộp xác nhận.
 - **Cửa sổ phổ tần:** con trỏ mặc định ở nút **"Đóng"**.

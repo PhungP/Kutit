@@ -873,5 +873,7 @@
  "Hiện lại tất cả": "Show all again",
  "Còn {0} mục nữa (bấm \"Hiện lại tất cả\" để hiện hết).": "{0} more items (press \"Show all again\" to show everything).",
  "Bài và thư mục đã ẩn — hiện lại ({0})": "Hidden tracks and folders — show again ({0})",
- "Bài và thư mục đã ẩn": "Hidden tracks and folders"
+ "Bài và thư mục đã ẩn": "Hidden tracks and folders",
+ "Đang đọc thư mục…": "Reading folder…",
+ "Không đọc được thư mục: {0}": "Could not read the folder: {0}"
 }
