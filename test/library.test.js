@@ -140,3 +140,15 @@ test('lazy cloud browsing: bare records show only in folder views, listing repla
   assert.equal(again.title, 'Tagged', 'a scanned (tagged) record is not overwritten by a listing');
   L.save(); const L2 = new Library(st); assert.equal(L2.all().length, 2); assert.ok(L2.tracksUnder('cloud:1', 'Music').length === 1);
 });
+
+test('lazy folders: a picture file in a sub-folder gives its tile a cover; the file\'s own picture wins; the user can hide it', () => {
+  const L = new Library(mem());
+  L.upsertLazy({ src: 'cloud:1', path: 'M/A/x.flac', name: 'x.flac', title: 'x', size: 1, ref: 'r' });
+  L.setLazyDirs('cloud:1', 'M', ['A', 'B'], []); L.setLazyDirs('cloud:1', 'M/A', [], [L.tracksUnder('cloud:1', 'M/A')[0].id], { ref: 'img1', size: 500 });
+  const d = L.folderChildren('cloud:1', 'M').dirs, a = d.find(x => x.name === 'A'), b = d.find(x => x.name === 'B');
+  assert.ok(a.cover && (a.cover.fart || a.cover.lz)); assert.equal(b.cover, null);
+  assert.equal(L.folderChildren('cloud:1', 'M', () => false).dirs.find(x => x.name === 'A').cover, null, 'user chose "no cover"');
+  assert.deepEqual(L.lazyArtOf('cloud:1', 'M/A'), { ref: 'img1', size: 500 });
+  L.upsert({ src: 'cloud:1', path: 'M/B/y.flac', title: 'y', picture: { mime: 'image/jpeg', start: 1, length: 99 }, size: 2 }); L.setLazyDirs('cloud:1', 'M', ['A', 'B'], []);
+  assert.ok(L.folderChildren('cloud:1', 'M').dirs.find(x => x.name === 'B').cover.pic, 'embedded picture is used for the tile');
+});

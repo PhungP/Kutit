@@ -3,7 +3,7 @@
 (function () {
   const { Controller, http } = self.G2P.controller; const { cloud: CL, scanner: SCN, sources: SRC } = self.G2P;
   const b64ToBytes = s => { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
-  const NEED_V = 5; const SKIP_DIR = /^(\.|\$|System Volume Information|lost\+found|RECYCLE)/i;
+  const NEED_V = 5; const ART_NAMES = [/^cover\.(jpe?g|png)$/i, /^folder\.(jpe?g|png)$/i, /^front\.(jpe?g|png)$/i, /^album(art)?(small|large)?\.(jpe?g|png)$/i, /^(art|artwork|thumb)\.(jpe?g|png)$/i]; const SKIP_DIR = /^(\.|\$|System Volume Information|lost\+found|RECYCLE)/i;
   Object.assign(Controller.prototype, {
     async _cloudSvc(min) { const svc = await this.ensureService(); if (!svc) throw new Error('Dịch vụ nền của ứng dụng chưa chạy'); if (svc.version < (min || NEED_V)) throw new Error('Dịch vụ nền là bản cũ (v' + svc.version + '). Hãy thoát hẳn ứng dụng rồi mở lại.'); return svc; },
     async _cloudCall(path, body, minV) {
@@ -57,14 +57,25 @@
         const fsx = this._lazyFs[s.id] || (this._lazyFs[s.id] = await this._cloudFs(s)), done = this._lazyDone[s.id] || (this._lazyDone[s.id] = new Set()), parts = dir ? dir.split('/') : [];
         for (let i = 0; i <= parts.length; i++) {   // a folder id is only known after its parent was listed in this session
           const d = parts.slice(0, i).join('/'); if (i < parts.length && done.has(d)) continue;
-          const entries = await fsx.list(d), names = [], keep = [];
-          for (const e of entries) { if (e.isDir) { if (!SKIP_DIR.test(e.name)) names.push(e.name); continue; } const x = ((/\.([a-z0-9]+)$/i.exec(e.name) || [])[1] || '').toLowerCase(); if (!SCN.AUDIO.has(x) || e.name.startsWith('._')) continue;
+          const entries = await fsx.list(d), names = [], keep = []; let art = null, rank = 99;
+          for (const e of entries) { if (e.isDir) { if (!SKIP_DIR.test(e.name)) names.push(e.name); continue; }
+            { const k = ART_NAMES.findIndex(re => re.test(e.name)); if (k >= 0 && k < rank && e.ref && e.size >= 16 && e.size <= 4 * 1024 * 1024) { rank = k; art = { ref: e.ref, size: e.size }; } } const x = ((/\.([a-z0-9]+)$/i.exec(e.name) || [])[1] || '').toLowerCase(); if (!SCN.AUDIO.has(x) || e.name.startsWith('._')) continue;
             const rec = this.lib.upsertLazy({ src, path: (d ? d + '/' : '') + e.name, name: e.name, title: e.name.replace(/\.[^.]+$/, ''), format: x, size: e.size, mtime: e.mtime || 0, ref: e.ref }); keep.push(rec.id); }
-          this.lib.setLazyDirs(src, d, names, keep); done.add(d);
+          this.lib.setLazyDirs(src, d, names, keep, art); done.add(d);
+          if (i === parts.length) this._lazyPrefetch(src, dir, s.id, names);
         }
         await this._cloudSyncTokens(); this.lib.save();
       } catch (e) { delete this._lazyFs[s.id]; delete this._lazyDone[s.id]; this.toast('Không đọc được thư mục: ' + String(e && e.message || e).replace(/^cloud: /, ''), 8000); if (this.log) this.log.warn('scan', 'Đọc thư mục ' + s.name + '/' + dir + ': ' + (e && e.message)); }
       delete this._lazyBusy[key]; this.lazyRev++; this._emit();
+    },
+    // folder tiles need the picture that sits in each sub-folder: read up to 24 of them in the background (one at a time), cheaper than a scan
+    async _lazyPrefetch(src, dir, id, names) {
+      const my = this._lazyPf = (this._lazyPf || 0) + 1; const fsx = this._lazyFs && this._lazyFs[id], done = this._lazyDone && this._lazyDone[id]; if (!fsx || !done) return; let n = 0;
+      for (const nm of names) { if (this._lazyPf !== my || n >= 24) return; const d = (dir ? dir + '/' : '') + nm; if (this.lib.lazyListed(src, d)) continue; n++;
+        try { const entries = await fsx.list(d), nn = [], keep = []; let art = null, rank = 99;
+          for (const e of entries) { if (e.isDir) { if (!SKIP_DIR.test(e.name)) nn.push(e.name); continue; } const k = ART_NAMES.findIndex(re => re.test(e.name)); if (k >= 0 && k < rank && e.ref && e.size >= 16 && e.size <= 4 * 1024 * 1024) { rank = k; art = { ref: e.ref, size: e.size }; }
+            const x = ((/\.([a-z0-9]+)$/i.exec(e.name) || [])[1] || '').toLowerCase(); if (!SCN.AUDIO.has(x) || e.name.startsWith('._')) continue; keep.push(this.lib.upsertLazy({ src, path: d + '/' + e.name, name: e.name, title: e.name.replace(/\.[^.]+$/, ''), format: x, size: e.size, mtime: e.mtime || 0, ref: e.ref }).id); }
+          this.lib.setLazyDirs(src, d, nn, keep, art); done.add(d); this.lazyRev++; this._emit(); } catch (e) { return; } }
     },
     async _cloudFs(s) { await this._cloudEnsure(); return CL.makeFs({ provider: s.provider, io: this._cloudIo(s.id) }); },
   });

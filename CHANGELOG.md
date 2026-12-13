@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.2.5 — ảnh bìa thư mục đám mây, thứ tự ưu tiên ảnh bìa
+- **Thư mục Google Drive / OneDrive (kể cả "Được chia sẻ với tôi") hiện ảnh bìa** lấy từ file ảnh trong thư mục (`cover`, `folder`, `front`, `album`, `art`… .jpg/.png, dưới 4 MB); các thư mục con được đọc nền (tối đa 24) để ô thư mục có bìa ngay.
+- **Thứ tự ưu tiên ảnh bìa:** lựa chọn của người dùng → ảnh nhúng trong file nhạc → ảnh file trong thư mục. "Không bìa" vẫn chặn ảnh thư mục.
+
 ## 2.2.4 — duyệt thư mục đám mây kiểu lười, báo lỗi Drive rõ hơn
 - **Google Drive / OneDrive: không quét cả cây nữa.** Mở Thư viện → Thư mục → nguồn đám mây: chỉ đọc đúng thư mục bạn mở (kèm "Làm mới"); bài hiện theo tên tệp và phát được ngay. Album/Nghệ sĩ/Bài hát chỉ chứa bài đã quét đầy đủ (nút "Quét" ở mục Nguồn vẫn còn).
 - **Drive:** gặp giới hạn tốc độ (429, 403 rateLimit) hoặc lỗi máy chủ 5xx thì chờ và thử lại tối đa 4 lần; lỗi 403 hiện đúng lý do của Google thay vì "đăng nhập bị từ chối"; danh sách "Được chia sẻ với tôi" không còn dùng orderBy.
