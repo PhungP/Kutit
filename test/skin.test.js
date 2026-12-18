@@ -25,7 +25,7 @@ test('skin: index.html picks ONE stylesheet before first paint and loads skin.js
   for (const f of ['ui-studio.css', 'img/vinyl-studio.svg']) assert.ok(!fs.existsSync(path.join(__dirname, '..', 'app', f)), f + ' was removed');
 });
 test('skin: the classic stylesheet has no typography-skin rules (the classic look is untouched)', () => {
-  const css = rd('ui.css'); for (const sel of ['.upnext', '.clock', '.npmain', '.mfmt', '.nav .ico', '--r-pill', '.np-gallery', '.spkbox']) assert.ok(!css.includes(sel), sel);
+  const css = rd('ui.css'); for (const sel of ['.upnext', '.clock', '.npmain', '.nav .ico', '--r-pill', '.np-gallery', '.spkbox']) assert.ok(!css.includes(sel), sel);
 });
 test('skin: typography stylesheet keeps the design-system guard (tokens, no gradients/blur/glow, inset focus markers only, two weights, one font-family, no scaling on focus)', () => {
   const css = rd('ui-typo.css'); for (const tok of ['--bg:', '--text:', '--accent:', '--fs-display:', '--s1:', '--r:']) assert.ok(css.includes(tok), tok);

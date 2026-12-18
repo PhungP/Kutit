@@ -114,7 +114,7 @@
     const v = view(c, ui);
     const tabs = h('div', { class: 'tabbar', role: 'tablist' }, TABS.map(([k, t]) => h('div', { class: 'f tab' + (k === st.tab ? ' sel' : ''), role: 'tab', 'aria-selected': k === st.tab ? 'true' : 'false', 'data-key': 'tab:' + k, ...(k === st.tab ? { 'data-first': '' } : {}), onclick: () => { st.tab = k; st.stack = []; st.offset = 0; savePrefs(); ui.refresh('tab:' + k); } }, t)));
     const deep = st.stack.length;
-    return h('div', {}, h('h1', { text: 'Thư viện' }), tabs, deep ? h('h2', { text: v.title + '   (Back: quay lại)' }) : (v.grid || v.controls ? null : h('h2', { text: v.title + ' · ' + c.lib.size + ' bài trong thư viện' })), !deep && v.controls ? controlsBar(c, ui, v.controls) : null, listBody(c, ui, v, st));
+    return h('div', {}, h('h1', { text: 'Thư viện' }), tabs, deep ? h('h2', { text: v.title }) : (v.grid || v.controls ? null : h('h2', { text: v.title + ' · ' + c.lib.size + ' bài trong thư viện' })), !deep && v.controls ? controlsBar(c, ui, v.controls) : null, listBody(c, ui, v, st));
   }
   // Playlist detail (shown inside the Playlists screen)
   const plActive = () => !!st.p.open;

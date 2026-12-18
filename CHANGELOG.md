@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.3.2 — chỉnh giao diện
+- **Ô đang phát thu nhỏ (góc dưới trái):** dòng thông tin file nhạc cùng màu chữ "Play" của từng giao diện; tên bài không đổi màu khi chọn; giao diện Gốc cũng có dòng thông tin dưới tên bài.
+- **Trang chủ (Gốc):** chỉ hiện số dòng vừa trong vùng an toàn, không còn dòng bị cắt ở đáy màn hình.
+- **Thư viện:** bỏ chữ "(Back: quay lại)" ở tiêu đề.
+
 ## 2.3.1 — hoàn thiện màn UPnP
 - **Giao diện:** mục UPnP có màu cam riêng (kể cả ô chọn), ảnh bìa lớn không viền, nhãn Hi-Res đặt góc phải dưới ảnh bìa, nút Trước/Sau/tua chỉ hiện khi loa hỗ trợ, căn lại hàng nút.
 - **Tên bài dài:** tên ngắn hoặc đến 2 dòng đứng yên; từ 3 dòng trở lên chạy thành một dòng chữ chạy. Sửa lỗi tên có dấu tiếng Việt chồng bị chạy nhầm.

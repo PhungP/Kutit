@@ -82,6 +82,7 @@ body.oled-dim #rail,body.oled-dim #brand{filter:brightness(.7)}
 .mqwrap{overflow:hidden;white-space:nowrap;text-overflow:clip}.mq{display:inline-block;will-change:transform}.mq.run{animation:mqscroll var(--t,10s) ease-in-out infinite alternate}
 @keyframes mqscroll{0%,14%{transform:translateX(0)}86%,100%{transform:translateX(var(--d,0))}}
 .mini .mt1.mqwrap{text-overflow:clip}
+.mini .mfmt{font-size:20px;color:var(--accent);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* ---- 1.8 polish ---- */
 /* artwork: fade in once loaded; pictures that are not square are shown whole on a dark ground (never cropped) */
 img.fd{opacity:0;transition:opacity .16s ease-out}img.fd.ld{opacity:1}.tcov img.fit,.art img.fit{object-fit:contain;background:#0b0e14}
