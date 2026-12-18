@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.3.0 — mục UPnP: xem loa UPnP/DLNA đang phát gì
+- **Mục "UPnP" mới trong menu:** hiển thị bài mà loa UPnP/DLNA (ví dụ JBL L75ms) **đang thật sự phát**, kể cả khi bài do mconnect hay bộ điều khiển UPnP khác bắt đầu; không dùng hàng đợi của KutitPlay. Tên bài, nghệ sĩ, album, ảnh bìa do loa báo, thời lượng, vị trí, trạng thái; bài kế tiếp khi loa báo.
+- **Không giành quyền điều khiển:** mở màn hình, thăm dò hay nhận sự kiện không bao giờ đổi bài hay phát/dừng; chỉ nút bạn bấm mới gửi lệnh (Phát/Tạm dừng, Dừng, Trước/Sau và tua 10 giây khi loa báo hỗ trợ).
+- **Nhãn:** Hi-Res theo tần số/độ sâu bit loa báo; BIT-PERFECT cho luồng lossless phát thẳng từ máy chủ (nhãn theo định dạng, không phải số đo).
+- **Giao diện kiểu JBL**, màu cam chỉ trong mục UPnP; nút điều khiển bằng biểu tượng.
+- Dịch vụ nền lên v10 (API `/api/monitor*`, nhận sự kiện GENA từ loa). Chi tiết và hạn chế: `docs/UPNP_MONITOR.md`. **Chưa kiểm chứng trên JBL L75ms thật**; các mục TV VERIFIED sẽ cập nhật sau khi thử.
+
 ## 2.2.5 — ảnh bìa thư mục đám mây, thứ tự ưu tiên ảnh bìa
 - **Thư mục Google Drive / OneDrive (kể cả "Được chia sẻ với tôi") hiện ảnh bìa** lấy từ file ảnh trong thư mục (`cover`, `folder`, `front`, `album`, `art`… .jpg/.png, dưới 4 MB); các thư mục con được đọc nền (tối đa 24) để ô thư mục có bìa ngay.
 - **Thứ tự ưu tiên ảnh bìa:** lựa chọn của người dùng → ảnh nhúng trong file nhạc → ảnh file trong thư mục. "Không bìa" vẫn chặn ảnh thư mục.

@@ -123,3 +123,6 @@ Theo `docs/TV_TEST_CHECKLIST.md`. Mỗi dòng chỉ ghi khi người dùng báo 
 
 
 Ghi chú 07/12/2026: bộ test chạy trên Node của Mac, **đã chạy trên Node v12.16.3 của nodejs.org (Mac, qua `scripts/run-tests-node12.js`): 370/370**; trên chính TV chỉ chạy `scripts/tv-smoke.sh` (xem `NODE12_TESTING.md`).
+
+## UPnP Now Playing Monitor — kiểm thử
+- `test/upnpmonitor.test.js`: 21 test, loa giả HTTP+SOAP (**MOCKED**) và parser (**NODE TESTED**). Cả bộ: 401 test đạt trên Node 26. Node 12.16.3 thật: **NOT VERIFIED** (chỉ `scripts/check-syntax.js`). Thiết bị thật: xem danh sách A–F trong `docs/UPNP_MONITOR.md`.

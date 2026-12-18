@@ -75,3 +75,6 @@ EQ, ReplayGain, tuyên bố bit-perfect, chuyển mã, "AI" (cần khóa API và
 4. Thử Google Drive/OneDrive bằng tài khoản thật; WebDAV với NAS thật; M4A/ALAC/OGG/Opus/DFF và lời bài hát khi có tệp.
 5. Quét DLNA > 9.000 bài thật nếu có máy chủ đủ lớn; đo IndexedDB/hiệu năng thư viện lớn trên TV.
 6. Các mục P2 chưa sửa (xem `RELEASE_AUDIT_1.9.0.md`): Content-Type bắt buộc cho POST, giới hạn kết nối LAN, chi phí `has()` ở thư viện rất lớn.
+
+## UPnP Now Playing Monitor (2.3.0)
+- Mã, kiến trúc, kiểm thử: `docs/UPNP_MONITOR.md`. **NODE TESTED/MOCKED:** parser DIDL, thăm dò, GENA, lệnh, bảo mật (21 test). **BROWSER PREVIEW:** màn hình. **NOT VERIFIED:** trên S95B + JBL L75ms thật (mconnect, GENA, ảnh bìa); chưa TV VERIFIED.

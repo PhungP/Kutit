@@ -1,8 +1,8 @@
 // App shell: rail navigation, dialogs, key handling (D-pad, OK, Back, media keys).
 (function () {
   const { h, Focus } = self.G2P.ui; const { Controller, PRESET_NAMES, CFG } = self.G2P.controller; const SC = self.G2P.screens; const LU = self.G2P.libui;
-  const c = new Controller(); const ui = { screen: 'spk', dialog: null, prevKey: null }; if (self.G2P.localplayer) self.G2P.localplayer.install(c);
-  const { T, BRAND } = self.G2P.i18n; const NAV = ['home', 'lib', 'lists', 'src', 'spk', 'set'].map(k => [k, T('nav.' + k)]); const SCREENS = { home: 'home', np: 'nowPlaying', lib: 'library', lists: 'playlists', src: 'sources', spk: 'speakers', set: 'settings' };
+  const c = new Controller(); self.G2P.screens.upnp = (cc, uu) => self.G2P.upnpmon.screen(cc, uu); const ui = { screen: 'spk', dialog: null, prevKey: null }; if (self.G2P.localplayer) self.G2P.localplayer.install(c);
+  const { T, BRAND } = self.G2P.i18n; const NAV = ['home', 'lib', 'lists', 'src', 'spk', 'upnp', 'set'].map(k => [k, T('nav.' + k)]); const SCREENS = { home: 'home', np: 'nowPlaying', lib: 'library', lists: 'playlists', src: 'sources', spk: 'speakers', upnp: 'upnp', set: 'settings' };
   const root = document.getElementById('app'); let railEl, mainEl;
   ui.mem = {};                                   // last focused main-area key per screen, so leaving and coming back lands where you were
   const remember = () => { if (!ui.dialog && Focus.cur && mainEl && mainEl.contains(Focus.cur)) ui.mem[ui.screen] = Focus.key(); };
@@ -213,7 +213,7 @@
   const setKids = (el, kids) => { el.textContent = ''; for (const k of kids) if (k) el.append(k); };   // replaceChildren is not in Chromium 85
   function render(focusKey) {
     self.G2P.ui.coverReset();
-    let key = focusKey || Focus.key(); const scr = ui.screen; const body = SC[SCREENS[scr]](c, ui), TY = self.G2P.skin.rich();
+    let key = focusKey || Focus.key(); const scr = ui.screen; document.body.classList.toggle('upnp-mode', scr === 'upnp'); const body = SC[SCREENS[scr]](c, ui), TY = self.G2P.skin.rich();
     if (TY) { const ek = scr + '|' + ui.npView; if (ui._ek !== ek) { ui._ek = ek; body.classList.add('enter'); } }   /* typography skin: fade the content in when the SCREEN changes (never on a plain re-render) */
     setKids(railEl, [h('div', { id: 'brand' }, 'Kutit', h('span', { text: 'Play' })), ...(scr === 'np' ? [['np', T('nav.np')]] : []).concat(NAV).map(([k, t]) => h('div', { class: 'f nav' + (k === scr ? ' sel' : ''), 'data-key': 'nav:' + k, onclick: () => ui.go(k) }, ...(TY ? [self.G2P.nowplaying.ico(k === 'lib' ? 'note' : k), h('span', { class: 'nt', text: t })] : [t]))), SC.mini(c, ui)]);
     if (!c.s.toast) ui._toastSeen = ''; const newToast = !!c.s.toast && ui._toastSeen !== c.s.toast; if (c.s.toast) ui._toastSeen = c.s.toast;   /* fade in once per message, not on every re-render */

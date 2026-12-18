@@ -14,6 +14,7 @@
     mute: '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="2"/>', info: '<path d="M12 2a10 10 0 100 20 10 10 0 000-20zm-1 5h2v2h-2zm0 4h2v6h-2z"/>',
     lyrics: '<path d="M4 5h16v2H4zM4 9h16v2H4zM4 13h10v2H4zM4 17h13v2H4z"/>',
     home: '<path d="M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3z"/>', lists: '<path d="M3 6h14v2H3zM3 11h14v2H3zM3 16h8v2H3zM19 10v7.5a2.5 2.5 0 11-2-2.450V10z"/>', src: '<path d="M3 5h7l2 2h9v12H3z"/>',
+    upnp: '<path d="M4 10h2.500v4H4zM8.500 6h2.500v12H8.500zM13 3h2.500v18H13zM17.500 8H20v8h-2.500z"/>',
     spk: '<path d="M7 3h10a1 1 0 011 1v16a1 1 0 01-1 1H7a1 1 0 01-1-1V4a1 1 0 011-1zm5 9a3 3 0 100 6 3 3 0 000-6zm0-6a1.500 1.500 0 100 3 1.500 1.500 0 000-3z"/>',
     set: '<circle cx="12" cy="12" r="3.500" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.900 4.900L7 7M17 17l2.100 2.100M19.100 4.900L17 7M7 17l-2.100 2.100" stroke="currentColor" stroke-width="2"/>', np: '<path d="M5 12h3v8H5zM10.500 6h3v14h-3zM16 9h3v11h-3z"/>',
     note: '<path d="M9 18V5l11-2v13M9 18a3 3 0 11-3-3 3 3 0 013 3zm11-2a3 3 0 11-3-3 3 3 0 013 3z" fill="none" stroke="currentColor" stroke-width="1.500"/>',

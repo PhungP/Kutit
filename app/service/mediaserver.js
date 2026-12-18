@@ -10,11 +10,11 @@ const ssdpNode = require('./ssdpnode.js');
 const { createCloud } = require('./cloudsvc.js');
 const { createBackup } = require('./backupsvc.js');
 const { createArt } = require('./artsvc.js');
-const castscan = require('./castscan.js');
+const castscan = require('./castscan.js'); const { createMonitorService } = require('./monitorsvc.js');
 const localhub = require('./localhub.js'); const safelookup = require('./safelookup.js');
 const Q = require('../core/queue.js');
 
-const VERSION = 9;
+const VERSION = 10;
 const REASONS = { 200: 'OK', 206: 'Partial Content', 400: 'Bad Request', 403: 'Forbidden', 404: 'Not Found', 405: 'Method Not Allowed', 410: 'Gone', 413: 'Payload Too Large', 416: 'Range Not Satisfiable', 500: 'Internal Server Error' };
 
 function ipv4Of(ip) { const m = /^(?:::ffff:)?(\d+\.\d+\.\d+\.\d+)$/.exec(ip || ''); return m ? m[1] : ''; }
@@ -98,6 +98,8 @@ function createService(opts) {
       return json(res, 200, { ok: true }); }, 2048);
     return json(res, 404, { error: 'unknown api' });
   }
+  const monsvc = createMonitorService({ json: json, readBody: readBody, now: o.now, log: L, http: o.httpCall || httpCall, fetchImage: o.artFetch, rawRequest: o.rawRequest, playMs: o.monitorPlayMs, idleMs: o.monitorIdleMs, timeoutMs: o.monitorTimeoutMs,
+    rediscover: function (r) { return (o.rediscover || ssdpNode.rediscover)(r, o.httpCall || httpCall); }, callbackBase: function (ip) { if (!boundPort) return ''; return 'http://' + (o.tvIp ? o.tvIp(ip) : lanIpFor(ip)) + ':' + boundPort; } });
   const backup = createBackup({ json: json, readBody: readBody, now: o.now });
   const cloud = createCloud({ json: json, readBody: readBody, log: L, now: o.now, net: o.cloudNet, hostAllowed: o.cloudHosts, redirectGuard: o.redirectGuard });
   function sweep() { const t = o.now(); for (const e of Array.from(tokens.entries())) if (e[1].exp < t) tokens.delete(e[0]); while (tokens.size >= o.maxTokens) tokens.delete(tokens.keys().next().value); }   // >= : sweep runs before the new token is added, so the map never exceeds maxTokens (audit K-5)
@@ -185,6 +187,7 @@ function createService(opts) {
     if (req.headers.host && !/^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/i.test(req.headers.host)) { L('api denied: unexpected Host header'); return json(res, 403, { error: 'bad host' }); }   // DNS rebinding: a web page reaching 127.0.0.1 under another name
     // CSRF/cross-origin writes (audit K-1): a web page open on the TV can fire a "simple" POST at 127.0.0.1 without any preflight. A custom header forces a preflight, which this service never answers, so only our own app (which sets it) can change state.
     if (req.method === 'POST' && req.headers['x-kutit'] !== '1') { L('api POST denied: missing X-Kutit header'); return json(res, 403, { error: 'missing header' }); }
+    if (u.pathname.indexOf('/api/monitor') === 0) return monsvc.api(req, res, u);
     if (u.pathname.indexOf('/api/session') === 0) return sessionApi(req, res, u);
     if (u.pathname.indexOf('/api/cloud/') === 0) return cloud.api(req, res, u);
     if (u.pathname.indexOf('/api/backup/') === 0) return backup.api(req, res, u);
@@ -193,7 +196,7 @@ function createService(opts) {
     if (u.pathname.indexOf('/api/local/') === 0) return localApi(req, res, u);
     if (u.pathname.indexOf('/api/diag') === 0) return diagApi(req, res, u);
     // A newer instance retires older ones: after an update the previous service process can survive for minutes and would otherwise keep controlling the speaker.
-    if (u.pathname === '/api/retire' && req.method === 'POST') { retired = true; if (sess) { sess.dispose(); sess = null; } L('retired by a newer instance'); return json(res, 200, { retired: true, instance: INSTANCE }); }
+    if (u.pathname === '/api/retire' && req.method === 'POST') { retired = true; monsvc.stop(); if (sess) { sess.dispose(); sess = null; } L('retired by a newer instance'); return json(res, 200, { retired: true, instance: INSTANCE }); }
     if (u.pathname === '/api/status' && req.method === 'GET') return json(res, 200, { app: 'grape2play-media', version: VERSION, instance: INSTANCE, started: STARTED, retired: retired, modules: modInfo(), mounts: mounts().map(function (m) { return { name: m.name, volId: m.volId }; }), tokens: tokens.size, served: served, active: active });
     if (u.pathname === '/api/log' && req.method === 'GET') return json(res, 200, { log: logbuf });
     if (u.pathname === '/api/serve' && req.method === 'POST') return readBody(req, function (err, b) {
@@ -271,12 +274,13 @@ function createService(opts) {
     const ip = (req.socket && req.socket.remoteAddress) || ''; let u; try { u = new URL(req.url, 'http://x'); } catch (e) { return json(res, 400, { error: 'bad url' }); }
     if (u.pathname.indexOf('/api/') === 0) return api(req, res, u, ip);
     if (u.pathname.indexOf('/m/') === 0) return media(req, res, u, ip);
+    if (u.pathname.indexOf('/gena/') === 0) { if (!o.isLan(ip) && !o.isLoopback(ip)) return json(res, 403, { error: 'LAN only' }); return monsvc.notify(req, res, u, ip); }
     if (u.pathname.indexOf('/backup/') === 0 || u.pathname.indexOf('/restore/') === 0) { if (!o.isLan(ip) && !o.isLoopback(ip)) return json(res, 403, { error: 'LAN only' }); return backup.lan(req, res, u); }
     if (u.pathname.indexOf('/setup/') === 0) { if (!o.isLan(ip) && !o.isLoopback(ip)) return json(res, 403, { error: 'LAN only' }); return cloud.setup(req, res, u); }
     return json(res, 404, { error: 'not found' });
   }
   const server = http.createServer(handler); server.on('connection', function (s) { s.setTimeout(o.idleMs, function () { s.destroy(); }); }); server.maxConnections = o.maxConnections || 256; server.keepAliveTimeout = 5000; server.headersTimeout = 10000;
   function listen(ports, host) { return new Promise(function (resolve, reject) { let i = 0; const next = function () { if (i >= ports.length) return reject(new Error('no free port')); const p = ports[i++]; const onErr = function (e) { server.removeListener('listening', onOk); if (e.code === 'EADDRINUSE' || e.code === 'EACCES') next(); else reject(e); }; const onOk = function () { server.removeListener('error', onErr); boundPort = server.address().port; resolve(boundPort); }; server.once('error', onErr); server.once('listening', onOk); server.listen(p, host || '0.0.0.0'); }; next(); }); }
-  return { instance: INSTANCE, isRetired: function () { return retired; }, server: server, handler: handler, listen: listen, close: function () { clearInterval(hb); if (sess) sess.dispose(); try { server.close(); } catch (e) {} }, tokens: tokens, mounts: mounts, resolveFile: resolveFile, log: logbuf, VERSION: VERSION };
+  return { instance: INSTANCE, isRetired: function () { return retired; }, server: server, handler: handler, listen: listen, close: function () { clearInterval(hb); monsvc.stop(); if (sess) sess.dispose(); try { server.close(); } catch (e) {} }, tokens: tokens, mounts: mounts, resolveFile: resolveFile, log: logbuf, VERSION: VERSION };
 }
 module.exports = { createService: createService, VERSION: VERSION, lanIpFor: lanIpFor };
