@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.2.6 — màn hình đang phát gọn hơn
+- **Bỏ nút "Lời"** khỏi màn hình đang phát.
+- **Tên loa đang phát** hiện rõ dạng "Loa: <tên>" (tên dài được cắt bằng "…").
+
 ## 2.2.5 — ảnh bìa thư mục đám mây, thứ tự ưu tiên ảnh bìa
 - **Thư mục Google Drive / OneDrive (kể cả "Được chia sẻ với tôi") hiện ảnh bìa** lấy từ file ảnh trong thư mục (`cover`, `folder`, `front`, `album`, `art`… .jpg/.png, dưới 4 MB); các thư mục con được đọc nền (tối đa 24) để ô thư mục có bìa ngay.
 - **Thứ tự ưu tiên ảnh bìa:** lựa chọn của người dùng → ảnh nhúng trong file nhạc → ảnh file trong thư mục. "Không bìa" vẫn chặn ảnh thư mục.
