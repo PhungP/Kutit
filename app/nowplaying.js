@@ -45,7 +45,7 @@
       self.G2P.ui.marquee(t ? (t.artist || 'Không rõ nghệ sĩ') : 'Chọn nhạc trong Thư viện', 'artist'),
       t && t.album ? self.G2P.ui.marquee(t.album, 'album') : null,
       fmtChips(t),
-      h('div', { class: 'spk' }, h('span', { class: 'dot ' + tone }), h('span', { class: 'spkname', text: d ? 'Loa: ' + c.displayName(d) : 'Chưa chọn loa' }), h('span', { class: 'dim', text: ' · ' + c.stateText() })),
+      h('div', { class: 'spk' }, h('span', { class: 'dot ' + tone }), h('span', { text: d ? c.displayName(d) : 'Chưa chọn loa' }), h('span', { class: 'dim', text: ' · ' + c.stateText() })),
       h('div', { class: 'f seek' + (can ? '' : ' disabled'), 'data-key': 'seek', role: 'slider', 'aria-label': 'Tua', 'aria-valuenow': Math.round(pct) }, h('div', { class: 'bar' }, h('i', { style: 'width:' + pct + '%' }))),
       h('div', { class: 'time' }, h('span', { text: fmt(c.s.position) }), h('span', { text: c.s.duration ? fmt(c.s.duration) : '--:--' })),
       h('div', { class: 'ctlrow main' },
@@ -55,7 +55,7 @@
       h('div', { class: 'ctlrow sub' },
         h('div', { class: 'grp' },
           cbtn('fav', isFav ? 'heartOn' : 'heart', isFav ? 'Đã thích' : 'Yêu thích', () => { if (c.lib.toggleFav(t.id) !== undefined) { c.lib.saveUser(); ui.refresh('fav'); } }, { on: isFav, disabled: !fav }),
-          cbtn('queue', 'queue', 'Hàng đợi', () => ui.openQueue(), { disabled: !c.q.length }),
+          cbtn('queue', 'queue', 'Hàng đợi', () => ui.openQueue(), { disabled: !c.q.length }), cbtn('lyr', 'lyrics', 'Lời', () => ui.openLyrics(), { disabled: !t }),
           cbtn('details', 'info', 'Chi tiết', () => ui.details(t), { disabled: !t })),
         h('div', { class: 'grp vgrp', role: 'group', 'aria-label': 'Âm lượng' },
           vbtn('vdn', '−', 'Âm −', () => c.changeVolume(-5), !can), h('span', { class: 'vol' + (c.s.mute ? ' muted' : ''), text: volTxt }), vbtn('vup', '+', 'Âm +', () => c.changeVolume(5), !can),
@@ -78,7 +78,7 @@
     const tone = st === 'Playing' ? 'ok' : (st === 'Error' || st === 'Disconnected') ? 'bad' : 'warn';
     const fav = !!(t && c.lib.get(t.id)), isFav = fav && c.lib.isFav(t.id), volTxt = c.s.volume === null ? '--' : (c.s.mute ? 'Tắt' : String(c.s.volume)), pos = t && c.q && c.q.pos >= 0 ? c.q.pos + 1 : 0;
     const info = h('div', { class: 'info' },
-      h('div', { class: 'top' }, h('div', { class: 'ehead' }, h('div', { class: 'eyebrow' }, h('span', { text: 'Đang phát' }), pos ? h('span', {}, ' / ', h('b', { text: String(pos).padStart(3, '0') })) : null), h('div', { class: 'spk' }, h('span', { class: 'dot ' + tone }), h('span', { class: 'spkname', text: d ? 'Loa: ' + c.displayName(d) : 'Chưa chọn loa' }), h('span', { class: 'dim', text: ' · ' + c.stateText() }))), h('div', { class: 'title', text: t ? t.title : 'Chưa phát bài nào' })),
+      h('div', { class: 'top' }, h('div', { class: 'ehead' }, h('div', { class: 'eyebrow' }, h('span', { text: 'Đang phát' }), pos ? h('span', {}, ' / ', h('b', { text: String(pos).padStart(3, '0') })) : null), h('div', { class: 'spk' }, h('span', { class: 'dot ' + tone }), h('span', { text: d ? c.displayName(d) : 'Chưa chọn loa' }), h('span', { class: 'dim', text: ' · ' + c.stateText() }))), h('div', { class: 'title', text: t ? t.title : 'Chưa phát bài nào' })),
       h('div', { class: 'bottom' },
         self.G2P.ui.marquee(t ? (t.artist || 'Không rõ nghệ sĩ') : 'Chọn nhạc trong Thư viện', 'artist'),
         t && t.album ? self.G2P.ui.marquee(t.album, 'album') : null,
@@ -90,7 +90,7 @@
           h('div', { class: 'modes' }, tbtn('shf', 'Ngẫu nhiên', () => c.toggleShuffle(), { on: c.q.shuffle }), tbtn('rep', REP_LABEL[c.q.repeat], () => c.cycleRepeat(), { on: c.q.repeat !== 'off' }))),
         h('div', { class: 'ctlrow sub' },
           tbtn('fav', isFav ? 'Đã thích' : 'Yêu thích', () => { if (c.lib.toggleFav(t.id) !== undefined) { c.lib.saveUser(); ui.refresh('fav'); } }, { on: isFav, disabled: !fav }),
-          tbtn('queue', 'Hàng đợi', () => ui.openQueue(), { disabled: !c.q.length }),
+          tbtn('queue', 'Hàng đợi', () => ui.openQueue(), { disabled: !c.q.length }), tbtn('lyr', 'Lời', () => ui.openLyrics(), { disabled: !t }),
           tbtn('mute', c.s.mute ? 'Bật tiếng' : 'Tắt tiếng', () => c.toggleMute(), { on: !!c.s.mute, disabled: !can }), tbtn('details', 'Chi tiết', () => ui.details(t), { disabled: !t })),
         h('div', { class: 'ctlrow vol', role: 'group', 'aria-label': 'Âm lượng' }, h('span', { class: 'vlbl', text: 'Âm lượng' }), tvbtn('vdn', '−', 'Âm −', () => c.changeVolume(-5), !can), h('span', { class: 'vol' + (c.s.mute ? ' muted' : ''), text: volTxt }), tvbtn('vup', '+', 'Âm +', () => c.changeVolume(5), !can))));
     const SK = self.G2P.skin.id, q = c.q, items = q.order.map(i => q.items[i]).filter(Boolean), cur = q.current(), at = cur ? items.findIndex(x => x.id === cur.id) : -1, next = at >= 0 ? items.slice(at + 1, at + 5) : [];
