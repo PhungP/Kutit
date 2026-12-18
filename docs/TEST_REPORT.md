@@ -125,4 +125,6 @@ Theo `docs/TV_TEST_CHECKLIST.md`. Mỗi dòng chỉ ghi khi người dùng báo 
 Ghi chú 07/12/2026: bộ test chạy trên Node của Mac, **đã chạy trên Node v12.16.3 của nodejs.org (Mac, qua `scripts/run-tests-node12.js`): 370/370**; trên chính TV chỉ chạy `scripts/tv-smoke.sh` (xem `NODE12_TESTING.md`).
 
 ## UPnP Now Playing Monitor — kiểm thử
-- `test/upnpmonitor.test.js`: 21 test, loa giả HTTP+SOAP (**MOCKED**) và parser (**NODE TESTED**). Cả bộ: 401 test đạt trên Node 26. Node 12.16.3 thật: **NOT VERIFIED** (chỉ `scripts/check-syntax.js`). Thiết bị thật: xem danh sách A–F trong `docs/UPNP_MONITOR.md`.
+- `test/upnpmonitor.test.js`: 23 test, loa giả HTTP+SOAP (**MOCKED**) và parser (**NODE TESTED**). Cả bộ: 403 test đạt trên Node 26. Node 12.16.3 thật: **NOT VERIFIED** (chỉ `scripts/check-syntax.js`).
+- **TV VERIFIED** (người dùng báo, S95B + JBL L75ms, 2.3.0–2.3.2, không có ghi hình): màn UPnP hiển thị đúng và chạy tốt; nhật ký "stream info" chụp từ TV (2026-12-18) cho thấy bài `.dsf` gửi nguyên bản.
+- **NOT VERIFIED:** kịch bản B qua mconnect, GENA thật của JBL, bài kế tiếp thật, Trước/Sau/tua thật. Danh sách A–F trong `docs/UPNP_MONITOR.md`.

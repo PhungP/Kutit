@@ -77,4 +77,4 @@ EQ, ReplayGain, tuyên bố bit-perfect, chuyển mã, "AI" (cần khóa API và
 6. Các mục P2 chưa sửa (xem `RELEASE_AUDIT_1.9.0.md`): Content-Type bắt buộc cho POST, giới hạn kết nối LAN, chi phí `has()` ở thư viện rất lớn.
 
 ## UPnP Now Playing Monitor (2.3.0)
-- Mã, kiến trúc, kiểm thử: `docs/UPNP_MONITOR.md`. **NODE TESTED/MOCKED:** parser DIDL, thăm dò, GENA, lệnh, bảo mật (21 test). **BROWSER PREVIEW:** màn hình. **NOT VERIFIED:** trên S95B + JBL L75ms thật (mconnect, GENA, ảnh bìa); chưa TV VERIFIED.
+- Mã, kiến trúc, kiểm thử: `docs/UPNP_MONITOR.md`. **NODE TESTED/MOCKED:** parser DIDL, thăm dò, GENA, lệnh, bảo mật, nhật ký stream info (23 test). **BROWSER PREVIEW:** bố cục. **TV VERIFIED** (người dùng báo, bản 2.3.0–2.3.2 trên S95B + JBL L75ms): màn UPnP hiển thị và chạy tốt; nhật ký "stream info" cho thấy bài DSF được gửi nguyên bản (DSD64). **NOT VERIFIED:** kịch bản B qua mconnect, GENA thật của JBL, bài kế tiếp thật, Trước/Sau/tua thật trên JBL.

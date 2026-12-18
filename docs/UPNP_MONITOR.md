@@ -40,13 +40,15 @@ API (loopback, POST cần `X-Kutit: 1`): `POST /api/monitor/start {renderer}`, `
 |---|---|
 | Parser DIDL (namespace, thiếu trường, XML hỏng, escape kép), URL ảnh tương đối, bộ nhớ đệm ảnh | **NODE TESTED** |
 | Trạng thái Playing/Paused/Stopped, vị trí, đổi bài ngoài, không gửi lệnh đổi trạng thái, chậm/timeout/thử lại, không chồng yêu cầu, đổi cổng điều khiển, lệnh và hành động không hỗ trợ, GENA, dọn dẹp | **MOCKED** (loa giả HTTP+SOAP thật trên 127.0.0.1; `test/upnpmonitor.test.js`, 21 test) |
-| Màn hình, điều khiển, quay lại, dừng monitor khi thoát | **BROWSER PREVIEW** (dịch vụ giả) |
-| Chạy trên Samsung S95B + JBL L75ms, mconnect, GENA thật của JBL, ảnh bìa thật, tốc độ vẽ | **NOT VERIFIED** — chưa **TV VERIFIED** |
+| Bố cục, màu cam, ảnh bìa, nhãn Hi-Res, chữ chạy cho tên dài, nhãn DSD64, nút theo hành động loa báo | **BROWSER PREVIEW** (dịch vụ giả, 1920×1080) |
+| Màn hình UPnP chạy trên Samsung S95B với JBL L75ms (hiển thị bài đang phát, giao diện 2.3.x, mục menu riêng, không có nút Quay lại, màu cam chỉ trong mục UPnP, nhãn Hi-Res, tên bài dài, nhãn DSD64) | **TV VERIFIED** (người dùng báo "chạy tốt" trên bản 2.3.0–2.3.2; không có ghi hình) |
+| Metadata thật do nguồn gửi cho JBL: bài DSF được gửi **nguyên bản** (`audio/x-dsf`, `fileExt=dsf`, `sampleFrequency=352800`, `bitsPerSample=8` = DSD64 theo kiểu byte) | **TV VERIFIED** (dòng nhật ký "stream info" chụp từ TV, 2026-12-18) |
+| Kịch bản B (phát từ mconnect không qua hàng đợi KutitPlay), GENA thật của JBL (SUBSCRIBE có được chấp nhận không), bài kế tiếp thật, Trước/Sau/tua thật trên JBL, mục C–F bên dưới | **NOT VERIFIED** — chưa có xác nhận riêng |
 | Chạy bộ test trên Node 12.16.3 thật | **NOT VERIFIED** (chỉ kiểm cú pháp bằng `scripts/check-syntax.js`) |
 
 ## Danh sách kiểm tra trên thiết bị thật (S95B + JBL L75ms)
-- **A – KutitPlay phát:** phát nhạc từ KutitPlay sang JBL → Đang phát → "UPnP": đúng tên bài, nghệ sĩ, album, ảnh bìa, thời lượng, vị trí chạy.
-- **B – mconnect (quan trọng nhất):** dừng/đóng phiên KutitPlay; trên điện thoại mở mconnect, chọn JBL L75ms và phát một bài; mở KutitPlay trên TV, chọn JBL ở mục Loa, vào Đang phát → "UPnP" → phải thấy bài đó **mà không cần hàng đợi của KutitPlay**, và nhạc không bị gián đoạn khi mở/đóng màn hình.
+- **A – KutitPlay phát** *(đã TV VERIFIED ở mức hiển thị theo báo của người dùng)*: phát nhạc từ KutitPlay sang JBL → mục "UPnP": đúng tên bài, nghệ sĩ, album, ảnh bìa, thời lượng, vị trí chạy.
+- **B – mconnect (quan trọng nhất):** dừng/đóng phiên KutitPlay; trên điện thoại mở mconnect, chọn JBL L75ms và phát một bài; mở KutitPlay trên TV, chọn JBL ở mục Loa, vào mục "UPnP" → phải thấy bài đó **mà không cần hàng đợi của KutitPlay**, và nhạc không bị gián đoạn khi mở/đóng màn hình.
 - **C:** đổi bài trên mconnect → tên bài và ảnh bìa cập nhật trong vài giây.
 - **D:** tạm dừng/tiếp tục trên điện thoại → TV hiện đúng trạng thái.
 - **E:** đổi bài từ bộ điều khiển khác khi KutitPlay đang theo dõi → KutitPlay không ghi đè (xem `GetMediaInfo` của loa vẫn là bài của bộ điều khiển kia).
@@ -55,7 +57,7 @@ API (loopback, POST cần `X-Kutit: 1`): `POST /api/monitor/start {renderer}`, `
 
 ## Hạn chế đã biết
 - Khi TV ở chế độ chờ hoặc ứng dụng bị ẩn, giao diện không được đảm bảo cập nhật; dịch vụ nền chỉ theo dõi khi bạn mở màn hình này (thoát màn hình thì dừng theo dõi và hủy đăng ký GENA).
-- UPnP không cho biết định dạng loa **thực sự xuất ra**: app không suy diễn "bit-perfect", DSD gốc hay chế độ xử lý của loa; chỉ hiện thông số mà `res` của loa ghi, hoặc không hiện gì.
+- UPnP không cho biết định dạng loa **thực sự xuất ra**. Nhãn BIT-PERFECT là nhãn theo quyết định của chủ dự án cho luồng lossless/DSD phát thẳng từ máy chủ (không phải số đo); loa có giải mã DSD native hay chuyển nội bộ sang PCM thì không biết được. Thông số hiển thị là những gì `res` ghi (DSD hiển thị DSD64/128/256, không phải kHz/bit).
 - Mục "Thông số do loa báo" thường trống nếu nguồn nhạc (mconnect/máy chủ DLNA) không ghi `res@sampleFrequency`...
 - Loa không có AVTransport (Google Cast, Loa TV) không dùng được ở đây.
 
