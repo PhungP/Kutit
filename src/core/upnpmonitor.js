@@ -32,6 +32,7 @@
       const mime = /^[^:]*:[^:]*:([^:]*):/.exec(pick.attrs.protocolInfo || ''); if (mime && mime[1] && mime[1] !== '*') tech.mime = mime[1];
       const fm = formatOf(tech.mime, pick.text); if (fm) { tech.format = fm.name; tech.lossless = fm.lossless; }
       out.tech = Object.keys(tech).length ? tech : null;
+      const em = /\.([a-z0-9]{2,5})(?:[?#]|$)/i.exec(pick.text.trim().replace(/^[a-z]+:\/\/[^\/]*/i, '')); out.raw = { protocolInfo: pick.attrs.protocolInfo || '', sampleFrequency: pick.attrs.sampleFrequency || '', bitsPerSample: pick.attrs.bitsPerSample || '', nrAudioChannels: pick.attrs.nrAudioChannels || '', bitrate: pick.attrs.bitrate || '', ext: em ? em[1].toLowerCase() : '' };   // for the log only: no address, it may carry tokens
     }
     return out;
   }
@@ -79,11 +80,13 @@
     const call = (a, args) => { const s = svcOf(); return s ? upnp.call(s, a, [['InstanceID', 0], ...(args || [])], { http: d.http, timeoutMs: d.timeoutMs, retries: 1 }) : Promise.resolve({ ok: false, kind: 'network', error: 'no AVTransport' }); };
     const setNext = ms => { if (timer) d.clearTimer(timer); timer = null; if (!R) return; const g = gen; timer = d.setTimer(() => { timer = null; if (g === gen) poll(); }, ms); };
     const interval = () => { if (d.now() - lastEventAt < 2 * d.eventMs && S.events) return d.eventMs; return S.transport === 'playing' ? d.playMs : d.idleMs; };
+    let loggedKey = null;
     function applyTrack(meta, posInfo, base) {
       const m = meta && meta.ok ? meta : { title: '', artist: '', album: '', albumArtUri: '', upnpClass: '', duration: 0, uri: '', tech: null };
       const uri = (posInfo && posInfo.uri) || m.uri || ''; const dur = (posInfo && posInfo.duration) || m.duration || 0;
       const has = !!(m.title || m.artist || m.album || uri); const key = [uri, m.title, m.artist, m.album].join('\u0001');
       S.track = has ? { title: m.title, artist: m.artist, album: m.album, artUri: m.albumArtUri, upnpClass: m.upnpClass, hasUri: !!uri, metadata: !!(meta && meta.ok) } : null;   // the address itself is not exposed to the UI (it may carry tokens)
+      if (key !== loggedKey) { loggedKey = key; if (m.raw) d.log('monitor: stream info as stated by the metadata: protocolInfo=' + m.raw.protocolInfo + ' sampleFrequency=' + (m.raw.sampleFrequency || '-') + ' bitsPerSample=' + (m.raw.bitsPerSample || '-') + ' channels=' + (m.raw.nrAudioChannels || '-') + ' bitrate=' + (m.raw.bitrate || '-') + ' fileExt=' + (m.raw.ext || '-')); }
       S.tech = m.tech; S.duration = dur; return key;
     }
     async function poll() {

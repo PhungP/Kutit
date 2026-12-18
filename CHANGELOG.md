@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.3.1 — hoàn thiện màn UPnP
+- **Giao diện:** mục UPnP có màu cam riêng (kể cả ô chọn), ảnh bìa lớn không viền, nhãn Hi-Res đặt góc phải dưới ảnh bìa, nút Trước/Sau/tua chỉ hiện khi loa hỗ trợ, căn lại hàng nút.
+- **Tên bài dài:** tên ngắn hoặc đến 2 dòng đứng yên; từ 3 dòng trở lên chạy thành một dòng chữ chạy. Sửa lỗi tên có dấu tiếng Việt chồng bị chạy nhầm.
+- **DSD:** hiện "DSD64/128/256" thay cho "352.8 kHz · 8-bit" (máy chủ mô tả DSD theo kiểu PCM/byte).
+- **Nhật ký:** mỗi bài ghi một dòng "stream info" (protocolInfo, tần số, bit, kênh, đuôi tệp; không ghi địa chỉ luồng) để biết máy chủ gửi DSD hay PCM.
+
 ## 2.3.0 — mục UPnP: xem loa UPnP/DLNA đang phát gì
 - **Mục "UPnP" mới trong menu:** hiển thị bài mà loa UPnP/DLNA (ví dụ JBL L75ms) **đang thật sự phát**, kể cả khi bài do mconnect hay bộ điều khiển UPnP khác bắt đầu; không dùng hàng đợi của KutitPlay. Tên bài, nghệ sĩ, album, ảnh bìa do loa báo, thời lượng, vị trí, trạng thái; bài kế tiếp khi loa báo.
 - **Không giành quyền điều khiển:** mở màn hình, thăm dò hay nhận sự kiện không bao giờ đổi bài hay phát/dừng; chỉ nút bạn bấm mới gửi lệnh (Phát/Tạm dừng, Dừng, Trước/Sau và tua 10 giây khi loa báo hỗ trợ).

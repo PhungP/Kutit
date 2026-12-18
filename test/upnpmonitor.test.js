@@ -144,3 +144,11 @@ test('real service wiring: /api/monitor is loopback-only, POST needs the X-Kutit
   assert.equal((await get('/api/monitor')).code, 200); assert.equal(JSON.parse((await get('/api/monitor')).body).status, 'idle'); assert.equal((await get('/api/monitor/stop', 'POST')).code, 403); assert.equal((await get('/api/monitor/stop', 'POST', { 'X-Kutit': '1' })).code, 200);
   assert.equal((await get('/gena/abc', 'NOTIFY')).code, 412); svc.close();
 });
+
+test('log: stream info as stated by the metadata is logged once per track, with the file extension and never the address', async () => {
+  const R = await mock(); const lines = []; const m = mk({ log: x => lines.push(x) }); m.start(R.renderer());
+  await until(() => m.snapshot().track, 3000, 'track'); await sleep(200);
+  const l = lines.filter(x => /stream info/.test(x)); assert.equal(l.length, 1, 'logged once, not on every poll');
+  assert.match(l[0], /protocolInfo=http-get:\*:audio\/flac:/); assert.match(l[0], /sampleFrequency=96000/); assert.match(l[0], /bitsPerSample=24/); assert.match(l[0], /fileExt=/); assert.ok(!/https?:\/\//.test(l[0]), 'no address in the log');
+  m.stop(); await R.close();
+});
