@@ -17,6 +17,9 @@
     upnp: '<path d="M4 10h2.500v4H4zM8.500 6h2.500v12H8.500zM13 3h2.500v18H13zM17.500 8H20v8h-2.500z"/>',
     spk: '<path d="M7 3h10a1 1 0 011 1v16a1 1 0 01-1 1H7a1 1 0 01-1-1V4a1 1 0 011-1zm5 9a3 3 0 100 6 3 3 0 000-6zm0-6a1.500 1.500 0 100 3 1.500 1.500 0 000-3z"/>',
     set: '<circle cx="12" cy="12" r="3.500" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.900 4.900L7 7M17 17l2.100 2.100M19.100 4.900L17 7M7 17l-2.100 2.100" stroke="currentColor" stroke-width="2"/>', np: '<path d="M5 12h3v8H5zM10.500 6h3v14h-3zM16 9h3v11h-3z"/>',
+    pure: '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="3" />',
+    ambient: '<circle cx="12" cy="12" r="2.4"/><circle cx="12" cy="12" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".7"/>',
+    plus: '<path d="M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7z"/>', addlist: '<path d="M3 6h12v2H3zM3 11h12v2H3zM3 16h7v2H3zM17 13h2v3h3v2h-3v3h-2v-3h-3v-2h3z"/>',
     note: '<path d="M9 18V5l11-2v13M9 18a3 3 0 11-3-3 3 3 0 013 3zm11-2a3 3 0 11-3-3 3 3 0 013 3z" fill="none" stroke="currentColor" stroke-width="1.500"/>',
   };
   const ico = (n, cls) => { const s = document.createElement('span'); s.className = 'ico' + (cls ? ' ' + cls : ''); s.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">' + (P[n] || '') + '</svg>'; return s; };
@@ -70,7 +73,10 @@
   function fmtMeta(t) { const box = h('div', { class: 'meta' }); if (!t) return box; const dsd = t.fmt === 'dsf' || t.fmt === 'dff', hires = dsd || t.bits >= 24 || t.sr > 48000, parts = [];
     const name = dsd ? (t.sr ? dsdName(t.sr) : 'DSD') : String(t.fmt || '').toUpperCase(); if (name) parts.push(h('span', { text: name })); if (!dsd && t.bits) parts.push(h('span', { text: t.bits + ' BIT' })); if (!dsd && t.sr) parts.push(h('span', { text: (t.sr / 1000).toString().replace('.', ',') + ' KHZ' })); if (hires) parts.push(h('span', { class: 'hi', text: 'HI-RES' }));
     parts.forEach((p, i) => { if (i) box.append(h('span', { class: 'sep', text: '/' })); box.append(p); }); return box; }
-  const tbtn = (key, label, fn, o = {}) => h('div', { class: 'f tbtn' + (o.on ? ' on' : '') + (o.disabled ? ' disabled' : ''), 'data-key': key, onclick: fn, role: 'button', 'aria-label': label, text: label });
+  // Luxury skin: the small text buttons become round icon buttons (the label stays as aria-label / title)
+  const IBTN = { shf: () => 'shuffle', rep: () => 'repeat', fav: o => (o.on ? 'heartOn' : 'heart'), queue: () => 'queue', lyr: () => 'lyrics', mute: o => (o.on ? 'mute' : 'vol'), details: () => 'info', pure: () => 'pure', ambient: () => 'ambient' };
+  const tbtn = (key, label, fn, o = {}) => (self.G2P.skin.is('luxury') && IBTN[key] ? h('div', { class: 'f ibtn' + (o.on ? ' on' : '') + (o.disabled ? ' disabled' : ''), 'data-key': key, onclick: fn, role: 'button', 'aria-label': label, title: label }, ico(IBTN[key](o))) : tbtn0(key, label, fn, o));
+  const tbtn0 = (key, label, fn, o = {}) => h('div', { class: 'f tbtn' + (o.on ? ' on' : '') + (o.disabled ? ' disabled' : ''), 'data-key': key, onclick: fn, role: 'button', 'aria-label': label, text: label });
   const tvbtn = (key, sym, label, fn, disabled) => h('div', { class: 'f vbtn' + (disabled ? ' disabled' : ''), 'data-key': key, onclick: fn, role: 'button', 'aria-label': label, text: sym });
   // The song title is the focal point: biggest size that fits in the title box (up to 5 lines at 40 px), wrapping instead of cutting; only beyond 4 lines at the smallest size is it clamped.
   function fit() { const el = document.querySelector('.np .title'); if (!el) return; el.style.display = ''; el.style.webkitLineClamp = ''; const lim = parseFloat(getComputedStyle(el).maxHeight) || 280; for (const s of [104, 92, 80, 68, 58, 48, 40]) { el.style.fontSize = s + 'px'; if (el.scrollHeight <= lim) return; } el.style.display = '-webkit-box'; el.style.webkitBoxOrient = 'vertical'; el.style.webkitLineClamp = '5'; }
@@ -88,13 +94,13 @@
         h('div', { class: 'f seek' + (can ? '' : ' disabled'), 'data-key': 'seek', role: 'slider', 'aria-label': 'Tua', 'aria-valuenow': Math.round(pct) }, h('div', { class: 'bar' }, h('i', { style: 'width:' + pct + '%' }))),
         h('div', { class: 'time' }, h('span', { text: fmt(c.s.position) }), h('span', { text: c.s.duration ? fmt(c.s.duration) : '--:--' })),
         h('div', { class: 'ctlrow main' },
+          tbtn('shf', 'Ngẫu nhiên', () => c.toggleShuffle(), { on: c.q.shuffle }),
           cbtn('prev', 'prev', 'Trước', () => c.prev(), { disabled: !can }), cbtn('play', active ? 'pause' : 'play', active ? 'Tạm dừng' : 'Phát', () => c.togglePlay(), { big: true, first: true, disabled: !d }), cbtn('next', 'next', 'Sau', () => c.next(), { disabled: !can }),
-          h('div', { class: 'modes' }, tbtn('shf', 'Ngẫu nhiên', () => c.toggleShuffle(), { on: c.q.shuffle }), tbtn('rep', REP_LABEL[c.q.repeat], () => c.cycleRepeat(), { on: c.q.repeat !== 'off' }))),
+          tbtn('rep', REP_LABEL[c.q.repeat], () => c.cycleRepeat(), { on: c.q.repeat !== 'off' })),
         h('div', { class: 'ctlrow sub' },
           tbtn('fav', isFav ? 'Đã thích' : 'Yêu thích', () => { if (c.lib.toggleFav(t.id) !== undefined) { c.lib.saveUser(); ui.refresh('fav'); } }, { on: isFav, disabled: !fav }),
           tbtn('queue', 'Hàng đợi', () => ui.openQueue(), { disabled: !c.q.length }), tbtn('lyr', 'Lời', () => ui.openLyrics(), { disabled: !t }),
-          tbtn('mute', c.s.mute ? 'Bật tiếng' : 'Tắt tiếng', () => c.toggleMute(), { on: !!c.s.mute, disabled: !can }), tbtn('details', 'Chi tiết', () => ui.details(t), { disabled: !t })),
-        h('div', { class: 'ctlrow vol', role: 'group', 'aria-label': 'Âm lượng' }, h('span', { class: 'vlbl', text: 'Âm lượng' }), tvbtn('vdn', '−', 'Âm −', () => c.changeVolume(-5), !can), h('span', { class: 'vol' + (c.s.mute ? ' muted' : ''), text: volTxt }), tvbtn('vup', '+', 'Âm +', () => c.changeVolume(5), !can))));
+          tbtn('mute', c.s.mute ? 'Bật tiếng' : 'Tắt tiếng', () => c.toggleMute(), { on: !!c.s.mute, disabled: !can }), tbtn('details', 'Chi tiết', () => ui.details(t), { disabled: !t }), ...(self.G2P.skin.is('luxury') ? [tbtn('pure', 'Nghe thuần', () => self.G2P.luxury.open(c, 'pure'), { disabled: !t }), tbtn('ambient', 'Môi trường', () => self.G2P.luxury.open(c, 'ambient'), { disabled: !t })] : []))));
     const SK = self.G2P.skin.id, q = c.q, items = q.order.map(i => q.items[i]).filter(Boolean), cur = q.current(), at = cur ? items.findIndex(x => x.id === cur.id) : -1, next = at >= 0 ? items.slice(at + 1, at + 5) : [];
     const thumb = x => { const b = h('div', { class: 'uth' }), u = c.coverUrl(x), im = u && self.G2P.ui.coverImg(u, 16); if (im) b.appendChild(im); return b; };
     // Typography and Gallery: artist, album and the format line join the title block (no gap under a short title)
@@ -102,11 +108,7 @@
     for (const sel of ['.artist', '.album', '.meta']) { const el = bottom.querySelector(sel); if (el) top.appendChild(el); }
     const tile = (x, cls, key, fn) => h('div', { class: 'f ' + cls, 'data-key': key, onclick: fn }, thumb(x), h('div', { class: 'ut' }, h('div', { class: 'un1', text: x.title }), h('div', { class: 'un2', text: x.artist || '' })));
     let up = null;
-    if (SK === 'gallery') {   // "Recent": the last played tracks as cover tiles (falls back to the queue)
-      const rec = c.lib.recents().slice(0, 6), list = rec.length ? rec : (at >= 0 ? items.slice(at + 1, at + 7) : []);
-      up = list.length ? h('div', { class: 'upnext rcnt' }, h('div', { class: 'urow' }, h('div', { class: 'ulabel', text: 'Gần đây' }), h('div', { class: 'f unall', 'data-key': 'unall', onclick: () => ui.go('lib', true), text: 'Xem tất cả' })),
-        h('div', { class: 'ulist' }, ...list.map(x => tile(x, 'rc', 'rc:' + x.id, () => ui.trackMenu(x, list))))) : null;
-    } else {
+    {
       const rows = next;
       up = rows.length ? h('div', { class: 'upnext' }, h('div', { class: 'eyebrow', text: 'Tiếp theo' }), h('div', { class: 'ulist' },
         ...rows.map(x => tile(x, 'un', 'un:' + x.id, () => c.queueJump(x.id))),
@@ -157,6 +159,9 @@
     const pct = c.s.duration ? Math.min(100, (c.s.position / c.s.duration) * 100) : 0; bar.style.width = pct + '%'; spans[0].textContent = fmt(c.s.position); spans[1].textContent = c.s.duration ? fmt(c.s.duration) : '--:--';
     const sk = document.querySelector('.np .seek'); if (sk) sk.setAttribute('aria-valuenow', Math.round(pct)); const ck = document.querySelector('.np .clock'); if (ck && ck.textContent !== clock()) ck.textContent = clock(); return true;
   }
-  const N = { render, fit, patch, patchLyrics, dsdName, queueView: (c, ui) => ({ rows: queueRows(c, ui) }), detailLines, ico, cbtn, SEEK_STEP };
+  // Luxury: the volume buttons live at the bottom of the left menu column (main.js puts this under the mini player)
+  const volBar = c => { const can = !!c.selected && !!c.s.track, v = c.s.volume, pct = v === null ? 0 : Math.max(0, Math.min(100, v)), txt = v === null ? '--' : (c.s.mute ? 'Tắt' : pct + '%');
+    return h('div', { class: 'f volbar' + (can ? '' : ' disabled') + (c.s.mute ? ' muted' : ''), 'data-key': 'vol', role: 'slider', 'aria-label': 'Âm lượng', 'aria-valuenow': pct, onclick: () => c.toggleMute() }, ico(c.s.mute ? 'mute' : 'vol'), h('div', { class: 'vtrack' }, h('i', { style: 'width:' + (c.s.mute ? 0 : pct) + '%' })), h('span', { class: 'vol', text: txt })); };
+  const N = { volBar, render, fit, patch, patchLyrics, dsdName, queueView: (c, ui) => ({ rows: queueRows(c, ui) }), detailLines, ico, cbtn, SEEK_STEP };
   (self.G2P = self.G2P || {}).nowplaying = N;
 })();

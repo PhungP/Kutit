@@ -1,3 +1,4 @@
+/* KutitPlay "Luxury" skin: the typography-first layout (formerly ui-typo.css) restyled in OLED black and champagne gold. Gradients and glow live in ui-luxury-fx.css, loaded only when "Hiệu ứng" is on. */
 /* KutitPlay — Typography-first / dark Hi-Fi minimalism. ONE design system: change the look here (tokens first), not in the screens.
    Canvas 1920×1080 CSS px (the TV scales it to 4K). Safe margins: 64 px top/bottom, 96 px right. Two font weights (400/700), one family, one radius, one accent. */
 :root{
@@ -182,3 +183,77 @@ body.oled-dim #rail,body.oled-dim #brand{filter:brightness(.7)}
 .upm-foot{display:flex;gap:40px;font-size:20px;color:#7a7a7a;padding:8px 0 10px;flex:none}.upm-empty{padding-top:60px}.upm-empty .upm-title{color:var(--accent)}
 body.upnp-mode{--accent:#ff5a1f;--accent-ink:#0a0a0a;--focus:#ff5a1f}
 .upm-title.run{white-space:nowrap;max-height:none;overflow:hidden}.upm-title.run span{display:inline-block;padding-left:100%;animation:upmrun 20s linear infinite}@keyframes upmrun{from{transform:translateX(0)}to{transform:translateX(-100%)}}
+
+/* ---- Luxury skin: OLED pure black, champagne gold, thin metallic hairlines. Built on ui-typo.css; flat colours only (no gradients/blur/glow: the TV's Chromium is slow with them and the OLED stays black). ---- */
+:root{--bg:#000;--text:#f2efe8;--text2:#d9d4ca;--dim:#918b82;--accent:#cba36b;--accent-ink:#000;--focus:#f0d2a0;--line:#3a3125;--r:2px}
+html,body{background:#000}
+#rail{background:#000;border-right:1px solid var(--line)}
+#brand{letter-spacing:.38em;font-weight:400;text-transform:uppercase}#brand span{color:var(--accent)}
+.nav{border-radius:var(--r);border:1px solid transparent;letter-spacing:.04em}
+.nav.sel{background:#000;color:var(--accent);border-color:var(--accent);box-shadow:none}
+.nav.focus,.nav.sel.focus{color:var(--text);box-shadow:inset 0 0 0 2px var(--focus)}
+h1{font-weight:400;letter-spacing:-.02em}h2{color:var(--accent);border-bottom:1px solid var(--line);padding-bottom:10px;letter-spacing:.28em}
+.eyebrow{color:var(--accent);letter-spacing:.32em}.eyebrow b{color:var(--text)}
+.btn{color:var(--text2);border:1px solid var(--line);padding:12px 22px 10px;border-radius:var(--r);margin-right:var(--s2)}
+.btn.focus{color:var(--text);border-color:var(--focus);box-shadow:inset 0 0 0 1px var(--focus)}
+.btn.primary{color:var(--accent);border-color:var(--accent)}
+.row,.card{border:1px solid var(--line);border-radius:var(--r)}
+.row.focus,.card.focus,.cbtn.focus,.tbtn.focus,.un.focus,.unall.focus,.vbtn.focus{box-shadow:inset 0 0 0 2px var(--focus)}
+.cbtn.big{border:1px solid var(--accent);color:var(--accent)}.cbtn.big.focus{color:var(--text)}
+.tbtn{border:1px solid var(--line);border-radius:var(--r)}.tbtn.on{color:var(--accent);border-color:var(--accent)}
+.art{border:1px solid #6b5736;border-radius:var(--r)}
+.seek .bar{height:3px;background:#34302a}.seek .bar>i{background:var(--accent);position:relative}.seek .bar>i::after{content:"";position:absolute;right:-7px;top:-6px;width:15px;height:15px;border-radius:50%;background:var(--focus)}
+.title{font-weight:400;letter-spacing:-.03em}.meta .hi{color:var(--accent)}
+.dlg{background:#050504;border:1px solid var(--accent);border-radius:var(--r)}
+.toast{border:1px solid var(--accent);border-radius:var(--r);background:#050504}
+#oled-saver>div{color:#6b5736;letter-spacing:.2em}
+/* Pure Listening / Ambient (luxury.js): a full black layer positioned inside a 1920x1080 stage */
+#lux{position:fixed;left:0;top:0;width:1920px;height:1080px;background:#000;z-index:90;color:var(--text);text-align:center}
+#lux .lux-in{position:absolute;left:0;top:0;width:1920px;height:1080px;animation:luxin .6s ease-out}
+@keyframes luxin{from{opacity:0}to{opacity:1}}
+#lux canvas{position:absolute;left:0;top:0;width:1920px;height:1080px}
+#lux .lux-art{position:absolute;left:760px;top:150px;width:400px;height:400px;border:1px solid #6b5736;border-radius:var(--r);overflow:hidden;background:#0b0b0a}
+#lux .lux-art img{width:100%;height:100%;object-fit:cover;display:block}
+#lux.ambient .lux-art{border-radius:50%;width:300px;height:300px;left:810px;top:200px;border-color:var(--line)}
+#lux .lux-t{position:absolute;left:260px;width:1400px;top:600px}
+#lux.ambient .lux-t{top:540px}
+#lux .lux-k{font-size:24px;letter-spacing:.4em;color:var(--accent);text-transform:uppercase}
+#lux .lux-h{font-size:64px;font-weight:400;letter-spacing:-.02em;margin-top:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lux .lux-a{font-size:34px;color:var(--text2);margin-top:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lux .lux-f{font-size:24px;letter-spacing:.14em;color:var(--accent);margin-top:22px}
+#lux .lux-p{position:absolute;left:560px;width:800px;top:1000px;height:3px;background:#34302a}#lux .lux-p i{display:block;height:3px;background:var(--accent);width:0}
+#lux .lux-hint{position:absolute;left:0;width:1920px;top:1035px;font-size:20px;letter-spacing:.1em;color:#6b5736}
+#lux .lux-vz{position:absolute;left:0;width:1920px;top:958px;font-size:20px;letter-spacing:.3em;color:#6b5736;text-transform:uppercase}
+@media (prefers-reduced-motion:reduce){#lux .lux-in{animation:none}}
+/* Albums / Artists / Album page (design mock-up): wide gold-hairline cards with the title over the cover, and a large-cover album header */
+.grid{grid-template-columns:repeat(4,300px);gap:18px 20px}
+.tile.alb,.tile.arc{position:relative;width:300px;padding:0;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:#0b0a09}
+.tile.alb .tcov.wide,.tile.arc .tcov.wide{width:100%;height:240px;border-radius:0}
+.tile.alb .abar,.tile.arc .abar{position:absolute;left:0;right:0;bottom:0;padding:10px 14px 9px;background:rgba(0,0,0,.78)}
+.tile.alb .ttitle,.tile.arc .ttitle{margin:0;font-size:24px;font-weight:400}.tile.alb .tsub,.tile.arc .tsub{color:var(--text2);margin-top:2px}
+.tile.alb.focus,.tile.arc.focus{border-color:var(--focus)}
+.tile.alb.focus::after,.tile.arc.focus::after{content:"";position:absolute;left:0;top:0;right:0;bottom:0;border:3px solid var(--focus);pointer-events:none}
+.tile.alb.focus .tcov,.tile.arc.focus .tcov{outline:0}
+.dhead.lux{align-items:flex-start;gap:var(--s4);margin-bottom:var(--s2)}
+.dhead.lux .tcov.big{width:300px;height:300px;flex:none;border:1px solid #6b5736;border-radius:var(--r)}
+.dhead.lux .dtitle{font-weight:400;font-size:52px}.dhead.lux .dsub{font-size:28px;color:var(--text2);margin-bottom:var(--s1)}
+.dhead.lux .tags{display:flex;flex-wrap:wrap;gap:10px;margin:var(--s1) 0 var(--s2)}
+.dhead.lux .tag{border:1px solid #6b5736;border-radius:var(--r);padding:4px 14px;font-size:20px;letter-spacing:.08em;color:var(--accent)}
+/* Round icon buttons (design mock-up): Now Playing modes and actions, album page actions */
+.ibtn{display:inline-flex;align-items:center;justify-content:center;width:68px;height:68px;margin:0 8px;border:1px solid var(--line);border-radius:50%;color:var(--text2)}
+.ibtn .ico{width:30px;height:30px;display:inline-flex}.ibtn .ico svg{width:100%;height:100%}
+.ibtn.on{color:var(--accent);border-color:var(--accent)}.ibtn.focus{color:var(--text);border-color:var(--focus);box-shadow:inset 0 0 0 2px var(--focus)}
+.ibtn.big{width:92px;height:92px;border-color:var(--accent);color:var(--accent)}.ibtn.big .ico{width:40px;height:40px}.ibtn.big.focus{color:var(--text)}
+.ibtn.disabled{opacity:.35}
+.ctlrow.sub{gap:var(--s1) 0;margin-left:-8px}.ctlrow.main .modes{gap:var(--s1)}
+.dhead.lux .ctl{display:flex;align-items:center;margin-left:-8px}
+/* Now Playing controls: shuffle | prev | PLAY | next | repeat on five equal columns (play sits in the middle of the title column); action icons spread evenly; volume lives in the left menu */
+.ctlrow.main{display:grid;grid-template-columns:repeat(5,1fr);justify-items:center;align-items:center;gap:0;margin:var(--s1) 0}
+.ctlrow.main .ibtn{margin:0}
+.ctlrow.sub{display:flex;flex-wrap:nowrap;justify-content:space-between;margin:var(--s2) 0 0;gap:0}.ctlrow.sub .ibtn{margin:0}
+.volbar{display:flex;align-items:center;gap:14px;margin:var(--s2) 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r);color:var(--text2)}
+.volbar .ico{width:30px;height:30px;flex:none;display:inline-flex}.volbar .ico svg{width:100%;height:100%}
+.volbar .vtrack{flex:1;height:3px;background:#34302a;position:relative}.volbar .vtrack i{display:block;height:3px;background:var(--accent);position:relative}
+.volbar .vtrack i::after{content:"";position:absolute;right:-7px;top:-6px;width:15px;height:15px;border-radius:50%;background:var(--focus)}
+.volbar .vol{min-width:66px;text-align:right;font-size:24px;font-weight:400}.volbar.muted .vol{color:var(--warn)}
+.volbar.focus{border-color:var(--focus);box-shadow:inset 0 0 0 2px var(--focus);color:var(--text)}

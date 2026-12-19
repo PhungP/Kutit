@@ -774,7 +774,6 @@
   "Gallery",
   "Gần đây",
   "Độ phân giải: {0} x {1} px",
-  "Gốc: như bản 1.8.4. Typography: chữ lớn, thanh trái có biểu tượng, focus là ô chữ nhật. Gallery: nền đĩa than, bìa bên phải, hàng \"Gần đây\". Chỉ nạp kiểu đang chọn.",
   "Chọn ảnh (độ phân giải = cỡ ảnh sẽ tải về). Ảnh thuộc về chủ sở hữu; app chỉ nhớ địa chỉ ảnh.",
   "Đã đặt ảnh bìa nhưng chưa lưu được (bộ nhớ đầy): ảnh sẽ mất khi mở lại app",
   "Đã ẩn ảnh bìa nhưng chưa lưu được (bộ nhớ đầy): sẽ hiện lại khi mở lại app",
@@ -901,7 +900,18 @@
   "Bài trước",
   "Bài sau",
   "Lùi 10 giây",
-  "Tới 10 giây"
+  "Tới 10 giây",
+  "Nghe thuần",
+  "Môi trường",
+  "Sóng tối giản",
+  "Cột tần số",
+  "Phổ tần",
+  "Vòng tròn",
+  "Ánh sáng môi trường",
+  "OK ◀ ▶ đổi kiểu hiệu ứng · ▲ ▼ Nghe thuần ↔ Môi trường · Back thoát",
+  "Hiệu ứng (gradient, ánh vàng)",
+  "Thêm nền chuyển sắc và ánh sáng vàng quanh ô đang chọn như bản thiết kế mẫu. Đẹp hơn nhưng TV vẽ chậm hơn; mặc định tắt.",
+  "Gốc: như bản 1.8.4. Luxury: chữ lớn, đen OLED, vàng champagne, viền mảnh, thêm chế độ Nghe thuần và Môi trường. Chỉ nạp kiểu đang chọn."
  ],
  "examples": {
   "✔ {0}": "✔ Loa báo ĐANG PHÁT (vị trí 3 s)",

@@ -773,7 +773,6 @@
  "Gallery": "Gallery",
  "Gần đây": "Recent",
  "Độ phân giải: {0} x {1} px": "Resolution: {0} x {1} px",
- "Gốc: như bản 1.8.4. Typography: chữ lớn, thanh trái có biểu tượng, focus là ô chữ nhật. Gallery: nền đĩa than, bìa bên phải, hàng \"Gần đây\". Chỉ nạp kiểu đang chọn.": "Classic: the 1.8.4 look. Typography: large type, sidebar icons, a rectangular focus box. Gallery: turntable background, cover on the right, a \"Recent\" row. Only the chosen style is loaded.",
  "Chọn ảnh (độ phân giải = cỡ ảnh sẽ tải về). Ảnh thuộc về chủ sở hữu; app chỉ nhớ địa chỉ ảnh.": "Pick a picture (resolution = size of the image that will be downloaded). Images belong to their owners; the app only remembers the image address.",
  "Đã đặt ảnh bìa nhưng chưa lưu được (bộ nhớ đầy): ảnh sẽ mất khi mở lại app": "Cover set, but it could not be saved (storage full): it will be lost when the app restarts",
  "Đã ẩn ảnh bìa nhưng chưa lưu được (bộ nhớ đầy): sẽ hiện lại khi mở lại app": "Cover hidden, but it could not be saved (storage full): it will reappear when the app restarts",
@@ -900,5 +899,16 @@
  "Bài trước": "Previous track",
  "Bài sau": "Next track",
  "Lùi 10 giây": "Back 10 seconds",
- "Tới 10 giây": "Forward 10 seconds"
+ "Tới 10 giây": "Forward 10 seconds",
+ "Nghe thuần": "Pure Listening",
+ "Môi trường": "Ambient",
+ "Sóng tối giản": "Minimal waveform",
+ "Cột tần số": "Frequency bars",
+ "Phổ tần": "Spectrum",
+ "Vòng tròn": "Circular",
+ "Ánh sáng môi trường": "Ambient light",
+ "OK ◀ ▶ đổi kiểu hiệu ứng · ▲ ▼ Nghe thuần ↔ Môi trường · Back thoát": "OK ◀ ▶ change effect · ▲ ▼ Pure ↔ Ambient · Back to exit",
+ "Hiệu ứng (gradient, ánh vàng)": "Effects (gradients, gold glow)",
+ "Thêm nền chuyển sắc và ánh sáng vàng quanh ô đang chọn như bản thiết kế mẫu. Đẹp hơn nhưng TV vẽ chậm hơn; mặc định tắt.": "Adds gradient backgrounds and a gold glow around the selected item, as in the design mock-up. Prettier, but slower to draw on the TV; off by default.",
+ "Gốc: như bản 1.8.4. Luxury: chữ lớn, đen OLED, vàng champagne, viền mảnh, thêm chế độ Nghe thuần và Môi trường. Chỉ nạp kiểu đang chọn.": "Classic: as in 1.8.4. Luxury: large type, OLED black, champagne gold, hairlines, plus Pure Listening and Ambient modes. Only the chosen style is loaded."
 }

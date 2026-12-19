@@ -37,7 +37,7 @@ Ràng buộc giữ nguyên: TV tự làm giao diện, thư viện, quét USB, SS
 |---|---|---|
 | Bài hát/Nghệ sĩ/Album/Thể loại/Yêu thích/Lịch sử/Tìm, sắp xếp, lọc định dạng; danh sách thông minh; thói quen nghe | TV VERIFIED | Không đơ ở 6.450 bài |
 | Hàng đợi (sửa, lưu, khôi phục), danh sách phát | TV VERIFIED | Một trường hợp "Phát từ bài này" báo lỗi chưa lấy được thông báo chính xác |
-| **Kiểu giao diện** Gốc / Typography / Gallery (Cài đặt → Giao diện), nhớ lựa chọn sau khi thoát app | TV VERIFIED (người dùng thử 1.9.0: đổi kiểu, nhớ lựa chọn, Gallery OK, Typography OK sau chỉnh) | Đổi kiểu **khi đang phát nhạc thật** chưa thử riêng (trình duyệt xem trước không có loa); kiểm: 30 lần đổi không thêm listener `document/window`, không `setInterval`, DOM ổn định, trạng thái phát không đổi — BROWSER PREVIEW |
+| **Kiểu giao diện** Gốc / Luxury (Cài đặt → Giao diện; Typography và Gallery đã bỏ, bản cũ tự chuyển sang Luxury), nhớ lựa chọn sau khi thoát app | TV VERIFIED (người dùng thử 1.9.0: đổi kiểu, nhớ lựa chọn, Gallery OK, Typography OK sau chỉnh) | Đổi kiểu **khi đang phát nhạc thật** chưa thử riêng (trình duyệt xem trước không có loa); kiểm: 30 lần đổi không thêm listener `document/window`, không `setInterval`, DOM ổn định, trạng thái phát không đổi — BROWSER PREVIEW |
 | Classic giữ nguyên 1.8.4 | NODE TESTED + diff | Hàm dựng Đang phát giống hệt 1.8.4 (so sánh mã); CSS khác 1.8.4 ở 3 quy tắc (bỏ phông CJK, hộp tìm ảnh bìa mới) |
 | Typography/Gallery với tên bài/album/nghệ sĩ dài, thiếu metadata, thiếu ảnh bìa, tên có dấu | BROWSER PREVIEW | Đáy ≤ 1016 px, tiêu đề tự co 104→40 px không cắt; chữ chạy cho dòng quá dài |
 | Độ tương phản (WCAG) | BROWSER PREVIEW + KNOWN LIMITATION | Chữ phụ `--dim` 5,8:1; Gallery: chữ phụ trên vệt sáng đĩa ~4:1; chưa đo trên OLED thật |
@@ -78,3 +78,11 @@ EQ, ReplayGain, tuyên bố bit-perfect, chuyển mã, "AI" (cần khóa API và
 
 ## UPnP Now Playing Monitor (2.3.0)
 - Mã, kiến trúc, kiểm thử: `docs/UPNP_MONITOR.md`. **NODE TESTED/MOCKED:** parser DIDL, thăm dò, GENA, lệnh, bảo mật, nhật ký stream info (23 test). **BROWSER PREVIEW:** bố cục. **TV VERIFIED** (người dùng báo, bản 2.3.0–2.3.2 trên S95B + JBL L75ms): màn UPnP hiển thị và chạy tốt; nhật ký "stream info" cho thấy bài DSF được gửi nguyên bản (DSD64). **NOT VERIFIED:** kịch bản B qua mconnect, GENA thật của JBL, bài kế tiếp thật, Trước/Sau/tua thật trên JBL.
+
+## Giao diện Luxury (2.5.0)
+| Hạng mục | Trạng thái | Ghi chú |
+|---|---|---|
+| Skin Luxury, Nghe thuần, Môi trường, 5 kiểu hiệu ứng | TV VERIFIED (người dùng xác nhận "chạy tốt") | Hiệu ứng chỉ để trang trí, không phân tích âm thanh thật |
+| Màn Album / Nghệ sĩ thẻ rộng 4 cột, trang Album ảnh bìa lớn, nút biểu tượng tròn | TV VERIFIED (người dùng xác nhận "chạy tốt") | |
+| Hàng nút Đang phát (Phát ở giữa), hàng nút phụ giãn đều, thanh trượt âm lượng ở menu trái | TV VERIFIED (người dùng xác nhận "chạy tốt") | |
+| Công tắc Hiệu ứng (gradient, ánh vàng) | BROWSER PREVIEW | Người dùng chưa báo kết quả bật thử; tốc độ vẽ trên TV NOT VERIFIED |

@@ -51,8 +51,9 @@
     const o = self.G2P.oled, SK = self.G2P.skin;
     return h('div', {}, h('div', { class: 'row' }, h('span', { text: 'Chống lưu ảnh OLED' }), h('span', {}, btn('oled', o.enabled() ? 'Bật' : 'Tắt', () => { o.setEnabled(!o.enabled()); ui.refresh('oled'); }, { small: true, first: true }))),
       h('div', { class: 'dim', text: 'Dịch hình vài điểm ảnh mỗi phút; giảm sáng sau 5 phút và màn hình chờ sau 15 phút không bấm phím (chế độ bảo vệ màn hình của chính TV có thể bật trước).' }),
+      ...(SK.is('luxury') ? [h('div', { class: 'row' }, h('span', { text: 'Hiệu ứng (gradient, ánh vàng)' }), h('span', {}, btn('fx', SK.fx() ? 'Bật' : 'Tắt', () => { SK.setFx(!SK.fx()); ui.refresh('fx'); }, { small: true }))), h('div', { class: 'dim', text: 'Thêm nền chuyển sắc và ánh sáng vàng quanh ô đang chọn như bản thiết kế mẫu. Đẹp hơn nhưng TV vẽ chậm hơn; mặc định tắt.' })] : []),
       h('div', { class: 'row' }, h('span', { text: 'Kiểu giao diện' }), h('span', {}, btn('skin', SK.names[SK.id], () => SK.set(SK.next(), () => ui.refresh('skin')), { small: true }))),
-      h('div', { class: 'dim', text: 'Gốc: như bản 1.8.4. Typography: chữ lớn, thanh trái có biểu tượng, focus là ô chữ nhật. Gallery: nền đĩa than, bìa bên phải, hàng "Gần đây". Chỉ nạp kiểu đang chọn.' }));
+      h('div', { class: 'dim', text: 'Gốc: như bản 1.8.4. Luxury: chữ lớn, đen OLED, vàng champagne, viền mảnh, thêm chế độ Nghe thuần và Môi trường. Chỉ nạp kiểu đang chọn.' }));
   }
   function about(c, ui) {
     const I = self.G2P.i18n, D = I.DEV;

@@ -1,7 +1,7 @@
 // Library UI: tabs (albums/artists/songs/folders/genres/favorites/recent/search), album cover grid, windowed lists, on-screen keyboard.
 // Playlists and Sources are their own screens but reuse listBody and sourcesView from here.
 (function () {
-  const { h } = self.G2P.ui; const ROWS = 7, COLS = 5, GROWS = 2, PAGE_G = COLS * GROWS; const LB = self.G2P.library;
+  const { h } = self.G2P.ui; const ROWS = 7, GROWS = 2, cols = () => (self.G2P.skin.rich() ? 4 : 5), pg = () => cols() * GROWS;   // Luxury: 4 wide album/artist cards per row const LB = self.G2P.library;
   const fmtDur = s => (s ? Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') : '--:--');
   const TABS = [['albums', 'Album'], ['artists', 'Nghệ sĩ'], ['songs', 'Bài hát'], ['folders', 'Thư mục'], ['genres', 'Thể loại'], ['favs', 'Yêu thích'], ['recent', 'Lịch sử'], ['habits', 'Thói quen'], ['search', 'Tìm']];
   const SORTS = { songs: [['title', 'Tên'], ['artist', 'Nghệ sĩ'], ['album', 'Album'], ['added', 'Mới thêm']], albums: [['name', 'Tên'], ['artist', 'Nghệ sĩ'], ['year', 'Năm'], ['added', 'Mới thêm']] };
@@ -34,10 +34,19 @@
   // Cover box: gradient + note icon, with the embedded picture layered on top when the service can serve it (the picture is only requested for tiles currently on screen).
   function coverBox(c, track, cls, icon) { if (icon) return h('div', { class: 'tcov ' + (cls || '') }, srcIcon(icon, 'big')); const b = h('div', { class: 'tcov ' + (cls || '') }, note()), u = track && c.coverUrl(track); const im = u && self.G2P.ui.coverImg(u); if (im) b.appendChild(im); return b; }
   // Detail header for an album/artist/folder/genre/list: cover, title, facts and the Play / Shuffle buttons.
-  function detailHead(c, ui, d) { const total = d.list.reduce((a, t) => a + (t.dur || 0), 0);
+  // Luxury: album page of the design mock-up (large cover, kicker, title, artist, format tags, Play / Shuffle / Queue)
+  function luxHead(c, ui, d) { const total = d.list.reduce((a, t) => a + (t.dur || 0), 0), fm = [], seen = {}; let bits = 0, sr = 0, dsd = false;
+    for (const t of d.list) { const f = String(t.fmt || '').toUpperCase(); if (f && !seen[f]) { seen[f] = 1; fm.push(f); } bits = Math.max(bits, t.bits || 0); sr = Math.max(sr, t.sr || 0); if (t.fmt === 'dsf' || t.fmt === 'dff') dsd = true; }
+    const tags = [...fm.slice(0, 3), ...(dsd ? ['DSD'] : bits && sr ? [bits + '-bit / ' + (sr / 1000) + ' kHz'] : []), ...(dsd || bits >= 24 || sr > 48000 ? ['HI-RES'] : []), d.list.length + ' bài' + (total ? ' · ' + Math.floor(total / 60) + ' phút' : '')];
+    const NP = self.G2P.nowplaying, ib = (key, icon, label, fn, cls) => h('div', { class: 'f ibtn' + (cls ? ' ' + cls : ''), 'data-key': key, onclick: fn, role: 'button', 'aria-label': label, title: label }, NP.ico(icon));
+    const btns = d.list.length ? [ib('dplay', 'play', 'Phát', () => ui.playList(d.list, false), 'big'), ib('dshuf', 'shuffle', 'Xáo trộn', () => ui.playList(d.list, true)), ib('dq', 'queue', 'Thêm vào hàng đợi', () => c.enqueue(d.list)), ib('dpl', 'addlist', 'Thêm vào danh sách phát', () => ui.addToPlaylist(d.list))] : [];
+    if (btns[0]) btns[0].setAttribute('data-first', '');
+    return h('div', { class: 'dhead lux' }, d.cover !== undefined ? coverBox(c, d.cover, 'big') : null, h('div', { class: 'dinfo' }, h('div', { class: 'eyebrow', text: d.kind || 'Album' }), h('div', { class: 'dtitle', text: d.title }), d.sub ? h('div', { class: 'dsub', text: d.sub }) : null,
+      h('div', { class: 'tags' }, ...tags.map(x => h('span', { class: 'tag', text: x }))), h('div', { class: 'ctl' }, ...btns))); }
+  function detailHead(c, ui, d) { if (self.G2P.skin.rich()) return luxHead(c, ui, d); const total = d.list.reduce((a, t) => a + (t.dur || 0), 0);
     return h('div', { class: 'dhead' }, d.cover !== undefined ? coverBox(c, d.cover, 'small') : null, h('div', { class: 'dinfo' }, h('div', { class: 'dtitle', text: d.title }), d.sub ? h('div', { class: 'dim', text: d.sub }) : null, h('div', { class: 'dim', text: d.list.length + ' bài' + (total ? ' · ' + Math.floor(total / 60) + ' phút' : '') }),
       h('div', { class: 'ctl' }, h('div', { class: 'f btn primary', 'data-key': 'dplay', 'data-first': '', onclick: () => ui.playList(d.list, false) }, 'Phát'), h('div', { class: 'f btn', 'data-key': 'dshuf', onclick: () => ui.playList(d.list, true) }, 'Xáo trộn'), h('div', { class: 'f btn', 'data-key': 'dq', onclick: () => self.G2P.app.c.enqueue(d.list) }, '+ Hàng đợi'), h('div', { class: 'f btn', 'data-key': 'dpl', onclick: () => ui.addToPlaylist(d.list) }, '+ Danh sách')))); }
-  const detail = (c, ui, d) => ({ title: d.title, headFn: () => detailHead(c, ui, d), rows: rowsOf(c, ui, d.list), empty: 'Trống.' });
+  const detail = (c, ui, d) => ({ title: d.title, headFn: () => detailHead(c, ui, d), rows: rowsOf(c, ui, d.list), empty: 'Trống.', rowsMax: self.G2P.skin.rich() ? 4 : undefined });
   const actions = (ui, list) => () => h('div', { class: 'ctl' }, h('div', { class: 'f btn primary', 'data-key': 'dplay', 'data-first': '', onclick: () => ui.playList(list, false) }, 'Phát tất cả'), h('div', { class: 'f btn', 'data-key': 'dshuf', onclick: () => ui.playList(list, true) }, 'Xáo trộn'), h('div', { class: 'f btn', 'data-key': 'dq', onclick: () => self.G2P.app.c.enqueue(list) }, '+ Hàng đợi'), h('div', { class: 'f btn', 'data-key': 'dpl', onclick: () => ui.addToPlaylist(list) }, '+ Danh sách'));
   function folderView(c, ui, src, dir) {
     const lazy = c.isLazy && c.isLazy(src); if (lazy) c.lazyOpen(src, dir);
@@ -56,16 +65,21 @@
   function view(c, ui) {
     if (st.stack.length) { let v = st.stack[st.stack.length - 1]; if (v.rebuild && (v._fv !== prefs.folderView || v._cr !== (c.covers ? c.covers.rev : 0) || (v._lr !== undefined && v._lr !== (c.lazyRev || 0)))) { const nv = v.rebuild(); nv._ret = v._ret; st.stack[st.stack.length - 1] = nv; v = nv; } return v; }   // folder views follow the Lưới/Danh sách choice, also when you come Back to them
     const L = c.lib, pred = fmtPred();
-    const deps = prefs.fmt + '|' + prefs.sortSongs + '|' + prefs.sortAlbums + '|' + prefs.albumView + '|' + prefs.folderView + '|' + (c.svc ? c.svc.port : 0) + '|' + (c.covers ? c.covers.rev : 0);   // svc: embedded USB covers are served by the background service, which may start after the first render
+    const deps = prefs.fmt + '|' + prefs.sortSongs + '|' + prefs.sortAlbums + '|' + prefs.albumView + '|' + prefs.folderView + '|' + self.G2P.skin.id + '|' + (c.svc ? c.svc.port : 0) + '|' + (c.covers ? c.covers.rev : 0);   // svc: embedded USB covers are served by the background service, which may start after the first render
     if (['albums', 'artists', 'songs', 'folders', 'genres'].includes(st.tab)) return cached(c, st.tab, deps, () => buildView(c, ui, L, pred));
     return buildView(c, ui, L, pred);
   }
   function buildView(c, ui, L, pred) {
     switch (st.tab) {
       case 'albums': { const list = L.sortAlbums(L.albums(undefined, pred, t => c.coverState(t)), prefs.sortAlbums), open = a => { const l = L.tracksOfAlbum(a.key).filter(t => !pred || pred(t)); push(ui, detail(c, ui, { title: a.album, sub: [a.artist, a.year || ''].filter(Boolean).join(' · '), cover: a.cover, list: l })); };
-        if (prefs.albumView === 'grid') return { title: 'Album', grid: true, items: list.map(a => ({ key: 'alb:' + a.key, title: a.album, sub: [a.artist, a.year || ''].filter(Boolean).join(' · '), cover: a.cover, ok: () => open(a) })), empty: 'Chưa có album. Vào mục Nguồn để quét USB.', controls: 'albums' };
+        if (prefs.albumView === 'grid') return { title: 'Album', grid: true, items: list.map(a => ({ key: 'alb:' + a.key, kind: 'alb', title: a.album, sub: [a.artist, a.year || ''].filter(Boolean).join(' · '), cover: a.cover, ok: () => open(a) })), empty: 'Chưa có album. Vào mục Nguồn để quét USB.', controls: 'albums' };
         return { title: 'Album', rows: list.map(a => ({ key: 'alb:' + a.key, label: a.album, sub: a.artist, right: (a.year || '') + '  ' + a.tracks + ' bài', ok: () => open(a) })), empty: 'Chưa có album. Vào mục Nguồn để quét USB.', controls: 'albums' }; }
-      case 'artists': return { title: 'Nghệ sĩ', rows: L.artists().map(a => ({ key: 'art:' + a.name, label: a.name, sub: a.albums + ' album', right: a.tracks + ' bài', ok: () => push(ui, detail(c, ui, { title: a.name, list: L.tracksOfArtist(a.raw) })) })), empty: 'Chưa có nghệ sĩ.' };
+      case 'artists': {
+        if (self.G2P.skin.rich()) { const open = a => { const ts = L.tracksOfArtist(a.raw), by = new Map(); for (const t of ts) { const k = t.album || ''; if (!by.has(k)) by.set(k, []); by.get(k).push(t); }
+            const items = [...by.entries()].map(([name, l]) => ({ key: 'aal:' + name, kind: 'alb', title: name || 'Không rõ album', sub: [l[0].year || '', l.length + ' bài'].filter(Boolean).join(' · '), cover: l.find(t => c.coverState(t)) || l[0], ok: () => push(ui, detail(c, ui, { title: name || 'Không rõ album', sub: a.name, cover: l[0], list: l })) }));
+            push(ui, { title: a.name, grid: true, items, empty: 'Trống.', headFn: () => luxHead(c, ui, { kind: 'Nghệ sĩ', title: a.name, sub: a.albums + ' album · ' + a.tracks + ' bài', cover: ts[0], list: ts }) }); };
+          return { title: 'Nghệ sĩ', grid: true, items: L.artists().map(a => ({ key: 'art:' + a.name, kind: 'arc', title: a.name, sub: a.albums + ' album · ' + a.tracks + ' bài', coverFn: () => L.tracksOfArtist(a.raw)[0], ok: () => open(a) })), empty: 'Chưa có nghệ sĩ.' }; }
+        return { title: 'Nghệ sĩ', rows: L.artists().map(a => ({ key: 'art:' + a.name, label: a.name, sub: a.albums + ' album', right: a.tracks + ' bài', ok: () => push(ui, detail(c, ui, { title: a.name, list: L.tracksOfArtist(a.raw) })) })), empty: 'Chưa có nghệ sĩ.' }; }
       case 'songs': { let l = L.all(prefs.sortSongs); if (pred) l = l.filter(pred); return { title: 'Tất cả bài hát', rows: rowsOf(c, ui, l), empty: 'Chưa có bài nào. Vào mục Nguồn để quét USB hoặc bộ nhớ.', controls: 'songs' }; }
       case 'folders': { const R = L.folderChildren(undefined, '', t => c.coverState(t), c.lazySrcs ? c.lazySrcs() : []); if (prefs.folderView === 'grid') return { title: 'Thư mục', grid: true, controls: 'folders', items: R.dirs.map(d => ({ key: 'src:' + d.src, title: srcLabel(d.src), sub: c.isLazy(d.src) ? '' : d.tracks + ' bài', cover: d.cover, icon: srcKind(c, d.src), ok: () => push(ui, folderView(c, ui, d.src, '')) })), empty: 'Chưa có nguồn nào được quét.' }; return { title: 'Thư mục', controls: 'folders', rows: R.dirs.map(d => ({ key: 'src:' + d.src, label: srcLabel(d.src), sub: '', icon: srcKind(c, d.src), right: c.isLazy(d.src) ? '' : d.tracks + ' bài', ok: () => push(ui, folderView(c, ui, d.src, '')) })), empty: 'Chưa có nguồn nào được quét.' }; }
       case 'genres': return { title: 'Thể loại', rows: L.genres().map(g => ({ key: 'gen:' + g.name, label: g.name, sub: '', right: g.tracks + ' bài', ok: () => push(ui, detail(c, ui, { title: g.name, list: L.tracksOfGenre(g.name) })) })), empty: 'Chưa có thể loại.' };
@@ -95,12 +109,12 @@
       kind === 'albums' ? btn('view', 'Xem: ' + (prefs.albumView === 'grid' ? 'Lưới' : 'Danh sách'), () => { prefs.albumView = prefs.albumView === 'grid' ? 'list' : 'grid'; st.offset = 0; savePrefs(); ui.refresh('view'); }) : null);
   }
   const headOf = v => (typeof v.headFn === 'function' ? v.headFn() : v.head || null);
-  // Cover grid: COLS x GROWS tiles per page; only these tiles (and their pictures) exist in the DOM.
+  // Cover grid: cols() x GROWS tiles per page; only these tiles (and their pictures) exist in the DOM.
   function gridBody(c, ui, v, o) {
-    const items = v.items || []; const maxOff = Math.max(0, Math.ceil(items.length / COLS) * COLS - PAGE_G); if (o.offset > maxOff) o.offset = maxOff; o.offset -= o.offset % COLS;
-    const slice = items.slice(o.offset, o.offset + PAGE_G);
-    return h('div', {}, headOf(v), h('div', { class: 'grid' }, slice.length ? slice.map((a, i) => h('div', { class: 'f tile', 'data-key': a.key, 'data-idx': o.offset + i, onclick: a.ok }, coverBox(c, a.cover, '', a.icon), h('div', { class: 'ttitle mqf' }, h('span', { class: 'mq', text: a.title })), h('div', { class: 'tsub dim', text: a.sub || '' }))) : emptyEl(c, ui, v.empty)),
-      items.length > PAGE_G ? h('div', { class: 'dim', style: 'margin-top:10px', text: (o.offset + 1) + '–' + Math.min(items.length, o.offset + PAGE_G) + ' / ' + items.length }) : null);
+    const items = v.items || []; const maxOff = Math.max(0, Math.ceil(items.length / cols()) * cols() - pg()); if (o.offset > maxOff) o.offset = maxOff; o.offset -= o.offset % cols();
+    const slice = items.slice(o.offset, o.offset + pg());
+    return h('div', {}, headOf(v), h('div', { class: 'grid' }, slice.length ? slice.map((a, i) => (self.G2P.skin.rich() && a.kind ? h('div', { class: 'f tile ' + a.kind, 'data-key': a.key, 'data-idx': o.offset + i, onclick: a.ok }, coverBox(c, a.coverFn ? a.coverFn() : a.cover, 'wide'), h('div', { class: 'abar' }, h('div', { class: 'ttitle mqf' }, h('span', { class: 'mq', text: a.title })), h('div', { class: 'tsub', text: a.sub || '' }))) : h('div', { class: 'f tile', 'data-key': a.key, 'data-idx': o.offset + i, onclick: a.ok }, coverBox(c, a.cover, '', a.icon), h('div', { class: 'ttitle mqf' }, h('span', { class: 'mq', text: a.title })), h('div', { class: 'tsub dim', text: a.sub || '' })))) : emptyEl(c, ui, v.empty)),
+      items.length > pg() ? h('div', { class: 'dim', style: 'margin-top:10px', text: (o.offset + 1) + '–' + Math.min(items.length, o.offset + pg()) + ' / ' + items.length }) : null);
   }
   // Windowed list of rows (8 at a time) + optional on-screen keyboard; `o` holds the scroll offset.
   function listBody(c, ui, v, o) {
@@ -114,7 +128,7 @@
     const v = view(c, ui);
     const tabs = h('div', { class: 'tabbar', role: 'tablist' }, TABS.map(([k, t]) => h('div', { class: 'f tab' + (k === st.tab ? ' sel' : ''), role: 'tab', 'aria-selected': k === st.tab ? 'true' : 'false', 'data-key': 'tab:' + k, ...(k === st.tab ? { 'data-first': '' } : {}), onclick: () => { st.tab = k; st.stack = []; st.offset = 0; savePrefs(); ui.refresh('tab:' + k); } }, t)));
     const deep = st.stack.length;
-    return h('div', {}, h('h1', { text: 'Thư viện' }), tabs, deep ? h('h2', { text: v.title }) : (v.grid || v.controls ? null : h('h2', { text: v.title + ' · ' + c.lib.size + ' bài trong thư viện' })), !deep && v.controls ? controlsBar(c, ui, v.controls) : null, listBody(c, ui, v, st));
+    return h('div', {}, h('h1', { text: 'Thư viện' }), tabs, deep ? (self.G2P.skin.rich() && v.headFn ? null : h('h2', { text: v.title })) : (v.grid || v.controls ? null : h('h2', { text: v.title + ' · ' + c.lib.size + ' bài trong thư viện' })), !deep && v.controls ? controlsBar(c, ui, v.controls) : null, listBody(c, ui, v, st));
   }
   // Playlist detail (shown inside the Playlists screen)
   const plActive = () => !!st.p.open;
@@ -139,7 +153,7 @@
     back(ui) { if (ui.screen === 'set') return self.G2P.settingsui.back(ui); if (ui.screen === 'np') { if (ui.npView !== 'queue' && ui.npView !== 'lyrics') return false; const k = ui.npView === 'lyrics' ? 'lyr' : 'queue'; ui.npView = 'main'; ui.refresh(k); return true; } if (ui.screen === 'lists') { if (!st.p.open) return false; st.p.open = null; ui.refresh(); return true; } if (st.stack.length) { const v = st.stack.pop(), r = v._ret || {}; st.offset = r.offset || 0; ui.refresh(r.key || undefined); return true; } return false; },
     // D-pad Up/Down at the edge of the visible window scrolls it instead of jumping out of the list. Returns true when it handled the key.
     edge(ui, dir) { const a = active(ui), el = self.G2P.ui.Focus.cur; if (!a || !a.v || !el || el.getAttribute('data-idx') === null) return false; const idx = Number(el.getAttribute('data-idx')), o = a.o;
-      if (a.v.grid) { const n = (a.v.items || []).length; if (dir > 0 ? (idx >= o.offset + PAGE_G - COLS && o.offset + PAGE_G < n) : (idx < o.offset + COLS && o.offset > 0)) { const t = Math.max(0, Math.min(n - 1, idx + dir * COLS)); o.offset = Math.max(0, Math.floor(t / COLS) * COLS - (dir > 0 ? PAGE_G - COLS : 0)); ui.refresh(a.v.items[t].key); return true; } return false; }
+      if (a.v.grid) { const n = (a.v.items || []).length; if (dir > 0 ? (idx >= o.offset + pg() - cols() && o.offset + pg() < n) : (idx < o.offset + cols() && o.offset > 0)) { const t = Math.max(0, Math.min(n - 1, idx + dir * cols())); o.offset = Math.max(0, Math.floor(t / cols()) * cols() - (dir > 0 ? pg() - cols() : 0)); ui.refresh(a.v.items[t].key); return true; } return false; }
       const n = (a.v.rows || []).length, max = a.v.rowsMax || ROWS; if (dir > 0 ? (idx === o.offset + max - 1 && idx < n - 1) : (idx === o.offset && o.offset > 0)) { o.offset += dir; ui.refresh(a.v.rows[dir > 0 ? idx + 1 : idx - 1].key); return true; } return false; },
     shift(ui, dir) { const a = active(ui); if (!a || !a.v || a.v.grid) return false; const o = a.o, v = a.v, max = v.rowsMax || ROWS, n = (v.rows || []).length, no = o.offset + dir; if (no < 0 || no > Math.max(0, n - max)) return false; o.offset = no; ui.refresh(v.rows[dir > 0 ? no + max - 1 : no].key); return true; } };
   (self.G2P = self.G2P || {}).libui = L;

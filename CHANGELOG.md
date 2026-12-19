@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.5.0 — giao diện Luxury
+- **Kiểu giao diện Luxury** (đen OLED, vàng champagne, viền mảnh) thay cho Typography và Gallery; bản đang dùng hai kiểu cũ tự chuyển sang Luxury. Chỉ còn hai kiểu: Gốc và Luxury.
+- **Nghe thuần** và **Môi trường**: màn hình đen với ảnh bìa, tên bài, định dạng và 5 kiểu hiệu ứng (sóng, cột tần số, phổ tần, vòng tròn, ánh sáng). Hiệu ứng chỉ để trang trí (nhạc phát trên loa nên TV không có tín hiệu để phân tích), dừng khi không phát và khi TV bật giảm chuyển động.
+- **Album, Nghệ sĩ, Chi tiết Album** theo bản mẫu: thẻ rộng 4 cột, trang album có ảnh bìa lớn, thẻ định dạng (FLAC, 24-bit / 96 kHz, Hi-Res) và nút tròn.
+- **Trang Đang phát:** nút biểu tượng tròn; hàng Ngẫu nhiên / Trước / Phát / Sau / Lặp chia 5 cột, Phát nằm giữa ô tên bài; hàng nút phụ giãn đều.
+- **Âm lượng** là thanh trượt ở đáy menu trái (◀ ▶ chỉnh, OK tắt tiếng).
+- **Hiệu ứng (gradient, ánh vàng)**: công tắc trong Cài đặt, mặc định tắt; chỉ nạp thêm `ui-luxury-fx.css` khi bật.
+
 ## 2.4.0 — giao diện Gốc: trang Đang phát và menu
 - **Trang Đang phát (giao diện Gốc):** Yêu thích, Hàng đợi, Lời, Chi tiết xuống hàng chân màn hình, giãn đều và căn giữa dưới ảnh bìa; nhóm âm lượng căn giữa dưới cột tên bài và nút nhạc; ảnh bìa lớn hơn, bố cục cân đối.
 - **Menu bên trái (giao diện Gốc):** bỏ vạch chọn; mục đang mở tô đậm và màu xanh (UPnP màu cam).
