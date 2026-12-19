@@ -17,7 +17,7 @@ h1{font-size:var(--fs-h1);font-weight:700;letter-spacing:-.5px;margin-bottom:32p
 .f{outline:none;border:3px solid transparent;border-radius:var(--r-m);transition:background .12s,border-color .12s}
 .f.focus{border-color:var(--focus);background:var(--surface2)}
 .f.disabled{opacity:.35}
-.nav{padding:18px 22px;font-size:var(--fs-nav);color:var(--dim);border-radius:var(--r-m)}.nav.sel{color:var(--text);font-weight:700;box-shadow:inset 5px 0 0 var(--accent)}.nav.focus{color:var(--text)}
+.nav{padding:18px 22px;font-size:var(--fs-nav);color:var(--dim);border-radius:var(--r-m)}.nav.sel{color:var(--accent);font-weight:700}.nav.focus{color:var(--text)}.nav.sel.focus{color:var(--accent)}
 .mini{margin-top:auto;padding:16px 20px;background:var(--surface);border-radius:var(--r-m)}.mini .mt1{font-size:26px;font-weight:600;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* buttons */
 .btn{display:inline-block;padding:16px 30px;background:var(--surface);margin-right:14px;border-radius:var(--r-m);font-size:var(--fs-body);min-width:96px;text-align:center}
@@ -133,3 +133,5 @@ img.fd{opacity:0;transition:opacity .16s ease-out}img.fd.ld{opacity:1}.tcov img.
 .upm-foot{display:flex;gap:40px;font-size:20px;color:#7a7a7a;padding:8px 0 10px;flex:none}.upm-empty{padding-top:60px}.upm-empty .upm-title{color:var(--accent)}
 body.upnp-mode{--accent:#ff5a1f;--accent-ink:#0a0a0a;--focus:#ff5a1f}
 .upm-title.run{white-space:nowrap;max-height:none;overflow:hidden}.upm-title.run span{display:inline-block;padding-left:100%;animation:upmrun 20s linear infinite}@keyframes upmrun{from{transform:translateX(0)}to{transform:translateX(-100%)}}
+.np{flex-direction:column;align-items:stretch;gap:0}.np{--artw:min(720px,calc(100vh - 300px))}.np .art{width:var(--artw);height:var(--artw)}.npbody{flex:1;min-height:0;display:flex;align-items:center;gap:56px}.np>.ctlrow.sub{flex:none;margin:0;padding:14px 0 0;border-top:1px solid #1b1f29}.np .info{display:flex;flex-direction:column;justify-content:center}.np .info .ctlrow.main{margin-bottom:0}
+.np>.ctlrow.sub{justify-content:flex-start;gap:56px}.np>.ctlrow.sub>.grp:first-child{width:var(--artw);flex:none;justify-content:space-evenly;gap:0}.np>.ctlrow.sub>.vgrp{flex:none;margin:0 auto}

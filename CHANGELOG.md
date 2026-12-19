@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.4.0 — giao diện Gốc: trang Đang phát và menu
+- **Trang Đang phát (giao diện Gốc):** Yêu thích, Hàng đợi, Lời, Chi tiết xuống hàng chân màn hình, giãn đều và căn giữa dưới ảnh bìa; nhóm âm lượng căn giữa dưới cột tên bài và nút nhạc; ảnh bìa lớn hơn, bố cục cân đối.
+- **Menu bên trái (giao diện Gốc):** bỏ vạch chọn; mục đang mở tô đậm và màu xanh (UPnP màu cam).
+- Typography và Gallery không đổi.
+
 ## 2.3.3 — màn UPnP gọn hơn, nhật ký lệnh
 - **Màn UPnP:** bỏ nhãn BIT-PERFECT; dòng thông số hiện bitrate (do loa/máy chủ khai, hoặc trung bình từ kích thước tệp, hoặc tốc độ DSD chính xác) thay cho số kênh.
 - **Chẩn đoán:** nhật ký ghi mọi lệnh làm thay đổi loa (Play, Pause, Stop, Seek, Next, Previous, đặt địa chỉ phát) và mọi lần loa đổi trạng thái. Nhờ đó xác định được loa JBL tạm dừng khi bật TV là do liên kết HDMI-ARC, không phải app (xem `docs/KNOWN_LIMITATIONS.md`).

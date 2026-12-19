@@ -53,15 +53,16 @@
         cbtn('shf', 'shuffle', 'Ngẫu nhiên', () => c.toggleShuffle(), { on: c.q.shuffle }), cbtn('prev', 'prev', 'Trước', () => c.prev(), { disabled: !can }),
         cbtn('play', active ? 'pause' : 'play', active ? 'Tạm dừng' : 'Phát', () => c.togglePlay(), { big: true, first: true, disabled: !d }), cbtn('next', 'next', 'Sau', () => c.next(), { disabled: !can }),
         cbtn('rep', 'repeat', REP_LABEL[c.q.repeat], () => c.cycleRepeat(), { on: c.q.repeat !== 'off' })),
-      h('div', { class: 'ctlrow sub' },
+    );
+    const subRow = h('div', { class: 'ctlrow sub' },
         h('div', { class: 'grp' },
           cbtn('fav', isFav ? 'heartOn' : 'heart', isFav ? 'Đã thích' : 'Yêu thích', () => { if (c.lib.toggleFav(t.id) !== undefined) { c.lib.saveUser(); ui.refresh('fav'); } }, { on: isFav, disabled: !fav }),
           cbtn('queue', 'queue', 'Hàng đợi', () => ui.openQueue(), { disabled: !c.q.length }), cbtn('lyr', 'lyrics', 'Lời', () => ui.openLyrics(), { disabled: !t }),
           cbtn('details', 'info', 'Chi tiết', () => ui.details(t), { disabled: !t })),
         h('div', { class: 'grp vgrp', role: 'group', 'aria-label': 'Âm lượng' },
           vbtn('vdn', '−', 'Âm −', () => c.changeVolume(-5), !can), h('span', { class: 'vol' + (c.s.mute ? ' muted' : ''), text: volTxt }), vbtn('vup', '+', 'Âm +', () => c.changeVolume(5), !can),
-          h('div', { class: 'f cbtn vbtn' + (c.s.mute ? ' on' : '') + (can ? '' : ' disabled'), 'data-key': 'mute', onclick: () => c.toggleMute(), role: 'button', 'aria-label': c.s.mute ? 'Bật tiếng' : 'Tắt tiếng' }, ico('mute')))));
-    return h('div', { class: 'np' }, cover(c, t), info);
+          h('div', { class: 'f cbtn vbtn' + (c.s.mute ? ' on' : '') + (can ? '' : ' disabled'), 'data-key': 'mute', onclick: () => c.toggleMute(), role: 'button', 'aria-label': c.s.mute ? 'Bật tiếng' : 'Tắt tiếng' }, ico('mute'))));
+    return h('div', { class: 'np' }, h('div', { class: 'npbody' }, cover(c, t), info), subRow);
   }
   // ---- Typography skin (ui-typo.css): big wrapping title, artwork on the right, "Up next" strip, clock. Same controls and data-keys as the classic screen.
   const clock = () => { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
