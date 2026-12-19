@@ -19,7 +19,7 @@ function createSession(deps) {
     if (client && client.close) { try { client.close(); } catch (e) {} }   // a Cast client holds a TLS socket: never leave one behind
     if (S.renderer.kind === 'cast') client = (d.castClient || require('./castplayer.js').create)({ host: S.renderer.ip, port: S.renderer.port, log: function (m) { ev(m); } });   // Google Cast speaker: same interface as the UPnP client
     else if (S.renderer.kind === 'local') client = (d.localClient || require('./localplayer.js').create)({ hub: d.localHub, now: d.now, log: function (m) { ev(m); } });   // the TV's own speakers: the UI app plays on its <audio> element
-    else client = av.client({ services: S.renderer.services }, d.http, { retries: 1, timeoutMs: d.upnpTimeoutMs });   // a JBL that has been idle needs up to ~8 s for its first answer (measured on the TV)
+    else client = av.client({ services: S.renderer.services }, d.http, { retries: 1, timeoutMs: d.upnpTimeoutMs, log: function (m) { ev('speaker command: ' + m); } });   // a JBL that has been idle needs up to ~8 s for its first answer (measured on the TV)
   };
   const why = function (r) { return r && r.kind === 'fault' ? 'speaker fault ' + r.fault.code + ' ' + r.fault.description : r && r.kind === 'network' ? 'speaker unreachable' : r && r.kind === 'http' ? 'HTTP ' + r.status : String((r && (r.error || r.kind)) || 'error'); };
   const endOfTrack = function () { return S.duration > 0 && S.lastGoodPos >= S.duration - Math.max(4, S.duration * 0.02); /* a late tick or a tag length off by a few seconds must not turn the end of a track into a "speaker stopped early" recovery (audit S3) */ };
@@ -78,6 +78,12 @@ function createSession(deps) {
     const wasDown = S.status === 'disconnected'; fails = 0; S.speaker = t.state; if (wasDown) { ev('speaker reachable again'); S.status = 'stopped'; nextRecoveryAt = 0; if (S.renderer.kind === 'local') backGraceUntil = d.now() + (d.backGraceMs === undefined ? 6000 : d.backGraceMs); }   // the TV app returned: it resumes its own <audio>, do not take its brief paused state for a user pause
     const p = await bounded(client.positionInfo()); if (p.ok) { if (p.duration) S.duration = p.duration; if (t.state === 'PLAYING' || t.state === 'PAUSED_PLAYBACK') S.position = p.position || 0; }
     S.updated = d.now();
+    // Another controller (e.g. mconnect on a phone) put its own stream on the speaker: its address is not this server's. Never pause, stop or "recover" over it: let go of the session without sending anything.
+    if (p.ok && p.uri && mediaRef && mediaRef.url && !(S.status === 'preparing' || S.status === 'recovering') && d.now() - S.startedAt >= 15000) {
+      const origin = function (u) { const m = /^[a-z]+:\/\/([^\/?#]+)/i.exec(String(u || '')); return m ? m[1].toLowerCase() : ''; };
+      const mine = origin(mediaRef.url), theirs = origin(p.uri);
+      if (mine && theirs && mine !== theirs) { if (S.desired !== 'stopped' || S.status !== 'stopped') { S.desired = 'stopped'; S.status = 'stopped'; S.position = 0; dropMedia(); ev('another app is playing its own stream on the speaker: not touching it'); } return; }
+    }
     if (t.state === 'PLAYING') {
       if (S.desired === 'stopped' && d.now() < stopUntil) {   // measured: the JBL keeps reporting PLAYING for a moment after Stop; do not mistake that for "someone started playback"
         if (stopsSent < 3) { stopsSent++; client.stop(); } S.status = 'stopped'; return;

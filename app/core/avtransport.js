@@ -18,7 +18,8 @@
     const av = upnp.findService(desc, 'AVTransport'), rc = upnp.findService(desc, 'RenderingControl');
     const o = { http, ...opts };
     const need = (s, n) => { if (!s) throw new Error('device has no ' + n); return s; };
-    const A = async (a, args) => upnp.call(need(av, 'AVTransport'), a, [['InstanceID', 0], ...args], o);
+    const SENT = /^(SetAVTransportURI|SetNextAVTransportURI|Play|Pause|Stop|Seek|Next|Previous)$/;   // log every command that changes what the speaker does (who sent it is the first question when a speaker stops by itself)
+    const A = async (a, args) => { if (o.log && SENT.test(a)) { try { o.log('avtransport: sent ' + a); } catch (e) {} } return upnp.call(need(av, 'AVTransport'), a, [['InstanceID', 0], ...args], o); };
     const R = async (a, args) => upnp.call(need(rc, 'RenderingControl'), a, [['InstanceID', 0], ...args], o);
     const clampVol = v => { const n = Math.round(Number(v)); if (!Number.isFinite(n)) throw new Error('volume: not a number'); return Math.min(100, Math.max(0, n)); };
     return {

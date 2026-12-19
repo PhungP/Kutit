@@ -21,7 +21,6 @@
   // DSD: servers state it PCM-style (DSD64 = 2,822,400 bits/s -> sampleFrequency 352800 with 8 "bits" = bytes), so kHz / bit would mislead; show the DSD class instead. Values >= 2 MHz are taken as the real DSD rate.
   const dsdName = sr => { if (!sr) return ''; const hz = sr >= 2000000 ? sr : sr * 8, n = hz / 2822400; return n === 1 || n === 2 || n === 4 || n === 8 ? 'DSD' + 64 * n : ''; };
   const hiRes = t => !!t && (t.format === 'DSD' || t.bitDepth >= 24 || t.sampleRate > 48000);
-  const bitPerfect = (s, t) => !!t && t.lossless === true && !!s && (s.transport === 'playing' || s.transport === 'paused') && !!s.track && s.track.hasUri;
 
   function stopTimers() { clearInterval(st.timer); clearInterval(st.tick); st.timer = st.tick = null; }
   function start(c, ui) {
@@ -55,13 +54,15 @@
     if (has && hiRes(tech)) { const b = document.createElement('img'); b.className = 'upm-hires'; b.alt = 'Hi-Res Audio'; b.src = 'img/hires.png'; art.appendChild(b); }
     const title = t ? (t.title || 'Không rõ bài hát') : !s || s.status === 'connecting' ? 'Đang kết nối tới loa…' : s.status === 'unavailable' ? 'Loa không phản hồi' : has ? 'Loa không cung cấp thông tin bài hát' : 'Không có bài nào đang phát trên loa';
     const isDsd = !!tech && tech.format === 'DSD';
-    const specs = tech ? [isDsd ? (dsdName(tech.sampleRate) || 'DSD') : tech.format, isDsd ? '' : (tech.sampleRate ? (tech.sampleRate / 1000) + ' kHz' : ''), isDsd ? '' : (tech.bitDepth ? tech.bitDepth + '-bit' : ''), tech.channels ? tech.channels + ' ch' : '', tech.bitrateKbps ? tech.bitrateKbps + ' kbps' : ''].filter(Boolean).join(' · ') : '';
+    /* bitrate: as stated by the speaker's metadata, else the file's average (size / duration), else for DSD the exact uncompressed rate (DSD64 stereo = 5645 kbps) */
+    const kbps = !tech ? 0 : tech.bitrateKbps || (isDsd && tech.sampleRate ? Math.round((tech.sampleRate >= 2000000 ? tech.sampleRate : tech.sampleRate * 8) * (tech.channels || 2) / 1000) : 0);
+    const specs = tech ? [isDsd ? (dsdName(tech.sampleRate) || 'DSD') : tech.format, isDsd ? '' : (tech.sampleRate ? (tech.sampleRate / 1000) + ' kHz' : ''), isDsd ? '' : (tech.bitDepth ? tech.bitDepth + '-bit' : ''), kbps ? kbps + ' kbps' : ''].filter(Boolean).join(' · ') : '';
     const pos = posNow(), pct = s && s.duration ? Math.min(100, pos / s.duration * 100) : 0, nx = s && s.next;
     const ctl = has ? h('div', { class: 'upm-ctl' },
       can('previous') ? btn('uprev', 'prev', 'Bài trước', () => cmd(c, ui, 'prev')) : null, can('seek') ? btn('ub10', 'back10', 'Lùi 10 giây', () => cmd(c, ui, 'seek', Math.max(0, posNow() - 10))) : null,
       btn('uplay', playing ? 'pause' : 'play', playing ? 'Tạm dừng' : 'Phát', () => cmd(c, ui, playing ? 'pause' : 'play'), { big: true, first: true }), btn('ustop', 'stop', 'Dừng', () => cmd(c, ui, 'stop'), { off: s.transport === 'stopped' }),
       can('seek') ? btn('uf10', 'fwd10', 'Tới 10 giây', () => cmd(c, ui, 'seek', posNow() + 10)) : null, can('next') ? btn('unext', 'next', 'Bài sau', () => cmd(c, ui, 'next')) : null) : null;
-    const badges = has ? h('div', { class: 'upm-badges' }, bitPerfect(s, tech) ? h('span', { class: 'upm-bp', text: 'BIT-PERFECT' }) : null, specs ? h('span', { class: 'upm-spec', text: specs }) : null) : null;
+    const badges = has ? h('div', { class: 'upm-badges' }, specs ? h('span', { class: 'upm-spec', text: specs }) : null) : null;
     requestAnimationFrame(fitTitle);
     return h('div', { class: 'upm' },
       h('div', { class: 'upm-head' }, h('span', { class: 'upm-logo', text: 'UPnP' }), h('span', { class: 'upm-dot ' + (!ok ? (s && s.status === 'unavailable' ? 'bad' : 'warn') : playing ? 'ok' : 'warn') }), h('span', { class: 'upm-state', text: stateText(s) }), h('span', { class: 'upm-spk', text: rr.name })),

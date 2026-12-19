@@ -50,7 +50,7 @@
     }
     _rpc(msg) { return new Promise((resolve, reject) => { const id = ++this.seq; this.waiters.set(id, { resolve, reject }); this.curSearch = msg.type === 'search' ? id : this.curSearch; this.net.postMessage({ ...msg, id }); }); }
     _once(t, ms) { return Promise.race([new Promise(r => { this.mediaWait[t] = r; }), sleep(ms).then(() => null)]); }
-    _mkClient() { const d = this.selected; this.client = d && d.services.length ? av.client({ services: d.services }, http) : null; }
+    _mkClient() { const d = this.selected; this.client = d && d.services.length ? av.client({ services: d.services }, http, { log: m => { try { this.log && this.log.info('upnp', 'Lệnh từ giao diện: ' + m); } catch (e) {} } }) : null; }
 
     // ---- discovery (cancellable, bounded)
     async discover(extraIps = []) {

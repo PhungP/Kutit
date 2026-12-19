@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.3.3 — màn UPnP gọn hơn, nhật ký lệnh
+- **Màn UPnP:** bỏ nhãn BIT-PERFECT; dòng thông số hiện bitrate (do loa/máy chủ khai, hoặc trung bình từ kích thước tệp, hoặc tốc độ DSD chính xác) thay cho số kênh.
+- **Chẩn đoán:** nhật ký ghi mọi lệnh làm thay đổi loa (Play, Pause, Stop, Seek, Next, Previous, đặt địa chỉ phát) và mọi lần loa đổi trạng thái. Nhờ đó xác định được loa JBL tạm dừng khi bật TV là do liên kết HDMI-ARC, không phải app (xem `docs/KNOWN_LIMITATIONS.md`).
+- **An toàn:** khi bộ điều khiển khác (ví dụ mconnect) đang phát luồng riêng trên loa, phiên phát nền buông ra và không gửi Pause/Stop/phát lại đè lên.
+
 ## 2.3.2 — chỉnh giao diện
 - **Ô đang phát thu nhỏ (góc dưới trái):** dòng thông tin file nhạc cùng màu chữ "Play" của từng giao diện; tên bài không đổi màu khi chọn; giao diện Gốc cũng có dòng thông tin dưới tên bài.
 - **Trang chủ (Gốc):** chỉ hiện số dòng vừa trong vùng an toàn, không còn dòng bị cắt ở đáy màn hình.

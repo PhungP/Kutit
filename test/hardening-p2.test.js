@@ -78,3 +78,12 @@ test('S5: when another app takes a Cast speaker the session stops and does not l
   const cl = scripted({ play: { state: 'PLAYING' }, other: { state: 'NO_MEDIA_PRESENT', foreign: true } }), s = mkS(cl);
   try { await s.start({ renderer: CREN, tracks: TRK, index: 0 }); await until(() => s.snapshot().status === 'playing', 3000); cl.phase = 'other'; await until(() => s.snapshot().status === 'stopped', 3000, 'stopped'); const n = cl.calls.length; await new Promise(r => setTimeout(r, 400)); assert.equal(cl.calls.length, n, 'no relaunch'); assert.equal(s.snapshot().desired, 'stopped'); } finally { s.dispose(); }
 });
+
+test('another controller (mconnect) streaming its own URL on the speaker: the session lets go and never pauses, stops or re-plays over it', async () => {
+  let skew = 0; const calls = []; let phase = 'play';
+  const cl = { close() {}, setUri: async () => { calls.push('setUri'); return { ok: true }; }, play: async () => { calls.push('play'); return { ok: true }; }, pause: async () => { calls.push('pause'); return { ok: true }; }, stop: async () => { calls.push('stop'); return { ok: true }; }, seek: async () => ({ ok: true }), getVolume: async () => ({ ok: true, volume: 50 }), getMute: async () => ({ ok: true, mute: false }), setVolume: async () => ({ ok: true }), setMute: async () => ({ ok: true }),
+    transportInfo: async () => ({ ok: true, status: 'OK', state: phase === 'play' ? 'PLAYING' : phase === 'foreign-stopped' ? 'STOPPED' : 'PLAYING' }), positionInfo: async () => ({ ok: true, position: 30, duration: 200, uri: phase === 'play' ? 'http://192.168.1.5:8890/m/q1.flac' : 'http://192.168.1.77:9000/MediaItems/9.flac' }) };
+  const s = createSession({ http: nodeHttp, now: () => Date.now() + skew, pollMs: 30, backoffMs: [20, 40], busyBackoffMs: [15], maxRecoveries: 4, seekSettleMs: 0, castClient: () => cl, urlFor: async t => ({ url: 'http://192.168.1.5:8890/m/' + t.id + '.flac', token: null }) });
+  try { await s.start({ renderer: CREN, tracks: TRK, index: 0 }); await until(() => s.snapshot().status === 'playing', 3000); const before = calls.length; skew = 60000; phase = 'foreign';
+    await until(() => s.snapshot().status === 'stopped', 3000, 'let go'); phase = 'foreign-stopped'; await new Promise(r => setTimeout(r, 400)); assert.deepEqual(calls.slice(before), [], 'no command was sent to the speaker'); } finally { s.dispose(); }
+});

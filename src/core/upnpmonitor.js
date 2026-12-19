@@ -29,6 +29,7 @@
       out.uri = pick.text.trim(); const d = av.parseTime(pick.attrs.duration); out.duration = d || 0;
       const tech = {}; const sr = num(pick.attrs.sampleFrequency), bits = num(pick.attrs.bitsPerSample), ch = num(pick.attrs.nrAudioChannels), br = num(pick.attrs.bitrate);   // only what the metadata states; DIDL bitrate is bytes/s
       if (sr) tech.sampleRate = sr; if (bits) tech.bitDepth = bits; if (ch) tech.channels = ch; if (br) tech.bitrateKbps = Math.round(br * 8 / 1000);
+      const sz = num(pick.attrs.size); if (!tech.bitrateKbps && sz && out.duration) tech.bitrateKbps = Math.round(sz * 8 / out.duration / 1000);   // average of the file, only when the metadata gives its size
       const mime = /^[^:]*:[^:]*:([^:]*):/.exec(pick.attrs.protocolInfo || ''); if (mime && mime[1] && mime[1] !== '*') tech.mime = mime[1];
       const fm = formatOf(tech.mime, pick.text); if (fm) { tech.format = fm.name; tech.lossless = fm.lossless; }
       out.tech = Object.keys(tech).length ? tech : null;
@@ -94,7 +95,7 @@
       const g = gen; inflight = (async () => {
         S.polls++; let ti = await call('GetTransportInfo'); if (g !== gen) return;
         if (!ti.ok) { fails++; if (fails >= d.failLimit) { S.status = 'unavailable'; S.error = ti.kind === 'fault' ? 'fault ' + (ti.fault && ti.fault.code) : ti.kind; bump(); await tryRediscover(g); } else if (S.status === 'connecting') bump(); return; }
-        fails = 0; S.status = 'ok'; S.error = ''; const st = String(ti.values.CurrentTransportState || '').toUpperCase(); S.transport = STATES[st] || (st ? 'unknown' : ''); S.transportStatus = ti.values.CurrentTransportStatus || '';
+        fails = 0; S.status = 'ok'; S.error = ''; const st = String(ti.values.CurrentTransportState || '').toUpperCase(); const tr = STATES[st] || (st ? 'unknown' : ''); if (tr !== S.transport) d.log('monitor: speaker transport state ' + (S.transport || '-') + ' -> ' + (tr || '-') + ' (raw ' + (st || '-') + ')'); S.transport = tr; S.transportStatus = ti.values.CurrentTransportStatus || '';
         let pi = null; if (S.transport !== 'stopped' || !S.track) { pi = await call('GetPositionInfo'); if (g !== gen) return; }
         let meta = null, posInfo = null;
         if (pi && pi.ok) { const v = pi.values; posInfo = { duration: av.parseTime(v.TrackDuration), position: av.parseTime(v.RelTime), uri: v.TrackURI || '' }; meta = parseMetadata(v.TrackMetaData, posInfo.uri || R.renderer.location); }
@@ -122,11 +123,11 @@
     }
     function stop() { gen++; if (timer) d.clearTimer(timer); timer = null; inflight = null; R = null; Object.assign(S, { status: 'idle', renderer: null, transport: '', track: null, position: 0, duration: 0, actions: null, next: null, error: '', events: false, tech: null }); bump(); }
     // A GENA event only says "something changed": the renderer is then asked, so the answer is always its real state.
-    function onEvent(body) { if (!R) return; lastEventAt = d.now(); S.events = true; const ev = parseLastChange(body); if (ev.state !== undefined) { const st = STATES[String(ev.state).toUpperCase()]; if (st) { S.transport = st; S.at = d.now(); bump(); } } if (timer) d.clearTimer(timer); timer = null; poll(); }
+    function onEvent(body) { if (!R) return; lastEventAt = d.now(); S.events = true; const ev = parseLastChange(body); if (ev.state !== undefined) { const st = STATES[String(ev.state).toUpperCase()]; if (st) { if (st !== S.transport) d.log('monitor: speaker event, transport state ' + (S.transport || '-') + ' -> ' + st); S.transport = st; S.at = d.now(); bump(); } } if (timer) d.clearTimer(timer); timer = null; poll(); }
     const CMD = { play: ['Play', [['Speed', 1]], 'play'], pause: ['Pause', [], 'pause'], stop: ['Stop', [], 'stop'], next: ['Next', [], 'next'], prev: ['Previous', [], 'previous'] };
     // Only explicit user commands reach the renderer. Unsupported ones (per GetCurrentTransportActions, when it answers) are refused here too.
     async function command(name, arg) {
-      if (!R) return { ok: false, error: 'not monitoring' }; const g = gen;
+      if (!R) return { ok: false, error: 'not monitoring' }; const g = gen; d.log('monitor: command ' + name + ' requested by the user');
       const allowed = k => !S.actions || S.actions[k] === true || (k === 'play' && S.transport !== 'playing') || (k === 'stop' && S.transport !== 'stopped');
       let r;
       if (name === 'seek') { const sec = Number(arg); if (!Number.isFinite(sec) || sec < 0 || (S.duration && sec > S.duration)) return { ok: false, error: 'bad position' }; if (S.actions ? !S.actions.seek : true) return { ok: false, error: 'unsupported' }; r = await call('Seek', [['Unit', 'REL_TIME'], ['Target', av.formatTime(sec)]]); }
