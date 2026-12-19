@@ -93,3 +93,8 @@ EQ, ReplayGain, tuyên bố bit-perfect, chuyển mã, "AI" (cần khóa API và
 | Luxury: bố cục Đang phát, khối loa + âm lượng ở menu trái, nút Nghe thuần/Môi trường gộp | TV VERIFIED (người dùng xác nhận "chạy tốt") | |
 | Gốc: thanh âm lượng khóa/mở bằng OK, nút loa tắt/bật tiếng, thông tin loa cùng hàng | TV VERIFIED (người dùng xác nhận "chạy tốt") | |
 | Nhớ và đọc lại âm lượng loa khi khởi động | NODE TESTED (kiểm tra mã) + chạy trên TV chưa được người dùng xác nhận riêng | Đọc âm lượng thật của JBL sau khi khởi động lại app: NOT VERIFIED |
+
+## Luxury: loa và âm lượng ở trang Đang phát (2.5.2)
+| Hạng mục | Trạng thái | Ghi chú |
+|---|---|---|
+| Cụm loa + âm lượng dưới cột tên bài hát; bỏ khối loa ở menu trái | TV VERIFIED (người dùng xác nhận "chạy tốt") | Chỉ chỉnh được âm lượng từ trang Đang phát |

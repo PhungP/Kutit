@@ -267,4 +267,9 @@ h1{font-weight:400;letter-spacing:-.02em}h2{color:var(--accent);border-bottom:1p
 /* speaker info sits above the volume slider at the bottom of the left menu (Now Playing only) */
 .railaudio{margin-top:auto;padding-top:var(--s2);border-top:1px solid var(--line)}.mini+.railaudio{margin-top:var(--s2)}.railaudio .volbar{margin-top:10px}
 .spkinfo{padding:0 14px;font-size:var(--fs-xs);letter-spacing:.08em}.spkname{display:flex;align-items:center;gap:10px;font-weight:700;text-transform:uppercase;color:var(--text2);overflow:hidden;white-space:nowrap}.spkname span:last-child{overflow:hidden;text-overflow:ellipsis}.spkname .dot{flex:none}.spkinfo .dim{margin-top:4px;letter-spacing:.04em;text-transform:none}
-#rail{padding-bottom:60px}
+#rail{padding-bottom:var(--my)}
+/* Now Playing: speaker info + volume under the title column (the left menu keeps this block on the other screens) */
+.npaudio{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);margin-top:var(--s3);padding-top:var(--s2);border-top:1px solid var(--line)}
+.npaudio .spkinfo{padding:0;max-width:44%}.npaudio .volrow{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
+.npaudio .mutebtn{flex:none;width:68px;height:68px;border:1px solid var(--line);border-radius:50%;display:inline-flex;align-items:center;justify-content:center;padding:0;color:var(--text2)}.npaudio .mutebtn .ico{width:30px;height:30px}.npaudio .mutebtn.on{color:var(--warn);border-color:var(--warn)}.npaudio .mutebtn.focus{color:var(--text);border-color:var(--focus);box-shadow:inset 0 0 0 2px var(--focus)}
+.npaudio .volbar.split{flex:1;margin:0;padding:12px 14px;border:1px solid transparent}.npaudio .volbar.split.editing{border-color:var(--accent)}.npaudio .volbar.split.editing .vtrack{height:6px}.npaudio .volrow.muted .vol{color:var(--warn)}

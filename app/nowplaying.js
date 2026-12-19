@@ -97,7 +97,8 @@
         h('div', { class: 'ctlrow sub' },
           tbtn('fav', isFav ? 'Đã thích' : 'Yêu thích', () => { if (c.lib.toggleFav(t.id) !== undefined) { c.lib.saveUser(); ui.refresh('fav'); } }, { on: isFav, disabled: !fav }),
           tbtn('queue', 'Hàng đợi', () => ui.openQueue(), { disabled: !c.q.length }), tbtn('lyr', 'Lời', () => ui.openLyrics(), { disabled: !t }),
-          tbtn('details', 'Chi tiết', () => ui.details(t), { disabled: !t }), ...(self.G2P.skin.is('luxury') ? [tbtn('pure', 'Nghe thuần / Môi trường', () => self.G2P.luxury.open(c, 'pure'), { disabled: !t })] : []))));
+          tbtn('details', 'Chi tiết', () => ui.details(t), { disabled: !t }), ...(self.G2P.skin.is('luxury') ? [tbtn('pure', 'Nghe thuần / Môi trường', () => self.G2P.luxury.open(c, 'pure'), { disabled: !t })] : [])),
+        h('div', { class: 'npaudio' }, spkBlock(c), volBar(c, false, true))));   // speaker + volume under the title column (Luxury)
     const SK = self.G2P.skin.id, q = c.q, items = q.order.map(i => q.items[i]).filter(Boolean), cur = q.current(), at = cur ? items.findIndex(x => x.id === cur.id) : -1, next = at >= 0 ? items.slice(at + 1, at + 5) : [];
     const thumb = x => { const b = h('div', { class: 'uth' }), u = c.coverUrl(x), im = u && self.G2P.ui.coverImg(u, 16); if (im) b.appendChild(im); return b; };
     // Typography and Gallery: artist, album and the format line join the title block (no gap under a short title)

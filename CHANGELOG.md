@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.5.2 — Luxury: loa và âm lượng ở trang Đang phát
+- Cụm thông tin loa và âm lượng chuyển sang trang Đang phát, dưới cột tên bài hát: tên loa và trạng thái bên trái, nút loa (OK tắt/bật tiếng) và thanh âm lượng bên phải; thanh khóa mặc định, bấm OK để mở khóa rồi ◀ ▶ mới chỉnh (OK hoặc Back khóa lại).
+- Bỏ khối loa và âm lượng ở đáy menu trái trên mọi màn hình. Hệ quả: chỉ chỉnh được âm lượng từ trang Đang phát.
+
 ## 2.5.1 — chỉnh trang Đang phát và âm lượng
 - **Luxury, trang Đang phát:** tiêu đề nhỏ 25%, ảnh bìa lớn hơn (760 px, bỏ hàng "Tiếp theo" để lấy chỗ), khối chữ căn giữa dọc; hàng Ngẫu nhiên / Trước / Phát / Sau / Lặp chia 5 cột, Phát ở giữa; bỏ nút tắt tiếng riêng; gộp Nghe thuần và Môi trường thành một nút (▲ ▼ chuyển qua lại); bỏ "/ 005" sau chữ Đang phát.
 - **Luxury, menu trái:** thông tin loa và thanh âm lượng gộp thành một khối ở đáy menu, trên mọi màn hình; OK vào thanh để tắt/bật tiếng; thanh không viền khi chưa chọn.
