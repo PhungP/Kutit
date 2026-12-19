@@ -135,3 +135,15 @@ body.upnp-mode{--accent:#ff5a1f;--accent-ink:#0a0a0a;--focus:#ff5a1f}
 .upm-title.run{white-space:nowrap;max-height:none;overflow:hidden}.upm-title.run span{display:inline-block;padding-left:100%;animation:upmrun 20s linear infinite}@keyframes upmrun{from{transform:translateX(0)}to{transform:translateX(-100%)}}
 .np{flex-direction:column;align-items:stretch;gap:0}.np{--artw:min(720px,calc(100vh - 300px))}.np .art{width:var(--artw);height:var(--artw)}.npbody{flex:1;min-height:0;display:flex;align-items:center;gap:56px}.np>.ctlrow.sub{flex:none;margin:0;padding:14px 0 0;border-top:1px solid #1b1f29}.np .info{display:flex;flex-direction:column;justify-content:center}.np .info .ctlrow.main{margin-bottom:0}
 .np>.ctlrow.sub{justify-content:flex-start;gap:56px}.np>.ctlrow.sub>.grp:first-child{width:var(--artw);flex:none;justify-content:space-evenly;gap:0}.np>.ctlrow.sub>.vgrp{flex:none;margin:0 auto}
+/* Now Playing bottom row: speaker info and the volume slider on one line under the right column; the slider mutes / unmutes on OK, left/right change the level */
+.np>.ctlrow.sub>.vgrp{flex:1;min-width:0;margin:0;gap:28px;background:transparent;padding:0}
+.spkinfo{flex:none;max-width:46%;font-size:24px}.spkname{display:flex;align-items:center;gap:12px;font-weight:700;overflow:hidden;white-space:nowrap}.spkname span:last-child{overflow:hidden;text-overflow:ellipsis}.spkname .dot{flex:none}.spkinfo .dim{margin-top:4px;font-size:22px}
+.volbar{display:flex;align-items:center;gap:18px;flex:1;min-width:0;padding:12px 18px;border-radius:var(--r-l);color:var(--text)}
+.volbar .ico{width:40px;height:40px;flex:none;display:inline-flex}.volbar .ico svg{width:100%;height:100%}
+.volbar .vtrack{flex:1;height:10px;border-radius:5px;background:#2a303d;overflow:hidden}.volbar .vtrack i{display:block;height:10px;background:var(--accent)}
+.volbar .vol{min-width:84px;font-size:34px;text-align:right}.volbar.muted .ico,.volbar.muted .vol{color:var(--warn)}.volbar.disabled{opacity:.4}
+.volbar.focus{background:var(--surface2)}.volbar.focus .vtrack{transform:scaleY(1.6)}
+/* Classic volume: mute button + slider that is unlocked with OK */
+.volrow{display:flex;align-items:center;gap:8px;flex:1;min-width:0}.volrow .mutebtn{flex:none}
+.volrow .volbar.split{padding:12px 18px;border:2px solid transparent}.volrow .volbar.split.editing{border-color:var(--accent);background:var(--surface2)}.volrow .volbar.split.editing .vtrack{transform:scaleY(1.6)}.volrow.muted .vol{color:var(--warn)}
+.volrow .volbar.split.focus:not(.editing) .vtrack{transform:none}

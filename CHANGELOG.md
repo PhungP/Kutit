@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.5.1 — chỉnh trang Đang phát và âm lượng
+- **Luxury, trang Đang phát:** tiêu đề nhỏ 25%, ảnh bìa lớn hơn (760 px, bỏ hàng "Tiếp theo" để lấy chỗ), khối chữ căn giữa dọc; hàng Ngẫu nhiên / Trước / Phát / Sau / Lặp chia 5 cột, Phát ở giữa; bỏ nút tắt tiếng riêng; gộp Nghe thuần và Môi trường thành một nút (▲ ▼ chuyển qua lại); bỏ "/ 005" sau chữ Đang phát.
+- **Luxury, menu trái:** thông tin loa và thanh âm lượng gộp thành một khối ở đáy menu, trên mọi màn hình; OK vào thanh để tắt/bật tiếng; thanh không viền khi chưa chọn.
+- **Gốc, trang Đang phát:** thông tin loa nằm cùng hàng với thanh âm lượng. Thanh âm lượng khóa mặc định; bấm OK để mở khóa rồi ◀ ▶ mới chỉnh (OK hoặc Back khóa lại); biểu tượng loa là nút tắt/bật tiếng riêng.
+- **Âm lượng (mọi giao diện):** app nhớ mức âm lượng gần nhất của từng loa và hiện ngay khi khởi động, rồi thay bằng mức thật khi loa trả lời (cả khi nhận lại phiên đang phát).
+
 ## 2.5.0 — giao diện Luxury
 - **Kiểu giao diện Luxury** (đen OLED, vàng champagne, viền mảnh) thay cho Typography và Gallery; bản đang dùng hai kiểu cũ tự chuyển sang Luxury. Chỉ còn hai kiểu: Gốc và Luxury.
 - **Nghe thuần** và **Môi trường**: màn hình đen với ảnh bìa, tên bài, định dạng và 5 kiểu hiệu ứng (sóng, cột tần số, phổ tần, vòng tròn, ánh sáng). Hiệu ứng chỉ để trang trí (nhạc phát trên loa nên TV không có tín hiệu để phân tích), dừng khi không phát và khi TV bật giảm chuyển động.

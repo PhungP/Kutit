@@ -20,7 +20,10 @@
     // where the big library index lives: IndexedDB (set up in main.js before init) or plain localStorage
     storeInfo() { const s = this.store; return s ? s.health() : { backend: 'localStorage', why: 'not-opened', error: '', pending: 0 }; }
     on(fn) { this.listeners.push(fn); return () => { this.listeners = this.listeners.filter(f => f !== fn); }; }
-    _emit() { for (const f of this.listeners) { try { f(); } catch (e) {} } }
+    // Volume: remember the last value shown for the selected speaker, so the screen has it at once after a restart; the speaker's real value replaces it as soon as it answers (_refreshVolume / refreshAudio).
+    _saveVol() { try { if (this.s.selectedUdn && this.s.volume !== null && this.s.volume !== undefined && this._lv !== this.s.selectedUdn + '|' + this.s.volume) { this._lv = this.s.selectedUdn + '|' + this.s.volume; localStorage.setItem('g2p.lastvol', JSON.stringify({ udn: this.s.selectedUdn, v: this.s.volume })); } } catch (e) {} }
+    _loadVol(udn) { try { const o = JSON.parse(localStorage.getItem('g2p.lastvol') || 'null'); return o && o.udn === udn && typeof o.v === 'number' ? o.v : null; } catch (e) { return null; } }
+    _emit() { this._saveVol(); for (const f of this.listeners) { try { f(); } catch (e) {} } }
     toast(m, ms = 4000) { if (this.log) { try { this.log.add(/lỗi|không (thể|được|phát|đọc|kết nối|dừng|thêm|xóa|tìm|sửa|thực hiện)|thất bại|mất kết nối|hỏng|từ chối|quá lớn|KHÔNG/i.test(String(m)) ? 'warn' : 'info', 'ui', m); } catch (e) {} } this.s.toast = m; this.s.toastWarn = /lỗi|không (thể|được|phát|đọc|kết nối|dừng|thêm|xóa|tìm|sửa|thực hiện)|thất bại|mất kết nối|hỏng|từ chối|quá lớn|KHÔNG/i.test(String(m)); this._emit(); clearTimeout(this._tt); this._tt = setTimeout(() => { this.s.toast = ''; this._emit(); }, ms); }
     get speakers() { return this.reg ? this.reg.list().filter(d => /MediaRenderer/.test(d.deviceType || '')) : []; }
     get selected() { return this.reg && this.s.selectedUdn ? this.reg.get(this.s.selectedUdn) : null; }
@@ -82,7 +85,7 @@
       // a session is still playing on the previous speaker: stop it, and stop mirroring it (otherwise it keeps playing, and its status is shown for, and blamed on, the NEW speaker; audit P2-1)
       if (this.s.selectedUdn && this.s.selectedUdn !== udn && this.mode === 'session') { this._svcPost('/api/session/cmd', { cmd: 'stop' }).catch(() => {}); this.mode = null; clearInterval(this.stimer); }
       this.s.selectedUdn = udn; try { localStorage.setItem('g2p.selected', udn); } catch (e) {}
-      this.pb.dispatch({ type: 'reset' }); this.pb.dispatch({ type: 'connect', renderer: udn }); this.pb.dispatch({ type: 'connected' }); this._mkClient(); this.s.volume = null; this.toast('Đã chọn loa: ' + this.displayName(d)); this._refreshVolume(); }
+      this.pb.dispatch({ type: 'reset' }); this.pb.dispatch({ type: 'connect', renderer: udn }); this.pb.dispatch({ type: 'connected' }); this._mkClient(); this.s.volume = this._loadVol(udn); this.toast('Đã chọn loa: ' + this.displayName(d)); this._refreshVolume(); }
     rename(udn, name) { this.reg.rename(udn, name); this._emit(); }
     forget(udn) { if (udn === this.s.selectedUdn) { this.stop(true); this.s.selectedUdn = null; this.client = null; try { localStorage.removeItem('g2p.selected'); } catch (e) {} this.pb.dispatch({ type: 'reset' }); } this.reg.forget(udn); this._emit(); }
     verification(d) { return this.reg.summary(d.udn); }
@@ -236,7 +239,7 @@
       const r = await http({ url: 'http://127.0.0.1:' + found.port + '/api/session', timeoutMs: 3000 }); if (r.status !== 200) return; const st = JSON.parse(r.body);
       if (!st || !st.track || !st.renderer || st.status === 'idle' || st.status === 'stopped') return;
       const dev = this.reg.get(st.renderer.udn); if (!dev) return;
-      this.svc = found; this.s.selectedUdn = st.renderer.udn; this.mode = 'session'; this.s.server = 'service:' + found.port; this.qsig = ''; this._mkClient(); this._sessionApply(st); this._startSessionPoll();
+      this.svc = found; this.s.selectedUdn = st.renderer.udn; this.mode = 'session'; this.s.server = 'service:' + found.port; this.qsig = ''; this._mkClient(); if (this.s.volume === null) this.s.volume = this._loadVol(st.renderer.udn); this._sessionApply(st); this._startSessionPoll(); this._sessionCmd('refreshAudio');
     }
     // The service found the speaker again on another control port (power-cycled JBL): keep the saved speaker in step, also after a Play that failed
     _refreshServices(st) {

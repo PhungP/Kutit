@@ -86,3 +86,10 @@ EQ, ReplayGain, tuyên bố bit-perfect, chuyển mã, "AI" (cần khóa API và
 | Màn Album / Nghệ sĩ thẻ rộng 4 cột, trang Album ảnh bìa lớn, nút biểu tượng tròn | TV VERIFIED (người dùng xác nhận "chạy tốt") | |
 | Hàng nút Đang phát (Phát ở giữa), hàng nút phụ giãn đều, thanh trượt âm lượng ở menu trái | TV VERIFIED (người dùng xác nhận "chạy tốt") | |
 | Công tắc Hiệu ứng (gradient, ánh vàng) | BROWSER PREVIEW | Người dùng chưa báo kết quả bật thử; tốc độ vẽ trên TV NOT VERIFIED |
+
+## Trang Đang phát và âm lượng (2.5.1)
+| Hạng mục | Trạng thái | Ghi chú |
+|---|---|---|
+| Luxury: bố cục Đang phát, khối loa + âm lượng ở menu trái, nút Nghe thuần/Môi trường gộp | TV VERIFIED (người dùng xác nhận "chạy tốt") | |
+| Gốc: thanh âm lượng khóa/mở bằng OK, nút loa tắt/bật tiếng, thông tin loa cùng hàng | TV VERIFIED (người dùng xác nhận "chạy tốt") | |
+| Nhớ và đọc lại âm lượng loa khi khởi động | NODE TESTED (kiểm tra mã) + chạy trên TV chưa được người dùng xác nhận riêng | Đọc âm lượng thật của JBL sau khi khởi động lại app: NOT VERIFIED |

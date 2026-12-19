@@ -49,7 +49,6 @@
       self.G2P.ui.marquee(t ? (t.artist || 'Không rõ nghệ sĩ') : 'Chọn nhạc trong Thư viện', 'artist'),
       t && t.album ? self.G2P.ui.marquee(t.album, 'album') : null,
       fmtChips(t),
-      h('div', { class: 'spk' }, h('span', { class: 'dot ' + tone }), h('span', { text: d ? c.displayName(d) : 'Chưa chọn loa' }), h('span', { class: 'dim', text: ' · ' + c.stateText() })),
       h('div', { class: 'f seek' + (can ? '' : ' disabled'), 'data-key': 'seek', role: 'slider', 'aria-label': 'Tua', 'aria-valuenow': Math.round(pct) }, h('div', { class: 'bar' }, h('i', { style: 'width:' + pct + '%' }))),
       h('div', { class: 'time' }, h('span', { text: fmt(c.s.position) }), h('span', { text: c.s.duration ? fmt(c.s.duration) : '--:--' })),
       h('div', { class: 'ctlrow main' },
@@ -62,9 +61,7 @@
           cbtn('fav', isFav ? 'heartOn' : 'heart', isFav ? 'Đã thích' : 'Yêu thích', () => { if (c.lib.toggleFav(t.id) !== undefined) { c.lib.saveUser(); ui.refresh('fav'); } }, { on: isFav, disabled: !fav }),
           cbtn('queue', 'queue', 'Hàng đợi', () => ui.openQueue(), { disabled: !c.q.length }), cbtn('lyr', 'lyrics', 'Lời', () => ui.openLyrics(), { disabled: !t }),
           cbtn('details', 'info', 'Chi tiết', () => ui.details(t), { disabled: !t })),
-        h('div', { class: 'grp vgrp', role: 'group', 'aria-label': 'Âm lượng' },
-          vbtn('vdn', '−', 'Âm −', () => c.changeVolume(-5), !can), h('span', { class: 'vol' + (c.s.mute ? ' muted' : ''), text: volTxt }), vbtn('vup', '+', 'Âm +', () => c.changeVolume(5), !can),
-          h('div', { class: 'f cbtn vbtn' + (c.s.mute ? ' on' : '') + (can ? '' : ' disabled'), 'data-key': 'mute', onclick: () => c.toggleMute(), role: 'button', 'aria-label': c.s.mute ? 'Bật tiếng' : 'Tắt tiếng' }, ico('mute'))));
+        h('div', { class: 'grp vgrp', role: 'group', 'aria-label': 'Loa và âm lượng' }, spkBlock(c), volBar(c, false, true)));
     return h('div', { class: 'np' }, h('div', { class: 'npbody' }, cover(c, t), info), subRow);
   }
   // ---- Typography skin (ui-typo.css): big wrapping title, artwork on the right, "Up next" strip, clock. Same controls and data-keys as the classic screen.
@@ -79,14 +76,14 @@
   const tbtn0 = (key, label, fn, o = {}) => h('div', { class: 'f tbtn' + (o.on ? ' on' : '') + (o.disabled ? ' disabled' : ''), 'data-key': key, onclick: fn, role: 'button', 'aria-label': label, text: label });
   const tvbtn = (key, sym, label, fn, disabled) => h('div', { class: 'f vbtn' + (disabled ? ' disabled' : ''), 'data-key': key, onclick: fn, role: 'button', 'aria-label': label, text: sym });
   // The song title is the focal point: biggest size that fits in the title box (up to 5 lines at 40 px), wrapping instead of cutting; only beyond 4 lines at the smallest size is it clamped.
-  function fit() { const el = document.querySelector('.np .title'); if (!el) return; el.style.display = ''; el.style.webkitLineClamp = ''; const lim = parseFloat(getComputedStyle(el).maxHeight) || 280; for (const s of [104, 92, 80, 68, 58, 48, 40]) { el.style.fontSize = s + 'px'; if (el.scrollHeight <= lim) return; } el.style.display = '-webkit-box'; el.style.webkitBoxOrient = 'vertical'; el.style.webkitLineClamp = '5'; }
+  function fit() { const el = document.querySelector('.np .title'); if (!el) return; el.style.display = ''; el.style.webkitLineClamp = ''; const lim = parseFloat(getComputedStyle(el).maxHeight) || 280; for (const s of [78, 69, 60, 51, 44, 36, 30]) { el.style.fontSize = s + 'px'; if (el.scrollHeight <= lim) return; } el.style.display = '-webkit-box'; el.style.webkitBoxOrient = 'vertical'; el.style.webkitLineClamp = '5'; }
   function renderTypo(c, ui) {
     const t = c.s.track, d = c.selected, st = c.pb.state, active = ['Playing', 'Buffering', 'Seeking', 'Preparing'].includes(st), can = !!d && !!t;
     const pct = c.s.duration ? Math.min(100, (c.s.position / c.s.duration) * 100) : 0;
     const tone = st === 'Playing' ? 'ok' : (st === 'Error' || st === 'Disconnected') ? 'bad' : 'warn';
     const fav = !!(t && c.lib.get(t.id)), isFav = fav && c.lib.isFav(t.id), volTxt = c.s.volume === null ? '--' : (c.s.mute ? 'Tắt' : String(c.s.volume)), pos = t && c.q && c.q.pos >= 0 ? c.q.pos + 1 : 0;
     const info = h('div', { class: 'info' },
-      h('div', { class: 'top' }, h('div', { class: 'ehead' }, h('div', { class: 'eyebrow' }, h('span', { text: 'Đang phát' }), pos ? h('span', {}, ' / ', h('b', { text: String(pos).padStart(3, '0') })) : null), h('div', { class: 'spk' }, h('span', { class: 'dot ' + tone }), h('span', { text: d ? c.displayName(d) : 'Chưa chọn loa' }), h('span', { class: 'dim', text: ' · ' + c.stateText() }))), h('div', { class: 'title', text: t ? t.title : 'Chưa phát bài nào' })),
+      h('div', { class: 'top' }, h('div', { class: 'ehead' }, h('div', { class: 'eyebrow' }, h('span', { text: 'Đang phát' }))), h('div', { class: 'title', text: t ? t.title : 'Chưa phát bài nào' })),
       h('div', { class: 'bottom' },
         self.G2P.ui.marquee(t ? (t.artist || 'Không rõ nghệ sĩ') : 'Chọn nhạc trong Thư viện', 'artist'),
         t && t.album ? self.G2P.ui.marquee(t.album, 'album') : null,
@@ -100,7 +97,7 @@
         h('div', { class: 'ctlrow sub' },
           tbtn('fav', isFav ? 'Đã thích' : 'Yêu thích', () => { if (c.lib.toggleFav(t.id) !== undefined) { c.lib.saveUser(); ui.refresh('fav'); } }, { on: isFav, disabled: !fav }),
           tbtn('queue', 'Hàng đợi', () => ui.openQueue(), { disabled: !c.q.length }), tbtn('lyr', 'Lời', () => ui.openLyrics(), { disabled: !t }),
-          tbtn('mute', c.s.mute ? 'Bật tiếng' : 'Tắt tiếng', () => c.toggleMute(), { on: !!c.s.mute, disabled: !can }), tbtn('details', 'Chi tiết', () => ui.details(t), { disabled: !t }), ...(self.G2P.skin.is('luxury') ? [tbtn('pure', 'Nghe thuần', () => self.G2P.luxury.open(c, 'pure'), { disabled: !t }), tbtn('ambient', 'Môi trường', () => self.G2P.luxury.open(c, 'ambient'), { disabled: !t })] : []))));
+          tbtn('details', 'Chi tiết', () => ui.details(t), { disabled: !t }), ...(self.G2P.skin.is('luxury') ? [tbtn('pure', 'Nghe thuần / Môi trường', () => self.G2P.luxury.open(c, 'pure'), { disabled: !t })] : []))));
     const SK = self.G2P.skin.id, q = c.q, items = q.order.map(i => q.items[i]).filter(Boolean), cur = q.current(), at = cur ? items.findIndex(x => x.id === cur.id) : -1, next = at >= 0 ? items.slice(at + 1, at + 5) : [];
     const thumb = x => { const b = h('div', { class: 'uth' }), u = c.coverUrl(x), im = u && self.G2P.ui.coverImg(u, 16); if (im) b.appendChild(im); return b; };
     // Typography and Gallery: artist, album and the format line join the title block (no gap under a short title)
@@ -114,7 +111,7 @@
         ...rows.map(x => tile(x, 'un', 'un:' + x.id, () => c.queueJump(x.id))),
         h('div', { class: 'f unall', 'data-key': 'unall', onclick: () => ui.openQueue(), text: 'Xem tất cả' }))) : null;
     }
-    return h('div', { class: 'np np-' + SK }, h('div', { class: 'clock', text: clock() }), h('div', { class: 'npmain' }, info, cover(c, t)), up);
+    return h('div', { class: 'np np-' + SK }, h('div', { class: 'clock', text: clock() }), h('div', { class: 'npmain' }, info, cover(c, t)), SK === 'luxury' ? null : up);   // Luxury: the cover takes the freed height
   }
   // ---- Queue (read-only list in play order; Enter starts playback from that track)
   function queueRows(c, ui) {
@@ -160,8 +157,16 @@
     const sk = document.querySelector('.np .seek'); if (sk) sk.setAttribute('aria-valuenow', Math.round(pct)); const ck = document.querySelector('.np .clock'); if (ck && ck.textContent !== clock()) ck.textContent = clock(); return true;
   }
   // Luxury: the volume buttons live at the bottom of the left menu column (main.js puts this under the mini player)
-  const volBar = c => { const can = !!c.selected && !!c.s.track, v = c.s.volume, pct = v === null ? 0 : Math.max(0, Math.min(100, v)), txt = v === null ? '--' : (c.s.mute ? 'Tắt' : pct + '%');
-    return h('div', { class: 'f volbar' + (can ? '' : ' disabled') + (c.s.mute ? ' muted' : ''), 'data-key': 'vol', role: 'slider', 'aria-label': 'Âm lượng', 'aria-valuenow': pct, onclick: () => c.toggleMute() }, ico(c.s.mute ? 'mute' : 'vol'), h('div', { class: 'vtrack' }, h('i', { style: 'width:' + (c.s.mute ? 0 : pct) + '%' })), h('span', { class: 'vol', text: txt })); };
-  const N = { volBar, render, fit, patch, patchLyrics, dsdName, queueView: (c, ui) => ({ rows: queueRows(c, ui) }), detailLines, ico, cbtn, SEEK_STEP };
+  // Volume. Luxury (left menu): one slider, left/right change the level, OK mutes. Classic (split): the speaker icon mutes/unmutes and the slider must be "opened" with OK first; only then do left/right change the level
+  // (OK or Back closes it again), so moving focus across the bottom row never changes the volume by accident.
+  const volBar = (c, spk, split) => { const can = !!c.selected && !!c.s.track, v = c.s.volume, pct = v === null ? 0 : Math.max(0, Math.min(100, v)), txt = v === null ? '--' : (c.s.mute ? 'Tắt' : pct + '%');
+    const track = h('div', { class: 'vtrack' }, h('i', { style: 'width:' + (c.s.mute ? 0 : pct) + '%' })), num = h('span', { class: 'vol', text: txt });
+    if (split) { const ui = self.G2P.app.ui, ed = !!ui.volEdit;
+      return h('div', { class: 'volrow' + (c.s.mute ? ' muted' : '') }, h('div', { class: 'f cbtn vbtn mutebtn' + (c.s.mute ? ' on' : '') + (can ? '' : ' disabled'), 'data-key': 'mute', role: 'button', 'aria-label': c.s.mute ? 'Bật tiếng' : 'Tắt tiếng', onclick: () => c.toggleMute() }, ico(c.s.mute ? 'mute' : 'vol')),
+        h('div', { class: 'f volbar split' + (ed ? ' editing' : '') + (can ? '' : ' disabled'), 'data-key': 'vol', role: 'slider', 'aria-label': 'Âm lượng', 'aria-valuenow': pct, onclick: () => { ui.volEdit = !ui.volEdit; ui.refresh('vol'); } }, track, num)); }
+    const bar = h('div', { class: 'f volbar' + (can ? '' : ' disabled') + (c.s.mute ? ' muted' : ''), 'data-key': 'vol', role: 'slider', 'aria-label': 'Âm lượng', 'aria-valuenow': pct, onclick: () => c.toggleMute() }, ico(c.s.mute ? 'mute' : 'vol'), track, num);
+    return spk ? h('div', { class: 'railaudio' }, spkBlock(c), bar) : bar; };
+  const spkBlock = c => { const d = c.selected, st = c.pb.state, tone = st === 'Playing' ? 'ok' : (st === 'Error' || st === 'Disconnected') ? 'bad' : 'warn'; return h('div', { class: 'spkinfo' }, h('div', { class: 'spkname' }, h('span', { class: 'dot ' + tone }), h('span', { text: d ? c.displayName(d) : 'Chưa chọn loa' })), h('div', { class: 'dim', text: c.stateText() })); };
+  const N = { volBar, spkBlock, render, fit, patch, patchLyrics, dsdName, queueView: (c, ui) => ({ rows: queueRows(c, ui) }), detailLines, ico, cbtn, SEEK_STEP };
   (self.G2P = self.G2P || {}).nowplaying = N;
 })();

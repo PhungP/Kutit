@@ -251,9 +251,20 @@ h1{font-weight:400;letter-spacing:-.02em}h2{color:var(--accent);border-bottom:1p
 .ctlrow.main{display:grid;grid-template-columns:repeat(5,1fr);justify-items:center;align-items:center;gap:0;margin:var(--s1) 0}
 .ctlrow.main .ibtn{margin:0}
 .ctlrow.sub{display:flex;flex-wrap:nowrap;justify-content:space-between;margin:var(--s2) 0 0;gap:0}.ctlrow.sub .ibtn{margin:0}
-.volbar{display:flex;align-items:center;gap:14px;margin:var(--s2) 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r);color:var(--text2)}
+.volbar{display:flex;align-items:center;gap:14px;margin:var(--s2) 0 0;padding:12px 14px;border:1px solid transparent;border-radius:var(--r);color:var(--text2)}
 .volbar .ico{width:30px;height:30px;flex:none;display:inline-flex}.volbar .ico svg{width:100%;height:100%}
 .volbar .vtrack{flex:1;height:3px;background:#34302a;position:relative}.volbar .vtrack i{display:block;height:3px;background:var(--accent);position:relative}
 .volbar .vtrack i::after{content:"";position:absolute;right:-7px;top:-6px;width:15px;height:15px;border-radius:50%;background:var(--focus)}
 .volbar .vol{min-width:66px;text-align:right;font-size:24px;font-weight:400}.volbar.muted .vol{color:var(--warn)}
 .volbar.focus{border-color:var(--focus);box-shadow:inset 0 0 0 2px var(--focus);color:var(--text)}
+/* Now Playing balance: title 25% smaller, cover as large as the screen allows, text block centred against it */
+.title{font-size:66px;max-height:210px}
+.np .npmain{gap:56px;align-items:center}
+.art{width:760px;height:760px;margin-top:0;align-self:center}
+.np .info{justify-content:center;gap:var(--s4)}
+.np .ehead{margin-bottom:0}
+.np .top .artist{margin-top:var(--s1)}
+/* speaker info sits above the volume slider at the bottom of the left menu (Now Playing only) */
+.railaudio{margin-top:auto;padding-top:var(--s2);border-top:1px solid var(--line)}.mini+.railaudio{margin-top:var(--s2)}.railaudio .volbar{margin-top:10px}
+.spkinfo{padding:0 14px;font-size:var(--fs-xs);letter-spacing:.08em}.spkname{display:flex;align-items:center;gap:10px;font-weight:700;text-transform:uppercase;color:var(--text2);overflow:hidden;white-space:nowrap}.spkname span:last-child{overflow:hidden;text-overflow:ellipsis}.spkname .dot{flex:none}.spkinfo .dim{margin-top:4px;letter-spacing:.04em;text-transform:none}
+#rail{padding-bottom:60px}

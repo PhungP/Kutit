@@ -48,7 +48,7 @@ test('skin: typography JS is gated by the skin (classic markup unchanged: no nav
   assert.match(np, /cbtn\('shf', 'shuffle'/); assert.match(np, /fmtChips\(t\)/);
 });
 test('skin: both skins keep every Now Playing control (same data-keys)', () => {
-  const np = rd('nowplaying.js'); for (const k of ['seek', 'prev', 'play', 'next', 'shf', 'rep', 'fav', 'queue', 'lyr', 'mute', 'details', 'vdn', 'vup']) assert.ok(np.includes("'" + k + "'"), k);
+  const np = rd('nowplaying.js'); for (const k of ['seek', 'prev', 'play', 'next', 'shf', 'rep', 'fav', 'queue', 'lyr', 'details', 'vol']) assert.ok(np.includes("'" + k + "'"), k);
 });
 
 test('luxury skin: Pure/Ambient buttons, round icon buttons, wide album/artist cards and the album page exist only for this skin', () => {
@@ -61,4 +61,8 @@ test('luxury: visualizer helpers are bounded and deterministic; styles cycle; th
   for (let i = 0; i < 100; i++) for (const t of [0, 1234, 99999]) { const v = L.level(i, t, 1); assert.ok(v >= 0.04 && v <= 1, String(v)); assert.equal(v, L.level(i, t, 1)); } assert.ok(L.level(3, 500, 0.5) <= 0.5);
   assert.equal(L.next('ambient', 1), 'waveform'); assert.equal(L.next('waveform', -1), 'ambient'); assert.equal(L.next('bars', 1), 'spectrum');
   const src = rd('luxury.js'); assert.match(src, /415, 19, 413, 417, 412, 10252/); assert.match(src, /DECORATIVE/); assert.match(src, /prefers-reduced-motion/);
+});
+test('volume: the last value is remembered per speaker and the real one is read when a session is adopted; Luxury has no mute button and one Pure/Ambient button', () => {
+  const ct = rd('controller.js'); assert.match(ct, /g2p\.lastvol/); assert.match(ct, /this\.s\.volume = this\._loadVol\(udn\)/); assert.match(ct, /_startSessionPoll\(\); this\._sessionCmd\('refreshAudio'\)/);
+  const np = rd('nowplaying.js'), rich = np.slice(np.indexOf('function renderTypo')); assert.ok(!/tbtn\('mute'/.test(rich) && !/tbtn\('ambient'/.test(rich) && true);
 });
