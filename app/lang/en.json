@@ -908,8 +908,7 @@
  "Vòng tròn": "Circular",
  "Ánh sáng môi trường": "Ambient light",
  "OK ◀ ▶ đổi kiểu hiệu ứng · ▲ ▼ Nghe thuần ↔ Môi trường · Back thoát": "OK ◀ ▶ change effect · ▲ ▼ Pure ↔ Ambient · Back to exit",
- "Hiệu ứng (gradient, ánh vàng)": "Effects (gradients, gold glow)",
- "Thêm nền chuyển sắc và ánh sáng vàng quanh ô đang chọn như bản thiết kế mẫu. Đẹp hơn nhưng TV vẽ chậm hơn; mặc định tắt.": "Adds gradient backgrounds and a gold glow around the selected item, as in the design mock-up. Prettier, but slower to draw on the TV; off by default.",
  "Gốc: như bản 1.8.4. Luxury: chữ lớn, đen OLED, vàng champagne, viền mảnh, thêm chế độ Nghe thuần và Môi trường. Chỉ nạp kiểu đang chọn.": "Classic: as in 1.8.4. Luxury: large type, OLED black, champagne gold, hairlines, plus Pure Listening and Ambient modes. Only the chosen style is loaded.",
- "Nghe thuần / Môi trường": "Pure Listening / Ambient"
+ "Nghe thuần / Môi trường": "Pure Listening / Ambient",
+ "Không có tự cập nhật: gói phải được cài từ máy tính (xem \"Cách cài đặt\"). App chỉ kết nối tới api.github.com (tối đa 1 lần/ngày khi bật tự báo) và địa chỉ tệp do GitHub trả về.": "There is no self-update: the package must be installed from a computer (see \"How to Install\"). The app only connects to api.github.com (at most once a day when notifications are on) and to the file address GitHub returns."
 }

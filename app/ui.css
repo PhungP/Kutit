@@ -133,7 +133,7 @@ img.fd{opacity:0;transition:opacity .16s ease-out}img.fd.ld{opacity:1}.tcov img.
 .upm-foot{display:flex;gap:40px;font-size:20px;color:#7a7a7a;padding:8px 0 10px;flex:none}.upm-empty{padding-top:60px}.upm-empty .upm-title{color:var(--accent)}
 body.upnp-mode{--accent:#ff5a1f;--accent-ink:#0a0a0a;--focus:#ff5a1f}
 .upm-title.run{white-space:nowrap;max-height:none;overflow:hidden}.upm-title.run span{display:inline-block;padding-left:100%;animation:upmrun 20s linear infinite}@keyframes upmrun{from{transform:translateX(0)}to{transform:translateX(-100%)}}
-.np{flex-direction:column;align-items:stretch;gap:0}.np{--artw:min(720px,calc(100vh - 300px))}.np .art{width:var(--artw);height:var(--artw)}.npbody{flex:1;min-height:0;display:flex;align-items:center;gap:56px}.np>.ctlrow.sub{flex:none;margin:0;padding:14px 0 0;border-top:1px solid #1b1f29}.np .info{display:flex;flex-direction:column;justify-content:center}.np .info .ctlrow.main{margin-bottom:0}
+.np{flex-direction:column;align-items:stretch;gap:0}.np{--artw:min(760px,calc(100vh - 300px))}.np .art{width:var(--artw);height:var(--artw)}.npbody{flex:1;min-height:0;display:flex;align-items:center;gap:56px}.np>.ctlrow.sub{flex:none;margin:0;padding:14px 0 0;border-top:1px solid #1b1f29}.np .info{display:flex;flex-direction:column;justify-content:center}.np .info .ctlrow.main{margin-bottom:0}
 .np>.ctlrow.sub{justify-content:flex-start;gap:56px}.np>.ctlrow.sub>.grp:first-child{width:var(--artw);flex:none;justify-content:space-evenly;gap:0}.np>.ctlrow.sub>.vgrp{flex:none;margin:0 auto}
 /* Now Playing bottom row: speaker info and the volume slider on one line under the right column; the slider mutes / unmutes on OK, left/right change the level */
 .np>.ctlrow.sub>.vgrp{flex:1;min-width:0;margin:0;gap:28px;background:transparent;padding:0}
@@ -147,3 +147,22 @@ body.upnp-mode{--accent:#ff5a1f;--accent-ink:#0a0a0a;--focus:#ff5a1f}
 .volrow{display:flex;align-items:center;gap:8px;flex:1;min-width:0}.volrow .mutebtn{flex:none}
 .volrow .volbar.split{padding:12px 18px;border:2px solid transparent}.volrow .volbar.split.editing{border-color:var(--accent);background:var(--surface2)}.volrow .volbar.split.editing .vtrack{transform:scaleY(1.6)}.volrow.muted .vol{color:var(--warn)}
 .volrow .volbar.split.focus:not(.editing) .vtrack{transform:none}
+
+/* Pure Listening / Ambient (luxury.js): a full black layer positioned inside a 1920x1080 stage */
+#lux{position:fixed;left:0;top:0;width:1920px;height:1080px;background:#000;z-index:90;color:var(--text);text-align:center}
+#lux .lux-in{position:absolute;left:0;top:0;width:1920px;height:1080px;animation:luxin .6s ease-out}
+@keyframes luxin{from{opacity:0}to{opacity:1}}
+#lux canvas{position:absolute;left:0;top:0;width:1920px;height:1080px}
+#lux .lux-art{position:absolute;left:760px;top:150px;width:400px;height:400px;border:1px solid #4a5260;border-radius:var(--r-s);overflow:hidden;background:#0b0b0a}
+#lux .lux-art img{width:100%;height:100%;object-fit:cover;display:block}
+#lux.ambient .lux-art{border-radius:50%;width:300px;height:300px;left:810px;top:200px;border-color:#2a303d}
+#lux .lux-t{position:absolute;left:260px;width:1400px;top:600px}
+#lux.ambient .lux-t{top:540px}
+#lux .lux-k{font-size:24px;letter-spacing:.4em;color:var(--accent);text-transform:uppercase}
+#lux .lux-h{font-size:64px;font-weight:400;letter-spacing:-.02em;margin-top:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lux .lux-a{font-size:34px;color:var(--dim);margin-top:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lux .lux-f{font-size:24px;letter-spacing:.14em;color:var(--accent);margin-top:22px}
+#lux .lux-p{position:absolute;left:560px;width:800px;top:1000px;height:3px;background:#34302a}#lux .lux-p i{display:block;height:3px;background:var(--accent);width:0}
+#lux .lux-hint{position:absolute;left:0;width:1920px;top:1035px;font-size:20px;letter-spacing:.1em;color:#4a5260}
+#lux .lux-vz{position:absolute;left:0;width:1920px;top:958px;font-size:20px;letter-spacing:.3em;color:#4a5260;text-transform:uppercase}
+@media (prefers-reduced-motion:reduce){#lux .lux-in{animation:none}}

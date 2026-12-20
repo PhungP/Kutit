@@ -9,6 +9,8 @@
   const START_LABEL = { home: 'Trang chủ', lib: 'Thư viện', lists: 'Danh sách phát', np: 'Đang phát', spk: 'Loa', last: 'Màn hình lần trước' };
   const cyc = (arr, cur) => arr[(arr.indexOf(cur) + 1) % arr.length];
   const hms = t => { const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ':' + String(d.getSeconds()).padStart(2, '0'); };
+  // Release notes are written in Vietnamese, then an invisible `<!--EN-->` marker, then English: show the part for the interface language (Vietnamese when there is no English part)
+  const notesFor = n => { const p = String(n || '').split('<!--EN-->'), pick = self.G2P.i18n.lang === 'en' && p[1] && p[1].trim() ? p[1] : p[0]; return pick.trim(); };
   const fmtMs = ms => (ms >= 3600000 ? Math.floor(ms / 3600000) + ' giờ ' + Math.floor(ms / 60000) % 60 + ' phút' : Math.max(0, Math.round(ms / 60000)) + ' phút');
   const FIRST = { general: 'startpage', library: 'clrhist', playback: 'defspk', network: 'rescan', appearance: 'oled', updates: 'updrepo', diag: 'openlog', about: 'github' };   // first control of each page gets the focus
   const go = (ui, v, key) => { S.view = v; ui.refresh(key || 'setback'); };
@@ -29,7 +31,7 @@
   }
   function library(c, ui) {
     const hb = c.lib.habits(), n = c.netSourceList ? c.netSourceList().length : 0;
-    return h('div', {}, row('Số bài trong thư viện', String(c.lib.size)), row('Nguồn mạng đã thêm', String(n)), row('Nghe hôm nay / 7 ngày / tổng', fmtMs(hb.todayMs) + ' / ' + fmtMs(hb.weekMs) + ' / ' + fmtMs(hb.totalMs)),
+    return h('div', {}, row('Số bài trong thư viện', String(c.lib.size)), row('Nguồn mạng đã thêm', String(n)), row('Nghe hôm nay / 7 ngày / tổng', [hb.todayMs, hb.weekMs, hb.totalMs].map(ms => self.G2P.i18n.tr(fmtMs(ms))).join(' / '))   /* each figure is translated on its own: the joined string would match the wrong template */,
       c.lib.topArtists(3).length ? h('div', { class: 'dim', text: 'Nghệ sĩ nghe nhiều: ' + c.lib.topArtists(3).map(a => a.name + ' (' + a.plays + ')').join(', ') }) : null,
       h('div', { class: 'row' }, h('span', { text: 'Ẩn nhạc từ ổ USB đã rút khỏi thư viện' }), h('span', {}, btn('hideoff', c.settings.get('hideOffline') ? 'Bật' : 'Tắt', () => { c.settings.set('hideOffline', !c.settings.get('hideOffline')); c.applyHidden(); ui.refresh('hideoff'); }, { small: true }))),
       h('div', { class: 'mt' }, btn('hiddenbtn', 'Bài và thư mục đã ẩn — hiện lại (' + (c.lib.hideT.size + c.lib.hideF.length) + ')', () => go(ui, 'hidden', 'unhall'), { small: true })),
@@ -51,7 +53,6 @@
     const o = self.G2P.oled, SK = self.G2P.skin;
     return h('div', {}, h('div', { class: 'row' }, h('span', { text: 'Chống lưu ảnh OLED' }), h('span', {}, btn('oled', o.enabled() ? 'Bật' : 'Tắt', () => { o.setEnabled(!o.enabled()); ui.refresh('oled'); }, { small: true, first: true }))),
       h('div', { class: 'dim', text: 'Dịch hình vài điểm ảnh mỗi phút; giảm sáng sau 5 phút và màn hình chờ sau 15 phút không bấm phím (chế độ bảo vệ màn hình của chính TV có thể bật trước).' }),
-      ...(SK.is('luxury') ? [h('div', { class: 'row' }, h('span', { text: 'Hiệu ứng (gradient, ánh vàng)' }), h('span', {}, btn('fx', SK.fx() ? 'Bật' : 'Tắt', () => { SK.setFx(!SK.fx()); ui.refresh('fx'); }, { small: true }))), h('div', { class: 'dim', text: 'Thêm nền chuyển sắc và ánh sáng vàng quanh ô đang chọn như bản thiết kế mẫu. Đẹp hơn nhưng TV vẽ chậm hơn; mặc định tắt.' })] : []),
       h('div', { class: 'row' }, h('span', { text: 'Kiểu giao diện' }), h('span', {}, btn('skin', SK.names[SK.id], () => SK.set(SK.next(), () => ui.refresh('skin')), { small: true }))),
       h('div', { class: 'dim', text: 'Gốc: như bản 1.8.4. Luxury: chữ lớn, đen OLED, vàng champagne, viền mảnh, thêm chế độ Nghe thuần và Môi trường. Chỉ nạp kiểu đang chọn.' }));
   }
@@ -84,7 +85,7 @@
       h('div', { class: 'row' }, h('span', { text: 'Tự báo khi có bản mới (kiểm tra tối đa 1 lần/ngày)' }), h('span', {}, btn('updauto', c.settings.get('updateCheck') ? 'Bật' : 'Tắt', () => { c.settings.set('updateCheck', !c.settings.get('updateCheck')); ui.refresh('updauto'); })))];
     kids.push(h('div', { class: 'mt' }, btn('updrepo', 'Đặt kho cập nhật', () => ui.kbDialog('Kho GitHub (dạng chủ-sở-hữu/tên-kho)', repo || 'PhungP/Kutit', v => { try { c.settings.set('updateRepo', v.trim()); S.upd = { state: 'idle' }; ui.refresh('updrepo'); } catch (e) { c.toast('Địa chỉ kho không hợp lệ'); } }, { symbols: true }), { first: true }), btn('updcheck', u.state === 'checking' ? 'Đang kiểm tra…' : 'Kiểm tra bản mới', () => { if (u.state !== 'checking') check(c, ui); })));
     if (u.state === 'error') kids.push(h('div', { class: 'row mt' }, h('span', { text: u.error })));
-    if (u.state === 'done') { const r = u.r, rel = r.release; kids.push(row('Bản mới nhất', rel.version + (r.newer ? ' — MỚI HƠN' : ' — không mới hơn bản đang chạy')), rel.notes ? h('div', { class: 'dim', style: 'white-space:pre-wrap;max-height:220px;overflow:hidden', text: rel.notes.split('\n').slice(0, 8).join('\n') }) : null);
+    if (u.state === 'done') { const r = u.r, rel = r.release; kids.push(row('Bản mới nhất', rel.version + (r.newer ? ' — MỚI HƠN' : ' — không mới hơn bản đang chạy')), (notesFor(rel.notes) ? h('div', { class: 'dim', style: 'white-space:pre-wrap;max-height:220px;overflow:hidden', text: notesFor(rel.notes).split('\n').slice(0, 8).join('\n') }) : null));
       if (r.newer) { kids.push(h('div', { class: 'mt' }, rel.asset ? btn('upddl', u.dl && u.dl.state === 'busy' ? 'Đang tải…' : 'Tải về TV và kiểm SHA-256', () => { if (!(u.dl && u.dl.state === 'busy')) download(c, ui); }) : h('span', { class: 'dim', text: 'Bản phát hành không có tệp .wgt.' }), rel.pageUrl ? btn('updqr', 'Mã QR trang tải', () => ui.qrFlow({ title: 'Tải bản ' + rel.version, url: rel.pageUrl, lines: ['Quét mã QR bằng điện thoại để mở trang tải về.', 'Rồi cài từ máy tính theo "Cách cài đặt".'] })) : null, btn('updhow', 'Cách cài đặt', () => ui.info('Cài bản ' + rel.version, installText(rel, u.dl && u.dl.state === 'done' ? u.dl.v : null))))); }
       if (u.dl && u.dl.state === 'done') kids.push(row('SHA-256 tải về', u.dl.v.match === true ? '✔ KHỚP giá trị công bố' : u.dl.v.match === false ? '✘ KHÔNG KHỚP — đừng cài' : 'chưa có giá trị công bố để so'), h('div', { class: 'dim', style: 'font-size:20px;word-break:break-all', text: u.dl.v.sha256 + ' (' + u.dl.v.size + ' byte)' }));
       if (u.dl && u.dl.state === 'error') kids.push(h('div', { class: 'row' }, h('span', { text: u.dl.error }))); }

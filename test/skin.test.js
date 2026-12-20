@@ -15,16 +15,11 @@ test('skin: default is classic; luxury is remembered and swaps only the styleshe
   assert.equal(JSON.stringify(r.S.list), JSON.stringify(['classic', 'luxury'])); assert.equal(r.S.next(), 'luxury'); assert.ok(!r.S.rich()); r.S.set('luxury'); assert.ok(r.S.rich()); assert.equal(r.S.next(), 'classic');
   for (const old of ['typo', 'gallery']) assert.equal(loadSkin(old).S.id, 'luxury', old + ' -> luxury'); assert.equal(loadSkin('studio').S.id, 'classic'); assert.equal(loadSkin('constructor').S.id, 'classic'); assert.equal(loadSkin('toString').S.id, 'classic');
 });
-test('skin: effects switch is remembered, off by default, and adds/removes the second stylesheet only for Luxury', () => {
-  const store = new Map(), added = [], links = {}; const ctx = { localStorage: { getItem: k => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, v) },
-    document: { getElementById: id => links[id] || null, createElement: () => ({ remove() { delete links[this.id]; } }), head: { appendChild(n) { links[n.id] = n; added.push(n.href); } } }, setTimeout: () => 0 }; ctx.self = ctx; vm.runInNewContext(rd('skin.js'), ctx); const S = ctx.G2P.skin;
-  assert.equal(S.fx(), false); S.setFx(true); assert.equal(added.length, 0, 'classic never loads the effects sheet'); assert.equal(store.get('g2p.fx'), 'on'); S.set('luxury'); assert.deepEqual(added, ['ui-luxury-fx.css']); S.setFx(false); assert.ok(!links.fxcss); assert.equal(store.get('g2p.fx'), 'off');
-});
-test('skin: index.html picks ONE stylesheet before first paint (plus the effects sheet only when on) and loads skin.js; the CSS files ship, the removed skins are gone', () => {
-  const html = rd('index.html'); assert.match(html, /g2p\.skin/); assert.match(html, /id="skincss"/); assert.match(html, /g2p\.fx/); assert.ok(!/<link rel="stylesheet" href="ui(-luxury)?\.css">/.test(html), 'no static stylesheet link (it would load both)');
+test('skin: index.html picks ONE stylesheet before first paint and loads skin.js; the CSS files ship, the removed skins are gone', () => {
+  const html = rd('index.html'); assert.match(html, /g2p\.skin/); assert.match(html, /id="skincss"/); assert.ok(!/<link rel="stylesheet" href="ui(-luxury)?\.css">/.test(html), 'no static stylesheet link (it would load both)');
   assert.match(html, /<script src="skin\.js"><\/script>/); assert.ok(html.indexOf('skin.js') < html.indexOf('nowplaying.js')); assert.match(html, /luxury\.js/);
-  for (const f of ['ui.css', 'ui-luxury.css', 'ui-luxury-fx.css', 'luxury.js']) assert.ok(fs.existsSync(path.join(__dirname, '..', 'app', f)), f);
-  for (const f of ['ui-typo.css', 'ui-gallery.css', 'img/vinyl.svg']) assert.ok(!fs.existsSync(path.join(__dirname, '..', 'app', f)), f + ' was removed');
+  for (const f of ['ui.css', 'ui-luxury.css', 'luxury.js']) assert.ok(fs.existsSync(path.join(__dirname, '..', 'app', f)), f);
+  for (const f of ['ui-typo.css', 'ui-gallery.css', 'ui-luxury-fx.css', 'img/vinyl.svg']) assert.ok(!fs.existsSync(path.join(__dirname, '..', 'app', f)), f + ' was removed');
 });
 test('skin: the classic stylesheet has no typography-skin rules (the classic look is untouched)', () => {
   const css = rd('ui.css'); for (const sel of ['.upnext', '.clock', '.npmain', '.nav .ico', '--r-pill', '.np-gallery', '.spkbox']) assert.ok(!css.includes(sel), sel);
@@ -35,9 +30,6 @@ test('skin: luxury stylesheet keeps the design-system guard (tokens, flat colour
   assert.ok(!/transform:scale\((?!Y)/i.test(css)); for (const m of css.matchAll(/border-radius:([^;}]*)/g)) assert.ok(/^(var\(--r\)|50%|0)$/.test(m[1].trim()), m[1]);
   const w = new Set([...css.matchAll(/font-weight:(\d+)/g)].map(m => m[1])); assert.deepEqual([...w].sort(), ['400', '700']); assert.equal((css.match(/font-family:/g) || []).length, 1);
   assert.ok(!/[^-a-z]inset:/.test(css), 'no CSS inset property (Chromium 85)'); assert.ok(!/@import/.test(css), 'one self-contained file'); assert.match(css, /--accent:#cba36b/); assert.match(css, /--bg:#000/); assert.match(css, /prefers-reduced-motion/);
-});
-test('skin: the effects stylesheet is where gradients and glow live (and only loads on demand)', () => {
-  const fx = rd('ui-luxury-fx.css'); assert.match(fx, /linear-gradient/); assert.match(fx, /radial-gradient/); assert.match(fx, /box-shadow:[^;}]*rgba\(203,163,107/); assert.ok(!/[^-a-z]inset:/.test(fx)); assert.ok(!/backdrop-filter|blur\(/.test(fx), 'no blur on the TV');
 });
 test('skin: typography JS is gated by the skin (classic markup unchanged: no nav icons, no row numbers, no Up next strip)', () => {
   const np = rd('nowplaying.js'), m = rd('main.js'), l = rd('libui.js'), s = rd('screens.js');
@@ -53,7 +45,7 @@ test('skin: both skins keep every Now Playing control (same data-keys)', () => {
 
 test('luxury skin: Pure/Ambient buttons, round icon buttons, wide album/artist cards and the album page exist only for this skin', () => {
   const np = rd('nowplaying.js'), lib = rd('libui.js'); assert.match(np, /skin\.is\('luxury'\) \? \[tbtn\('pure'/); assert.match(np, /class: 'f ibtn'/); assert.ok(!/SK === 'gallery'|np-gallery/.test(np + rd('main.js')));
-  assert.match(lib, /function luxHead/); assert.match(lib, /kind: 'alb'/); assert.match(lib, /kind: 'arc'/); assert.match(lib, /cols = \(\) => \(self\.G2P\.skin\.rich\(\) \? 4 : 5\)/); assert.match(rd('settingsui.js'), /SK\.setFx/);
+  assert.match(lib, /function luxHead/); assert.match(lib, /kind: 'alb'/); assert.match(lib, /kind: 'arc'/); assert.match(lib, /cols = \(\) => \(self\.G2P\.skin\.rich\(\) \? 4 : 5\)/); assert.ok(!/setFx|g2p\.fx/.test(rd('settingsui.js') + rd('skin.js') + rd('index.html')), 'the effects switch is gone');
   const css = rd('ui-luxury.css'); for (const k of ['.ibtn{', '.tile.alb', '.tile.arc', '.dhead.lux']) assert.ok(css.includes(k), k);
 });
 test('luxury: visualizer helpers are bounded and deterministic; styles cycle; the layer owns keys but lets media keys through', () => {
@@ -65,4 +57,11 @@ test('luxury: visualizer helpers are bounded and deterministic; styles cycle; th
 test('volume: the last value is remembered per speaker and the real one is read when a session is adopted; Luxury has no mute button and one Pure/Ambient button', () => {
   const ct = rd('controller.js'); assert.match(ct, /g2p\.lastvol/); assert.match(ct, /this\.s\.volume = this\._loadVol\(udn\)/); assert.match(ct, /_startSessionPoll\(\); this\._sessionCmd\('refreshAudio'\)/);
   const np = rd('nowplaying.js'), rich = np.slice(np.indexOf('function renderTypo')); assert.ok(!/tbtn\('mute'/.test(rich) && !/tbtn\('ambient'/.test(rich) && true);
+});
+test('classic skin: has the Nghe thuần (Pure Listening) button and its stylesheet block; both skins draw the cover at the same size', () => {
+  assert.match(rd('nowplaying.js'), /cbtn\('pure', 'pure', 'Nghe thuần', \(\) => self\.G2P\.luxury\.open\(c, 'pure'\)/); assert.match(rd('ui.css'), /#lux\{position:fixed/); assert.match(rd('luxury.js'), /getComputedStyle\(document\.documentElement\)/);
+  assert.match(rd('ui.css'), /--artw:min\(760px,calc\(100vh - 300px\)\)/); assert.match(rd('ui-luxury.css'), /\.art\{width:760px;height:760px/);
+});
+test('i18n: release notes show the English part after the <!--EN--> marker; the listening-time row translates each figure on its own', () => {
+  const su = rd('settingsui.js'); assert.match(su, /split\('<!--EN-->'\)/); assert.match(su, /\[hb\.todayMs, hb\.weekMs, hb\.totalMs\]\.map\(ms => self\.G2P\.i18n\.tr\(fmtMs\(ms\)\)\)/); assert.match(rd('core/updates.js'), /body\.slice\(0, 4000\)/);
 });

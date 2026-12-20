@@ -1,14 +1,14 @@
-// Luxury skin extras: "Nghe thuần" (Pure Listening: full black, cover, title) and "Môi trường" (Ambient: round cover, dimmer), both with a quiet visualizer in five styles.
+// Pure Listening and Ambient (Luxury skin and, via the "Nghe thuần" button, the classic skin): "Nghe thuần" (Pure Listening: full black, cover, title) and "Môi trường" (Ambient: round cover, dimmer), both with a quiet visualizer in five styles.
 // The visualizer is DECORATIVE: the music plays on the speaker, so the TV has no audio signal to analyse. It only moves while a track is playing, stays dim for the OLED and stands still when the TV asks for reduced motion.
 // Keys: OK / Right = next style, Left = previous style, Up/Down = switch Pure <-> Ambient, Back = leave; Play/Pause and the other media keys keep working.
 (function () {
   const STYLES = ['waveform', 'bars', 'spectrum', 'circle', 'ambient'], LABEL = { waveform: 'Sóng tối giản', bars: 'Cột tần số', spectrum: 'Phổ tần', circle: 'Vòng tròn', ambient: 'Ánh sáng môi trường' };
-  const GOLD = '#cba36b';
+  const GOLD = '#cba36b'; const tone = () => { try { return self.G2P.skin.is('luxury') ? GOLD : (getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || GOLD); } catch (e) { return GOLD; } };   // gold in Luxury, the skin's own accent in the classic skin
   // Pure helpers (unit-tested): level 0..1 of band i at time t (ms), a smooth deterministic mix of sines capped at peak; next/previous style.
   function level(i, t, peak) { const x = t / 1000; const v = 0.5 + 0.25 * Math.sin(x * 1.7 + i * 0.63) + 0.15 * Math.sin(x * 2.9 + i * 1.31) + 0.1 * Math.sin(x * 0.7 + i * 0.21); return Math.max(0.04, Math.min(1, v)) * (peak || 1); }
   const next = (s, d) => STYLES[(STYLES.indexOf(s) + d + STYLES.length) % STYLES.length];
-  function draw(g, style, t, on, W, H) {
-    g.clearRect(0, 0, W, H); const k = on ? 1 : 0.15; g.lineWidth = 2; g.strokeStyle = GOLD; g.fillStyle = GOLD; g.globalAlpha = 0.7;
+  function draw(g, style, t, on, W, H, TONE) {
+    TONE = TONE || GOLD; g.clearRect(0, 0, W, H); const k = on ? 1 : 0.15; g.lineWidth = 2; g.strokeStyle = TONE; g.fillStyle = TONE; g.globalAlpha = 0.7;
     if (style === 'waveform') { g.beginPath(); for (let x = 0; x <= 1920; x += 8) { const y = 900 + (level(x / 40, t, 1) - 0.5) * 120 * k * Math.sin(x / 1920 * Math.PI); x ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
     else if (style === 'bars') { for (let i = 0; i < 64; i++) { const h = 8 + level(i, t, 1) * 110 * k; g.fillRect(480 + i * 15, 940 - h, 6, h); } }
     else if (style === 'spectrum') { g.beginPath(); g.moveTo(360, 940); for (let i = 0; i <= 96; i++) g.lineTo(360 + i * 15.6, 940 - level(i * 0.5, t, 1) * 130 * k * (1 - Math.abs(i - 48) / 80)); g.lineTo(1860, 940); g.globalAlpha = 0.35; g.fill(); g.globalAlpha = 0.8; g.stroke(); }
@@ -31,7 +31,7 @@
           k.textContent = tr(st.mode === 'pure' ? 'Nghe thuần' : 'Môi trường'); tt.textContent = t.title || ''; ar.textContent = [t.artist, t.album].filter(Boolean).join(' · ');
           const dsd = t.fmt === 'dsf' || t.fmt === 'dff'; fm.textContent = [String(t.fmt || '').toUpperCase(), dsd ? 'DSD' : (t.bits && t.sr ? t.bits + '-bit / ' + (t.sr / 1000) + ' kHz' : '')].filter(Boolean).join('  ·  '); }
         bar.style.width = (c.s.duration ? Math.min(100, c.s.position / c.s.duration * 100) : 0) + '%'; vz.textContent = tr(LABEL[style]); };
-      const frame = () => { info(); if (!L.active) return; draw(g, style, Date.now(), ['Playing', 'Buffering'].indexOf(c.pb.state) >= 0 && !still(), 1920, 1080); };
+      const frame = () => { info(); if (!L.active) return; draw(g, style, Date.now(), ['Playing', 'Buffering'].indexOf(c.pb.state) >= 0 && !still(), 1920, 1080, tone()); };
       st.timer = setInterval(frame, 66); st.setStyle = d => { style = next(style, d); try { localStorage.setItem('g2p.luxstyle', style); } catch (e) {} frame(); }; st.setMode = m => { st.mode = m; frame(); }; frame();
     }
     // capture phase: while the layer is up it owns the keys (media keys fall through so Play/Pause, Stop and seek still work)

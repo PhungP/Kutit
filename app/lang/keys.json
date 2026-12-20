@@ -909,10 +909,9 @@
   "Vòng tròn",
   "Ánh sáng môi trường",
   "OK ◀ ▶ đổi kiểu hiệu ứng · ▲ ▼ Nghe thuần ↔ Môi trường · Back thoát",
-  "Hiệu ứng (gradient, ánh vàng)",
-  "Thêm nền chuyển sắc và ánh sáng vàng quanh ô đang chọn như bản thiết kế mẫu. Đẹp hơn nhưng TV vẽ chậm hơn; mặc định tắt.",
   "Gốc: như bản 1.8.4. Luxury: chữ lớn, đen OLED, vàng champagne, viền mảnh, thêm chế độ Nghe thuần và Môi trường. Chỉ nạp kiểu đang chọn.",
-  "Nghe thuần / Môi trường"
+  "Nghe thuần / Môi trường",
+  "Không có tự cập nhật: gói phải được cài từ máy tính (xem \"Cách cài đặt\"). App chỉ kết nối tới api.github.com (tối đa 1 lần/ngày khi bật tự báo) và địa chỉ tệp do GitHub trả về."
  ],
  "examples": {
   "✔ {0}": "✔ Loa báo ĐANG PHÁT (vị trí 3 s)",

@@ -60,7 +60,7 @@
         h('div', { class: 'grp' },
           cbtn('fav', isFav ? 'heartOn' : 'heart', isFav ? 'Đã thích' : 'Yêu thích', () => { if (c.lib.toggleFav(t.id) !== undefined) { c.lib.saveUser(); ui.refresh('fav'); } }, { on: isFav, disabled: !fav }),
           cbtn('queue', 'queue', 'Hàng đợi', () => ui.openQueue(), { disabled: !c.q.length }), cbtn('lyr', 'lyrics', 'Lời', () => ui.openLyrics(), { disabled: !t }),
-          cbtn('details', 'info', 'Chi tiết', () => ui.details(t), { disabled: !t })),
+          cbtn('details', 'info', 'Chi tiết', () => ui.details(t), { disabled: !t }), cbtn('pure', 'pure', 'Nghe thuần', () => self.G2P.luxury.open(c, 'pure'), { disabled: !t })),
         h('div', { class: 'grp vgrp', role: 'group', 'aria-label': 'Loa và âm lượng' }, spkBlock(c), volBar(c, false, true)));
     return h('div', { class: 'np' }, h('div', { class: 'npbody' }, cover(c, t), info), subRow);
   }

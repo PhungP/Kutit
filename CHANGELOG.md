@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.5.3 — Nghe thuần cho giao diện Gốc, Luxury chữ thường, tiếng Anh
+- **Giao diện Gốc:** thêm nút **Nghe thuần** (màn hình đen, ảnh bìa, tên bài, 5 kiểu hiệu ứng; ▲ ▼ chuyển Nghe thuần/Môi trường); ảnh bìa trang Đang phát nâng lên 760 px, bằng Luxury.
+- **Luxury:** bỏ công tắc Hiệu ứng (gradient, ánh vàng) và `ui-luxury-fx.css`; chữ hoa đổi sang chữ thường (giữ chữ hoa cho logo và dòng nhãn nhỏ phía trên tiêu đề).
+- **Tiếng Anh:** dòng "Nghe hôm nay / 7 ngày / tổng" dịch đúng khi có số giờ; dòng "Không có tự cập nhật…" đã có bản dịch; ghi chú bản mới hiện theo ngôn ngữ giao diện (phần sau dòng ẩn `<!--EN-->` của ghi chú release).
+
 ## 2.5.2 — Luxury: loa và âm lượng ở trang Đang phát
 - Cụm thông tin loa và âm lượng chuyển sang trang Đang phát, dưới cột tên bài hát: tên loa và trạng thái bên trái, nút loa (OK tắt/bật tiếng) và thanh âm lượng bên phải; thanh khóa mặc định, bấm OK để mở khóa rồi ◀ ▶ mới chỉnh (OK hoặc Back khóa lại).
 - Bỏ khối loa và âm lượng ở đáy menu trái trên mọi màn hình. Hệ quả: chỉ chỉnh được âm lượng từ trang Đang phát.

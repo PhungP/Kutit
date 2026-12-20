@@ -98,3 +98,12 @@ EQ, ReplayGain, tuyên bố bit-perfect, chuyển mã, "AI" (cần khóa API và
 | Hạng mục | Trạng thái | Ghi chú |
 |---|---|---|
 | Cụm loa + âm lượng dưới cột tên bài hát; bỏ khối loa ở menu trái | TV VERIFIED (người dùng xác nhận "chạy tốt") | Chỉ chỉnh được âm lượng từ trang Đang phát |
+
+## 2.5.3
+| Hạng mục | Trạng thái | Ghi chú |
+|---|---|---|
+| Luxury: chữ thường (giữ chữ hoa cho logo và dòng nhãn nhỏ) | TV VERIFIED (người dùng xác nhận "chữ đọc rõ") | |
+| Tiếng Anh: dòng thời gian nghe, dòng "no self-update" | TV VERIFIED (người dùng xác nhận "chạy tốt") | Ghi chú bản mới theo ngôn ngữ: kiểm tra mã và trình duyệt; chưa thử tải thật từ GitHub trên TV |
+| Bỏ công tắc Hiệu ứng và `ui-luxury-fx.css` của Luxury | NODE TESTED | |
+| Ảnh bìa trang Đang phát Gốc và Luxury cùng 760 px (đo ở 1920x1080) | BROWSER PREVIEW | Người dùng chưa xác nhận riêng |
+| Nút Nghe thuần trong giao diện Gốc (màu xanh; ▲ ▼ chuyển Nghe thuần/Môi trường) | BROWSER PREVIEW | Người dùng chưa xác nhận riêng |

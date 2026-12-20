@@ -10,7 +10,7 @@
     if (!j || typeof j !== 'object' || !j.tag_name) throw new Error('bản phát hành không hợp lệ');
     const assets = Array.isArray(j.assets) ? j.assets : [], wgt = assets.find(a => /\.wgt$/i.test(a.name || '')) || assets.find(a => /\.zip$/i.test(a.name || '')),   /* releases carry a signed .wgt or (since 2.1.0) an unsigned .zip */ hashAsset = assets.find(a => /\.sha-?256(sum)?$/i.test(a.name || '') || /sha-?256/i.test(a.name || ''));
     const body = String(j.body || ''), line = body.split('\n').find(l => /sha-?256/i.test(l) && SHA.test(l)), fromBody = line ? SHA.exec(line)[1].toLowerCase() : null;
-    return { version: String(j.tag_name).replace(/^[^\d]*/, ''), name: String(j.name || j.tag_name), notes: body.slice(0, 1500), pageUrl: String(j.html_url || ''), draft: !!j.draft, prerelease: !!j.prerelease,
+    return { version: String(j.tag_name).replace(/^[^\d]*/, ''), name: String(j.name || j.tag_name), notes: body.slice(0, 4000), pageUrl: String(j.html_url || ''), draft: !!j.draft, prerelease: !!j.prerelease,
       asset: wgt ? { name: String(wgt.name), url: String(wgt.browser_download_url || ''), size: Number(wgt.size) || 0 } : null, hashAsset: hashAsset && hashAsset.browser_download_url ? { name: String(hashAsset.name), url: String(hashAsset.browser_download_url) } : null, sha256: fromBody };
   }
   async function checkLatest({ repo, current, fetchJson }) {
