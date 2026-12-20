@@ -105,5 +105,5 @@ EQ, ReplayGain, tuyên bố bit-perfect, chuyển mã, "AI" (cần khóa API và
 | Luxury: chữ thường (giữ chữ hoa cho logo và dòng nhãn nhỏ) | TV VERIFIED (người dùng xác nhận "chữ đọc rõ") | |
 | Tiếng Anh: dòng thời gian nghe, dòng "no self-update" | TV VERIFIED (người dùng xác nhận "chạy tốt") | Ghi chú bản mới theo ngôn ngữ: kiểm tra mã và trình duyệt; chưa thử tải thật từ GitHub trên TV |
 | Bỏ công tắc Hiệu ứng và `ui-luxury-fx.css` của Luxury | NODE TESTED | |
-| Ảnh bìa trang Đang phát Gốc và Luxury cùng 760 px (đo ở 1920x1080) | BROWSER PREVIEW | Người dùng chưa xác nhận riêng |
-| Nút Nghe thuần trong giao diện Gốc (màu xanh; ▲ ▼ chuyển Nghe thuần/Môi trường) | BROWSER PREVIEW | Người dùng chưa xác nhận riêng |
+| Ảnh bìa trang Đang phát Gốc và Luxury cùng 760 px, hàng 5 nút của Gốc cân đối | TV VERIFIED (người dùng xác nhận) | Đo ở 1920x1080 |
+| Nút Nghe thuần trong giao diện Gốc (màu xanh; ▲ ▼ chuyển Nghe thuần/Môi trường) | TV VERIFIED (người dùng xác nhận) | |
