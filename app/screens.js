@@ -45,15 +45,15 @@
   function settings(c, ui) { return self.G2P.settingsui.render(c, ui); }
   // ---- Home: continue listening + a few recent/favourite tracks. Cheap: reads only already-indexed data, no scan, no artwork load.
   function home(c, ui) {
+    if (self.G2P.skin.rich()) return self.G2P.homedash.render(c, ui);   /* Luxury: the dashboard */
     const t = c.s.track, active = ['Playing', 'Buffering', 'Seeking', 'Preparing'].includes(c.pb.state), LU = self.G2P.libui;
-    const TY = self.G2P.skin.rich(); let budget = TY ? 5 : 1e9;   /* typography skin: at most 5 list rows in total so Home fits one screen */
     let room = 0;   /* classic skin: pixel room left for list rows under the 56 px safe margin, so the last row is never cut off at the bottom */
-    const secRows = (id, title, list, n) => { n = Math.min(n, budget, list.length); if (!TY) { n = Math.min(n, Math.max(0, Math.floor((room - 66) / 109))); if (n > 0) room -= 76 + 109 * n; } budget -= n; return n > 0 ? [h('h2', { class: 'mt', text: title }), ...list.slice(0, n).map(x => h('div', { class: 'f row', 'data-key': 'h:' + id + ':' + x.id, onclick: () => ui.trackMenu(x, list) }, h('span', {}, h('div', { text: (c.lib.isFav(x.id) ? '♥ ' : '') + x.title }), h('div', { class: 'sub dim', style: 'font-size:22px', text: [x.artist, x.album].filter(Boolean).join(' · ') })), h('span', { class: 'dim', style: 'font-size:22px', text: fmt(x.dur) })))] : []; };
+    const secRows = (id, title, list, n) => { n = Math.min(n, list.length, Math.max(0, Math.floor((room - 66) / 109))); if (n > 0) room -= 76 + 109 * n; return n > 0 ? [h('h2', { class: 'mt', text: title }), ...list.slice(0, n).map(x => h('div', { class: 'f row', 'data-key': 'h:' + id + ':' + x.id, onclick: () => ui.trackMenu(x, list) }, h('span', {}, h('div', { text: (c.lib.isFav(x.id) ? '♥ ' : '') + x.title }), h('div', { class: 'sub dim', style: 'font-size:22px', text: [x.artist, x.album].filter(Boolean).join(' · ') })), h('span', { class: 'dim', style: 'font-size:22px', text: fmt(x.dur) })))] : []; };
     const empty = c.lib.size === 0;
     const upd = c.updateInfo, updCard = upd ? h('div', { class: 'f card', 'data-key': 'h:upd', onclick: () => { self.G2P.settingsui.S.view = 'updates'; ui.go('set', true); } }, h('div', {}, h('div', { class: 'name', text: 'Có bản mới ' + upd.version }), h('div', { class: 'sub', text: 'Mở để xem cách tải và cài trên TV.' }))) : null;
     room = (self.innerHeight || 1080) - 124 - 92 - 143 * (1 + (c.selected ? 0 : 1) + (upd ? 1 : 0));
     return h('div', {}, h('h1', { text: 'Trang chủ' }), updCard,
-      t ? h('div', { class: 'f card' + (TY ? ' hero' : ''), 'data-key': 'h:continue', 'data-first': '', onclick: () => ui.go('np', true) }, h('div', {}, h('div', { class: TY ? 'eyebrow' : 'sub', text: active ? 'Đang phát' : 'Tiếp tục nghe' }), h('div', { class: 'name', text: t.title }), h('div', { class: 'sub', text: [t.artist, c.selected ? 'Loa: ' + c.displayName(c.selected) : 'chưa chọn loa'].filter(Boolean).join(' · ') })), h('span', { class: 'badge', text: c.stateText() }))
+      t ? h('div', { class: 'f card', 'data-key': 'h:continue', 'data-first': '', onclick: () => ui.go('np', true) }, h('div', {}, h('div', { class: 'sub', text: active ? 'Đang phát' : 'Tiếp tục nghe' }), h('div', { class: 'name', text: t.title }), h('div', { class: 'sub', text: [t.artist, c.selected ? 'Loa: ' + c.displayName(c.selected) : 'chưa chọn loa'].filter(Boolean).join(' · ') })), c.stateText() !== (active ? 'Đang phát' : 'Tiếp tục nghe') ? h('span', { class: 'badge', text: c.stateText() }) : null)
         : empty ? h('div', { class: 'f card', 'data-key': 'h:addsrc', 'data-first': '', onclick: () => ui.go('src', true) }, h('div', {}, h('div', { class: 'name', text: 'Thêm nhạc của bạn' }), h('div', { class: 'sub', text: 'Cắm USB rồi quét trong mục Nguồn.' })))
         : h('div', { class: 'f card', 'data-key': 'h:browse', 'data-first': '', onclick: () => ui.go('lib', true) }, h('div', {}, h('div', { class: 'name', text: 'Chọn nhạc để nghe' }), h('div', { class: 'sub', text: c.lib.size + ' bài trong thư viện' }))),
       !c.selected ? h('div', { class: 'f card', 'data-key': 'h:spk', onclick: () => ui.go('spk', true) }, h('div', {}, h('div', { class: 'name', text: 'Chưa chọn loa' }), h('div', { class: 'sub', text: 'Chọn loa trong mục Loa để bắt đầu phát.' }))) : null,
@@ -71,7 +71,9 @@
   // ---- Mini player in the rail: visible whenever a track is loaded and Now Playing is not on screen
   function mini(c, ui) {
     const t = c.s.track; if (!t || ui.screen === 'np') return null;
-    return h('div', { class: 'f mini', 'data-key': 'nav:np', onclick: () => ui.go('np', true) }, h('div', { class: 'dim', style: 'font-size:20px', text: c.stateText() }), self.G2P.ui.marquee(t.title, 'mt1'), (() => { const f = [String(t.fmt || '').toUpperCase(), t.bits ? t.bits + ' bit' : '', t.sr ? (t.sr / 1000).toString().replace('.', ',') + ' kHz' : ''].filter(Boolean).join(' · '); return f ? h('div', { class: 'mfmt', text: f }) : null; })());
+    const art = () => { const b = h('div', { class: 'mart' }, self.G2P.nowplaying.ico('note')), u = c.coverUrl(t), im = u && self.G2P.ui.coverImg(u, 24); if (im) b.appendChild(im); return b; };
+    const rich = self.G2P.skin.rich(), f = [String(t.fmt || '').toUpperCase(), t.bits ? t.bits + ' bit' : '', t.sr ? (t.sr / 1000).toString().replace('.', ',') + ' kHz' : ''].filter(Boolean).join(' · ');
+    return h('div', { class: 'f mini', 'data-key': 'nav:np', onclick: () => ui.go('np', true) }, rich ? art() : null, h('div', { class: 'dim', style: 'font-size:20px', text: c.stateText() }), self.G2P.ui.marquee(t.title, 'mt1'), rich && t.artist ? h('div', { class: 'mart-a', text: t.artist }) : null, f ? h('div', { class: 'mfmt', text: f }) : null);
   }
   const S = { nowPlaying, library, speakers, settings, home, playlists, sources, mini };
   (self.G2P = self.G2P || {}).screens = S;

@@ -1,7 +1,7 @@
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'); const rd = f => fs.readFileSync(path.join(__dirname, '..', 'app', f), 'utf8');
 // Source-level guards for the 1.8 UI polish (the behaviour itself was measured in the browser preview; see docs/UI_AUDIT_v1.8.md). They stop the defects from creeping back.
 test('F-03: action menus never draw a static primary button (focus must be the strongest mark); confirm and Done opt in explicitly', () => {
-  const m = rd('main.js'); assert.ok(!/i === 0 \? ' primary'/.test(m), 'no "first button is primary" rule'); assert.ok(/b\.primary \? ' primary'/.test(m)); assert.match(m, /label: 'Đồng ý', primary: true/); assert.match(m, /label: 'Xong', primary: true/);
+  const m = rd('main.js'); assert.ok(!/i === 0 \? ' primary'/.test(m), 'no "first button is primary" rule'); assert.ok(/b\.primary && !b\.danger \? ' primary'/.test(m)); assert.match(m, /label: action \|\| 'Đồng ý', primary: true/); assert.match(m, /label: 'Xong', primary: true/);
 });
 test('F-01/F-08: dialog button area scrolls within the screen; fade-in runs once per dialog (not on every re-render)', () => {
   const m = rd('main.js'), css = rd('ui.css'); assert.match(m, /class: 'dbtns'/); assert.match(m, /fresh = !d\._shown/); assert.match(css, /\.dlg\{[^}]*max-height:960px/); assert.match(css, /\.dbtns\{[^}]*overflow-y:auto/);
@@ -25,4 +25,10 @@ test('1.8.4: tiles are back to the 1.8.2 look (one-line title, 24/20 px, origina
   assert.ok(!/-webkit-line-clamp/.test(css), 'no two-line titles'); assert.ok(!/\.tile \.t(title|sub|cov)/.test(css), 'no 1.8.3 tile overrides'); assert.match(css, /\.ttitle\{margin-top:10px;font-size:24px/); assert.match(css, /\.tsub\{font-size:20px/); assert.ok(!/\.grid\{gap:12px/.test(css)); assert.match(l, /sub: \[a\.artist, a\.year \|\| ''\]\.filter\(Boolean\)\.join\(' · '\)/); assert.ok(!/tail: a\.year/.test(l));
   assert.match(l, /class: 'ttitle mqf'/); assert.match(l, /class: 'mqf' \}, h\('span', \{ class: 'mq', text: r\.label/); assert.match(css, /\.mqf \.mq\.run\{display:inline-block/); assert.match(u, /focusMarquee\(el\)/); assert.match(u, /const focusMarquee = el =>/);
   assert.match(css, /\.tab\.sel\{[^}]*box-shadow:inset 0 -6px 0 var\(--accent\)/); assert.match(css, /\.btn\.flt\{background:transparent/); assert.match(l, /class: 'f tab' \+ \(k === st\.tab \? ' sel' : ''\)/);
+});
+
+test('2.6.0: focus appears without a cross-fade, a mouse never selects text, and the classic skin keeps long menus and album rows on screen', () => {
+  const css = rd('ui.css'), lux = rd('ui-luxury.css'), l = rd('libui.js');
+  for (const s of [css, lux]) { assert.ok(!/(^|\})\.f\{[^}]*transition/m.test(s), '.f has no transition'); assert.match(s, /html\{cursor:default;-webkit-user-select:none;user-select:none\}/); }
+  assert.match(css, /\.dbtns\.cols\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/); assert.match(l, /rowsMax: self\.G2P\.skin\.rich\(\) \? 4 : 5/);
 });

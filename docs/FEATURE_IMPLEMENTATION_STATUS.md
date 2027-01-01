@@ -107,3 +107,12 @@ EQ, ReplayGain, tuyên bố bit-perfect, chuyển mã, "AI" (cần khóa API và
 | Bỏ công tắc Hiệu ứng và `ui-luxury-fx.css` của Luxury | NODE TESTED | |
 | Ảnh bìa trang Đang phát Gốc và Luxury cùng 760 px, hàng 5 nút của Gốc cân đối | TV VERIFIED (người dùng xác nhận) | Đo ở 1920x1080 |
 | Nút Nghe thuần trong giao diện Gốc (màu xanh; ▲ ▼ chuyển Nghe thuần/Môi trường) | TV VERIFIED (người dùng xác nhận) | |
+
+## 2.6.0
+| Hạng mục | Trạng thái | Ghi chú |
+|---|---|---|
+| Hết nháy khi di chuyển khung chọn (bỏ hiệu ứng chuyển màu 120 ms) | TV VERIFIED (người dùng xác nhận "hết nháy") | |
+| Luxury Hybrid Cinema 2.0: Trang chủ mới, hộp thoại, dòng "Tiếp theo", trình phát thu nhỏ | NODE TESTED + BROWSER PREVIEW | Đã cài trên TV, chưa có xác nhận từng mục; xem `UI_HYBRID_CINEMA_2.md` |
+| Hộp xác nhận bắt đầu ở "Hủy"; hỏi trước khi thoát (cả hai giao diện) | NODE TESTED + BROWSER PREVIEW | Chưa có xác nhận trên TV |
+| Giao diện Gốc: menu hai cột, trang album, khoảng cách, tên dài, Thói quen, UPnP trống | NODE TESTED + BROWSER PREVIEW | Chưa có xác nhận trên TV |
+| Logo mới, icon vuông | BROWSER PREVIEW | Đã cài trên TV, chưa có xác nhận |

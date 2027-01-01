@@ -35,7 +35,7 @@
       c.lib.topArtists(3).length ? h('div', { class: 'dim', text: 'Nghệ sĩ nghe nhiều: ' + c.lib.topArtists(3).map(a => a.name + ' (' + a.plays + ')').join(', ') }) : null,
       h('div', { class: 'row' }, h('span', { text: 'Ẩn nhạc từ ổ USB đã rút khỏi thư viện' }), h('span', {}, btn('hideoff', c.settings.get('hideOffline') ? 'Bật' : 'Tắt', () => { c.settings.set('hideOffline', !c.settings.get('hideOffline')); c.applyHidden(); ui.refresh('hideoff'); }, { small: true }))),
       h('div', { class: 'mt' }, btn('hiddenbtn', 'Bài và thư mục đã ẩn — hiện lại (' + (c.lib.hideT.size + c.lib.hideF.length) + ')', () => go(ui, 'hidden', 'unhall'), { small: true })),
-      h('div', { class: 'mt' }, btn('clrhist', 'Xóa lịch sử nghe', () => ui.confirm('Xóa lịch sử nghe?', 'Xóa danh sách gần đây, số lần nghe và thời gian nghe. Yêu thích và danh sách phát giữ nguyên.', () => { c.lib.clearHistory(); c.lib.saveUser(); c.toast('Đã xóa lịch sử nghe'); }), { first: true })),
+      h('div', { class: 'mt' }, btn('clrhist', 'Xóa lịch sử nghe', () => ui.confirm('Xóa lịch sử nghe?', 'Xóa danh sách gần đây, số lần nghe và thời gian nghe. Yêu thích và danh sách phát giữ nguyên.', () => { c.lib.clearHistory(); c.lib.saveUser(); c.toast('Đã xóa lịch sử nghe'); }, 'Xóa'), { first: true })),
       h('div', { class: 'dim mt', text: c.storeInfo().backend === 'indexeddb' ? 'Chỉ mục lưu trong IndexedDB của ứng dụng (≈64 MB: hàng chục nghìn bài, tới 40.000 bài mạng mỗi nguồn). Quản lý nguồn ở mục Nguồn.' : 'Chỉ mục lưu trong bộ nhớ ứng dụng (≈4,5 MB: khoảng 9.000 bài mạng hoặc 16.000 bài USB). Quản lý nguồn ở mục Nguồn.' }));
   }
   function playback(c, ui) {
@@ -58,7 +58,7 @@
   }
   function about(c, ui) {
     const I = self.G2P.i18n, D = I.DEV;
-    return h('div', { class: 'about' }, h('div', { class: 'title', text: I.BRAND }), h('div', { class: 'dim', text: 'Phiên bản ' + c.version }),
+    return h('div', { class: 'about' }, h('img', { class: 'applogo', src: 'img/logo.png', alt: '' }), h('div', { class: 'title' }, 'Kutit', h('span', { text: 'Play' })), h('div', { class: 'dim', text: 'Phiên bản ' + c.version }),
       h('div', { class: 'mt', style: 'font-size:32px' }, 'Developed by ', h('b', { text: D.name })),
       h('div', { class: 'f row', 'data-key': 'github', 'data-first': '', style: 'margin-top:14px;max-width:760px', onclick: () => ui.openLink(D.github) }, h('span', { text: 'GitHub' }), h('span', { class: 'dim', text: D.github })),
       h('div', { class: 'dim', style: 'margin-top:22px', text: D.copyright }));
@@ -97,7 +97,7 @@
     const k = c.log.counts();
     return h('div', {}, row('Nhật ký của ứng dụng', k.error + ' lỗi, ' + k.warn + ' cảnh báo, ' + k.info + ' thông tin'), row('Địa chỉ IP của TV', c.s.tvIp || 'chưa xác định'), row('Service nền', c.svc ? 'cổng ' + c.svc.port : c.svcError ? 'lỗi: ' + c.svcError : 'chưa chạy'), row('Mã gói', 'GrapePlay1 (giữ nguyên để cài đè không mất dữ liệu)'),
       h('div', { class: 'mt' }, btn('openlog', 'Xem nhật ký lỗi', () => { S.logOpen = true; S.log.offset = 0; go(ui, 'log', 'logsev'); if (S.logSrc === 'service') loadSvc(c, ui); }, { first: true }), btn('perf', 'Số đo hiệu năng', async () => { try { const L = await c.perfReport(); ui.info('Số đo hiệu năng', L.join('\n')); } catch (e) { c.toast('Không đọc được số đo: ' + e.message, 7000); } }), btn('netcheck', 'Kiểm tra mạng', async () => { c.toast('Đang kiểm tra mạng…', 15000); const lines = await c.runNetworkCheck(); ui.info('Kiểm tra mạng', lines.join('\n')); })),
-      h('div', { class: 'mt' }, btn('clrdata', 'Xóa loa và cài đặt đã lưu', () => ui.confirm('Xóa toàn bộ loa và cài đặt đã lưu?', 'Không xóa thư viện, danh sách phát, yêu thích. Không thể hoàn tác.', () => c.resetData()))),
+      h('div', { class: 'mt' }, btn('clrdata', 'Xóa loa và cài đặt đã lưu', () => ui.confirm('Xóa toàn bộ loa và cài đặt đã lưu?', 'Không xóa thư viện, danh sách phát, yêu thích. Không thể hoàn tác.', () => c.resetData(), 'Xóa'))),
       h('h2', { class: 'mt', text: 'Giới hạn đã biết' }), h('div', { class: 'dim', text: 'Khi bấm Home, loa ngắt luồng vài giây rồi service nền tự phát tiếp đúng vị trí. Khi TV standby thật, mạng bị treo nên nhạc dừng và tự phát tiếp sau khi TV bật lại. Mỗi loa chỉ được coi là đã nghe thử khi bạn xác nhận (xem Chi tiết của loa). Máy chủ nhạc chỉ nhận kết nối từ cùng mạng LAN.' }));
   }
   async function loadSvc(c, ui) { S.svc = { state: 'loading' }; if (S.view === 'log') ui.refresh('logsrc'); const r = await c.serviceLog(); S.svc = { state: 'done', r }; if (S.view === 'log') ui.refresh('logsrc'); }
@@ -118,7 +118,7 @@
   function logPage(c, ui) {
     const sevL = { warn: 'Lỗi + cảnh báo', all: 'Tất cả', error: 'Chỉ lỗi' };
     return h('div', {}, h('div', { class: 'ctl' }, btn('logsev', 'Mức: ' + sevL[S.logSev], () => { S.logSev = cyc(['warn', 'all', 'error'], S.logSev); S.log.offset = 0; ui.refresh('logsev'); }, { small: true, first: true }), btn('logsrc', 'Nguồn: ' + (S.logSrc === 'app' ? 'Ứng dụng' : 'Service nền'), () => { S.logSrc = S.logSrc === 'app' ? 'service' : 'app'; S.log.offset = 0; if (S.logSrc === 'service') loadSvc(c, ui); else ui.refresh('logsrc'); }, { small: true }),
-      S.logSrc === 'service' ? btn('logref', 'Làm mới', () => loadSvc(c, ui), { small: true }) : btn('logclr', 'Xóa nhật ký', () => ui.confirm('Xóa nhật ký của ứng dụng?', 'Nhật ký của service nền không xóa được (tự quay vòng).', () => { c.log.clear(); S.log.offset = 0; }), { small: true })),
+      S.logSrc === 'service' ? btn('logref', 'Làm mới', () => loadSvc(c, ui), { small: true }) : btn('logclr', 'Xóa nhật ký', () => ui.confirm('Xóa nhật ký của ứng dụng?', 'Nhật ký của service nền không xóa được (tự quay vòng).', () => { c.log.clear(); S.log.offset = 0; }, 'Xóa'), { small: true })),
       LU().listBody(c, ui, logView(c, ui), S.log), h('div', { class: 'dim', style: 'font-size:20px', text: 'Mật khẩu, khóa và địa chỉ có chuỗi truy vấn được che trước khi ghi. Bấm một dòng để xem đầy đủ.' }));
   }
   const api = { S, render, back, logView, titles: TITLES };

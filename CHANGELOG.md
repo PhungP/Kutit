@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.6.0 — Luxury Hybrid Cinema 2.0, chỉnh giao diện Gốc, hết nháy khung chọn
+
+Đã cài trên TV; trên TV người dùng mới xác nhận hết nháy, các mục còn lại chưa được xác nhận.
+
+- **Trang chủ Luxury mới:** ảnh bìa bài đang phát, thiết bị phát, số liệu thư viện, nghe gần đây, yêu thích, lịch sử nghe, truy cập nhanh các nguồn; không phải cuộn.
+- **Hộp thoại (cả hai giao diện):** hộp xác nhận luôn bắt đầu ở **Hủy**, nút kia ghi rõ hành động (Xóa, Ẩn, Thoát…). Luxury: nút lớn, focus tô đặc, menu dài chia hai cột.
+- **Hỏi trước khi thoát:** bấm Back ở mọi trang trừ Đang phát.
+- **Đang phát (Luxury):** thêm dòng "Tiếp theo", nền chuyển sắc nhẹ, thông số âm thanh dạng monospace. Menu trái có ảnh bìa ở trình phát thu nhỏ.
+- **Logo mới**, icon vuông trên màn hình chính; Luxury dùng logo vàng champagne.
+
+**Giao diện gốc và thao tác** (NODE TESTED + BROWSER PREVIEW)
+
+- Khung chọn hiện ngay, bỏ hiệu ứng chuyển màu 120 ms ở cả hai giao diện; khi dùng chuột không còn bôi đen chữ hay đổi hình con trỏ. TV VERIFIED: người dùng xác nhận hết nháy trên TV.
+- Menu bài hát dài chia hai cột, không còn nút nằm ngoài màn hình.
+- Trang album hiện 5 bài mỗi trang, không còn bài bị cắt ở đáy; bỏ tên album lặp hai lần.
+- Thêm khoảng cách giữa các hàng nút, tiêu đề và danh sách; tên bài dài ở Trang chủ kết thúc bằng "…"; màn Thói quen gọn hơn; nút ở trang UPnP trống không còn kéo hết chiều ngang.
+
 ## 2.5.3 — Nghe thuần cho giao diện Gốc, Luxury chữ thường, tiếng Anh
 - **Giao diện Gốc:** thêm nút **Nghe thuần** (màn hình đen, ảnh bìa, tên bài, 5 kiểu hiệu ứng; ▲ ▼ chuyển Nghe thuần/Môi trường); ảnh bìa trang Đang phát nâng lên 760 px, bằng Luxury.
 - **Luxury:** bỏ công tắc Hiệu ứng (gradient, ánh vàng) và `ui-luxury-fx.css`; chữ hoa đổi sang chữ thường (giữ chữ hoa cho logo và dòng nhãn nhỏ phía trên tiêu đề).

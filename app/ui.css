@@ -14,7 +14,7 @@ html,body{width:1920px;height:1080px;background:var(--bg);color:var(--text);font
 #main{flex:1;padding:56px 72px;position:relative;overflow:hidden}
 h1{font-size:var(--fs-h1);font-weight:700;letter-spacing:-.5px;margin-bottom:32px}h2{font-size:var(--fs-h2);margin:0 0 16px;color:var(--dim);font-weight:600}
 /* focus: one consistent, quiet ring */
-.f{outline:none;border:3px solid transparent;border-radius:var(--r-m);transition:background .12s,border-color .12s}
+.f{outline:none;border:3px solid transparent;border-radius:var(--r-m)}
 .f.focus{border-color:var(--focus);background:var(--surface2)}
 .f.disabled{opacity:.35}
 .nav{padding:18px 22px;font-size:var(--fs-nav);color:var(--dim);border-radius:var(--r-m)}.nav.sel{color:var(--accent);font-weight:700}.nav.focus{color:var(--text)}.nav.sel.focus{color:var(--accent)}
@@ -121,7 +121,7 @@ img.fd{opacity:0;transition:opacity .16s ease-out}img.fd.ld{opacity:1}.tcov img.
 .covres{font-size:22px;font-weight:600;color:var(--accent);margin-top:2px;white-space:nowrap}.qrtext .covres{font-size:30px;margin:6px 0}
 .covc .tcov.small{width:160px;height:160px}.covgrid{gap:10px 18px;margin:8px 0 10px}
 .srcico{display:inline-flex;align-items:center;justify-content:center;flex:none;color:var(--accent)}.srcico svg{width:100%;height:100%}.srcico.big{width:120px;height:120px}.srcico.small{width:56px;height:44px}
-.dbtns.row{display:flex;flex-wrap:wrap;gap:0 12px;flex:none;overflow:visible;margin:0;padding:0}.dlg .dbtns.row .btn{display:inline-block;margin:0 0 8px}
+.dbtns.inline{display:flex;flex-wrap:wrap;gap:0 12px;flex:none;overflow:visible;margin:0;padding:0}.dlg .dbtns.inline .btn{display:inline-block;margin:0 0 8px}
 .upm{padding:0 36px;color:#f2f2f2;background:#0a0a0a;height:calc(100vh - 80px);display:flex;flex-direction:column;box-sizing:border-box}
 .upm-head{display:flex;align-items:center;gap:18px;font-size:26px;margin:14px 0 0;flex:none}.upm-logo{background:var(--accent);color:var(--accent-ink);font-weight:700;letter-spacing:.12em;padding:6px 20px;border-radius:10px}.upm-dot{width:16px;height:16px;border-radius:50%;background:#8a8a8a}.upm-dot.ok{background:var(--accent)}.upm-dot.bad{background:#d8332a}.upm-state{text-transform:uppercase;letter-spacing:.1em;color:#f2f2f2}.upm-spk{margin-left:auto;color:#a8a8a8;text-transform:uppercase;letter-spacing:.1em}
 .upm-main{display:flex;gap:48px;align-items:center;flex:1;min-height:0}.upm-art{flex:none;width:calc(100vh - 200px);height:calc(100vh - 200px);width:min(calc(100vh - 200px), calc(100vw - 1160px));height:min(calc(100vh - 200px), calc(100vw - 1160px));border-radius:10px;background:#161616;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;}.upm-art img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover}.upm-art img.upm-hires{top:auto;left:auto;right:14px;bottom:14px;width:41px;height:41px;object-fit:contain}.upm-ph{font-size:240px;color:#4a4a4a}
@@ -166,3 +166,21 @@ body.upnp-mode{--accent:#ff5a1f;--accent-ink:#0a0a0a;--focus:#ff5a1f}
 #lux .lux-hint{position:absolute;left:0;width:1920px;top:1035px;font-size:20px;letter-spacing:.1em;color:#4a5260}
 #lux .lux-vz{position:absolute;left:0;width:1920px;top:958px;font-size:20px;letter-spacing:.3em;color:#4a5260;text-transform:uppercase}
 @media (prefers-reduced-motion:reduce){#lux .lux-in{animation:none}}
+#brand{display:flex;align-items:center}#brand img{width:52px;height:52px;margin-right:12px;flex:none}.about .applogo{width:128px;height:128px;display:block;margin-bottom:12px}
+#splash img{width:128px;height:128px;margin-right:32px}
+.about .title span{color:var(--accent)}
+/* confirmation dialog: only the focused button is filled, so the solid one is always what OK will press */
+.dlg.confirm .dbtns.inline{margin-top:24px}.dlg.confirm .dbtns.inline .btn{min-width:240px;text-align:center}.dlg.confirm .btn.focus{background:var(--accent);color:var(--accent-ink);font-weight:700}
+/* a mouse or air pointer: one arrow everywhere, and dragging never paints a text selection */
+html{cursor:default;-webkit-user-select:none;user-select:none}
+/* ---- 2.6.0 classic layout pass ---- */
+/* button rows keep their distance from what follows */
+.ctl{margin:0 0 18px}.dim+.row,.dim+.list{margin-top:14px}
+/* cards: long titles end with "…" instead of wrapping and squeezing the state badge */
+.card>div:first-child{min-width:0}.card .name,.card .sub{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.card .badge{flex:none;white-space:nowrap;margin-left:24px}
+/* long action menus in two columns, so every button is on screen */
+.dbtns.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;align-content:start}.dlg.menu{min-width:1100px}
+.dlg:not(.confirm) .dbody{margin:0 0 20px}
+/* listening habits: compact figures so the chart and the top tracks stay on screen */
+.hstats .row{min-height:0;padding:6px 24px;margin-bottom:6px}
+.upm-empty .ubtn.wide{align-self:flex-start}

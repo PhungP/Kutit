@@ -112,7 +112,9 @@
         ...rows.map(x => tile(x, 'un', 'un:' + x.id, () => c.queueJump(x.id))),
         h('div', { class: 'f unall', 'data-key': 'unall', onclick: () => ui.openQueue(), text: 'Xem tất cả' }))) : null;
     }
-    return h('div', { class: 'np np-' + SK }, h('div', { class: 'clock', text: clock() }), h('div', { class: 'npmain' }, info, cover(c, t)), SK === 'luxury' ? null : up);   // Luxury: the cover takes the freed height
+    // Luxury queue preview: the next track in play order (OK plays it)
+    if (SK === 'luxury' && next.length) bottom.appendChild(h('div', { class: 'f npnext', 'data-key': 'un:' + next[0].id, onclick: () => c.queueJump(next[0].id) }, h('span', { class: 'eyebrow', text: 'Tiếp theo' }), h('span', { class: 'nn-t', text: next[0].title + (next[0].artist ? ' · ' + next[0].artist : '') })));
+    return h('div', { class: 'np np-' + SK }, h('div', { class: 'clock', text: clock() }), h('div', { class: 'npmain' }, info, cover(c, t)), SK === 'luxury' ? null : up);   // Luxury: the queue preview is one line in the title column, the cover keeps the full height
   }
   // ---- Queue (read-only list in play order; Enter starts playback from that track)
   function queueRows(c, ui) {
@@ -168,6 +170,6 @@
     const bar = h('div', { class: 'f volbar' + (can ? '' : ' disabled') + (c.s.mute ? ' muted' : ''), 'data-key': 'vol', role: 'slider', 'aria-label': 'Âm lượng', 'aria-valuenow': pct, onclick: () => c.toggleMute() }, ico(c.s.mute ? 'mute' : 'vol'), track, num);
     return spk ? h('div', { class: 'railaudio' }, spkBlock(c), bar) : bar; };
   const spkBlock = c => { const d = c.selected, st = c.pb.state, tone = st === 'Playing' ? 'ok' : (st === 'Error' || st === 'Disconnected') ? 'bad' : 'warn'; return h('div', { class: 'spkinfo' }, h('div', { class: 'spkname' }, h('span', { class: 'dot ' + tone }), h('span', { text: d ? c.displayName(d) : 'Chưa chọn loa' })), h('div', { class: 'dim', text: c.stateText() })); };
-  const N = { volBar, spkBlock, render, fit, patch, patchLyrics, dsdName, queueView: (c, ui) => ({ rows: queueRows(c, ui) }), detailLines, ico, cbtn, SEEK_STEP };
+  const N = { fmtMeta, volBar, spkBlock, render, fit, patch, patchLyrics, dsdName, queueView: (c, ui) => ({ rows: queueRows(c, ui) }), detailLines, ico, cbtn, SEEK_STEP };
   (self.G2P = self.G2P || {}).nowplaying = N;
 })();
